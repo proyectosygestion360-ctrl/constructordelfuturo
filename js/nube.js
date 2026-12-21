@@ -1,0 +1,340 @@
+// Conexión con la base de datos real (Firebase, servidores en Madrid).
+//
+// Si hay configuración (js/firebase-config.js), la plataforma trabaja con datos
+// reales: cuentas, socios, trabajos, comunidad, mensajes y solicitudes.
+// Si no la hay, sigue en modo demo con datos de ejemplo en el navegador.
+//
+// Las pantallas no cambian: este archivo rellena el mismo `state` que usa la demo.
+import { state } from './store.js';
+
+export const nube = {
+  activa: false,     // hay base de datos real
+  listo: false,      // ya sabemos si hay sesión
+  user: null,        // cuenta de Firebase (correo, verificado)
+  perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
+  rol: '',
+  plan: 'gratis',
+  admin: { solicitudes: [], usuarios: [] },
+  solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
+};
+
+let fb, auth, db, fns, st, REGION;
+let pintar = () => {};
+let subs = [];
+let raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {} };
+let timer = 0;
+
+const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
+const hue = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const refrescar = () => { clearTimeout(timer); timer = setTimeout(() => { volcar(); pintar(); }, 40); };
+
+/* ---------- arranque ---------- */
+
+export async function arrancar(render) {
+  pintar = render;
+  let cfg;
+  try { ({ FIREBASE: cfg, REGION } = await import('./firebase-config.js')); } catch { return false; }
+  if (!cfg?.apiKey) return false;
+  fb = await import('./vendor/firebase.js');
+  const app = fb.initializeApp(cfg);
+  auth = fb.getAuth(app);
+  db = fb.getFirestore(app);
+  fns = fb.getFunctions(app, REGION || 'europe-southwest1');
+  st = fb.getStorage(app);
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu')) {
+    fb.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    fb.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    fb.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+    fb.connectStorageEmulator(st, '127.0.0.1', 9199);
+  }
+  nube.activa = true;
+  vaciar();
+  fb.onAuthStateChanged(auth, (u) => sesion(u));
+  return true;
+}
+
+function vaciar() {
+  state.companies = []; state.reviews = []; state.jobs = []; state.threads = []; state.posts = []; state.clientReqs = [];
+  state.me = null;
+}
+
+async function sesion(u) {
+  subs.forEach((f) => f()); subs = [];
+  raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {} };
+  nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
+  vaciar();
+  if (u) {
+    try {
+      const r = await llamar('miSesion');
+      if (r.refrescar) await u.getIdToken(true);
+      const tok = await u.getIdTokenResult();
+      nube.perfil = r; nube.rol = tok.claims.rol || ''; nube.plan = tok.claims.plan || 'gratis';
+    } catch (e) { console.warn('miSesion', e); }
+  }
+  escuchar();
+  nube.listo = true;
+  refrescar();
+}
+
+/* ---------- escuchar la base de datos ---------- */
+
+function on(q, fn) { subs.push(fb.onSnapshot(q, fn, (e) => console.warn('lectura', e.code))); }
+
+function escuchar() {
+  const { collection, collectionGroup, query, where, orderBy, limit } = fb;
+  const u = nube.user;
+  const socio = u?.emailVerified && ['socio', 'moderador', 'admin'].includes(nube.rol);
+  const staff = ['admin', 'moderador'].includes(nube.rol);
+
+  // Directorio: la web pública ve los aprobados; los socios, todos.
+  const qs = socio ? collection(db, 'socios') : query(collection(db, 'socios'), where('estado', '==', 'activo'));
+  on(qs, (s) => { raw.socios = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
+  if (u && !socio) on(fb.doc(db, 'socios', u.uid), (d) => { if (d.exists()) raw.socios[u.uid] = d.data(); refrescar(); });
+  on(collectionGroup(db, 'valoraciones'), (s) => {
+    raw.valoraciones = s.docs.map((d) => ({ id: d.id, to: d.ref.parent.parent.id, ...d.data() })); refrescar();
+  });
+  if (!socio) return;
+
+  on(query(collection(db, 'trabajos'), orderBy('creado', 'desc'), limit(200)), (s) => {
+    raw.trabajos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar();
+  });
+  const ofertas = (s) => { s.docs.forEach((d) => { raw.ofertas[d.ref.path] = d.data(); }); refrescar(); };
+  on(query(collectionGroup(db, 'ofertas'), where('autorTrabajo', '==', u.uid)), ofertas);
+  on(query(collectionGroup(db, 'ofertas'), where('de', '==', u.uid)), ofertas);
+  on(query(collection(db, 'foro'), orderBy('creado', 'desc'), limit(120)), (s) => {
+    raw.foro = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar();
+  });
+  on(query(collectionGroup(db, 'likes'), where('uid', '==', u.uid)), (s) => {
+    raw.likes = new Set(s.docs.map((d) => d.data().post)); refrescar();
+  });
+  on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'asc'), limit(600)), (s) => {
+    raw.comentarios = s.docs.map((d) => d.data()); refrescar();
+  });
+  on(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), (s) => {
+    s.docs.forEach((d) => {
+      if (!raw.conv[d.id]) {
+        on(query(collection(db, 'conversaciones', d.id, 'mensajes'), orderBy('creado', 'asc'), limit(500)), (m) => {
+          raw.mensajes[d.id] = m.docs.map((x) => x.data()); refrescar();
+        });
+      }
+      raw.conv[d.id] = d.data();
+    });
+    refrescar();
+  });
+  if (staff) {
+    on(query(collection(db, 'solicitudes'), where('estado', '==', 'nueva')), (s) => {
+      nube.admin.solicitudes = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) })); refrescar();
+    });
+    on(collection(db, 'usuarios'), (s) => {
+      nube.admin.usuarios = s.docs.map((d) => ({ id: d.id, ...d.data() })); refrescar();
+    });
+  }
+  cargarSolicitudes();
+}
+
+/* ---------- pasar los datos al formato de las pantallas ---------- */
+
+function volcar() {
+  const me = nube.user?.uid;
+  state.me = me && raw.socios[me] ? me : null;
+
+  state.companies = Object.entries(raw.socios).map(([id, d]) => ({
+    id, name: d.nombre || 'Socio', type: d.tipo || 'empresa', gremios: d.gremios || [], sistemas: d.sistemas || [],
+    zona: d.zona || 'Palma', size: d.tamano || '', years: d.anos || 0, plan: d.plan || 'gratis', verified: !!d.verificado,
+    available: d.disponible !== false, status: d.estadoAgenda || 'Disponible', hue: hue(id), joined: iso(d.creado),
+    signed: iso(d.creado), signedBy: '', web: d.web || '', phone: d.telefono || '', email: '', about: d.sobre || '',
+    services: d.servicios || [], logo: d.logo || null, cover: d.portada || null, gallery: d.fotos || [], estado: d.estado,
+  }));
+
+  const trabajoTitulo = (id) => raw.trabajos[id]?.titulo || 'Trabajo del club';
+  state.reviews = raw.valoraciones.map((v) => ({
+    id: v.id, to: v.to, from: v.de, stars: v.estrellas, text: v.texto || '', job: trabajoTitulo(v.trabajo), date: iso(v.creado),
+  }));
+
+  state.jobs = Object.entries(raw.trabajos).map(([id, d]) => ({
+    id, kind: d.tipo || 'paso', title: d.titulo, gremio: d.gremio, zona: d.zona, budget: d.importe || '', start: d.fecha || '',
+    mode: d.modalidad, commission: d.porcentaje ?? null, by: d.autor,
+    status: d.estado === 'cerrado' ? 'terminado' : d.estado, date: iso(d.creado), desc: d.detalle || '',
+    applicants: Object.values(raw.ofertas).filter((o) => o.trabajo === id).map((o) => ({ by: o.de, msg: o.mensaje, date: iso(o.creado) })),
+    assignedTo: d.asignadoA || null,
+    rated: raw.valoraciones.some((v) => v.trabajo === id && v.de === me),
+  }));
+
+  state.posts = Object.entries(raw.foro).map(([id, d]) => {
+    const n = d.likes || 0;
+    const mio = raw.likes.has(id);
+    return {
+      id, by: d.categoria === 'avisos' ? 'club' : d.autor, cat: d.categoria, date: iso(d.creado),
+      likes: [...(mio ? [me] : []), ...Array(Math.max(0, n - (mio ? 1 : 0))).fill('·')],
+      comments: raw.comentarios.filter((c) => c.post === id).map((c) => ({ by: c.autor, text: c.texto, date: iso(c.creado) })),
+      text: d.texto, photo: d.fotos?.[0] || null,
+    };
+  });
+
+  state.threads = Object.entries(raw.conv).map(([id, d]) => ({
+    id, a: d.miembros[0], b: d.miembros[1],
+    msgs: (raw.mensajes[id] || []).map((m) => ({ from: m.autor, text: m.texto, date: iso(m.creado) })),
+    seen: d.leido?.[me] || 0,
+  }));
+
+  state.clientReqs = nube.solicitudes.lista.map((r) => {
+    const desc = r.descripcion || '';
+    const first = desc.split(/[.\n]/)[0].trim();
+    const horas = (Date.now() - new Date(r.publicadaEn).getTime()) / 36e5;
+    return {
+      id: r.id, title: r.bloqueada ? 'Solicitud reservada a VIP' : (first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first),
+      gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: 'Web del club',
+      date: r.publicadaEn, early: horas < 48, takers: [...(r.mia ? [me] : []), ...Array(Math.max(0, r.tomadas - (r.mia ? 1 : 0))).fill('·')],
+      desc: r.bloqueada ? 'Los socios VIP la ven primero. Se abre para Premium cuando acaben sus 48 horas.' : desc,
+      contact: r.contacto ? { name: r.contacto.nombre, via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
+    };
+  });
+}
+
+/* ---------- acciones ---------- */
+
+async function llamar(nombre, datos) {
+  const r = await fb.httpsCallable(fns, nombre)(datos);
+  return r.data;
+}
+
+/** Mensaje claro para el usuario a partir de un error de Firebase. */
+export function explicar(e) {
+  const m = {
+    'auth/email-already-in-use': 'Ya hay una cuenta con ese correo. Entra con tu contraseña.',
+    'auth/invalid-credential': 'El correo o la contraseña no coinciden.',
+    'auth/wrong-password': 'El correo o la contraseña no coinciden.',
+    'auth/user-not-found': 'No hay ninguna cuenta con ese correo.',
+    'auth/weak-password': 'La contraseña necesita al menos 8 caracteres.',
+    'auth/invalid-email': 'Revisa el correo: le falta algo.',
+    'auth/too-many-requests': 'Demasiados intentos. Espera un minuto y vuelve a probar.',
+    'auth/network-request-failed': 'Sin conexión. Revisa internet y vuelve a probar.',
+  };
+  return m[e?.code] || e?.message?.replace(/^.*?: /, '') || 'Algo no ha ido bien. Vuelve a probar.';
+}
+
+export async function cargarSolicitudes() {
+  if (!nube.user?.emailVerified || !state.me) return;
+  nube.solicitudes.cargando = true;
+  try {
+    const r = await llamar('verSolicitudes');
+    nube.solicitudes = { ...r, cargando: false };
+  } catch (e) {
+    nube.solicitudes.cargando = false;
+    console.warn('solicitudes', e);
+  }
+  refrescar();
+}
+
+async function subir(ruta, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const ref = fb.storageRef(st, ruta);
+  await fb.uploadBytes(ref, blob, { contentType: blob.type || 'image/webp' });
+  return fb.getDownloadURL(ref);
+}
+
+const ts = () => fb.serverTimestamp();
+const uid = () => nube.user.uid;
+
+export const acc = {
+  // Cuenta
+  async registrar(email, pass) {
+    if (pass.length < 8) throw { code: 'auth/weak-password' };
+    await fb.createUserWithEmailAndPassword(auth, email, pass);
+    await llamar('enviarVerificacion');
+  },
+  entrar: (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass),
+  salir: () => fb.signOut(auth),
+  recuperar: (email) => fb.sendPasswordResetEmail(auth, email),
+  reenviar: () => llamar('enviarVerificacion'),
+  async comprobar() {
+    await fb.reload(auth.currentUser);
+    if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); await sesion(auth.currentUser); }
+    return auth.currentUser.emailVerified;
+  },
+  async alta(datos) {
+    await llamar('completarAlta', datos);
+    await auth.currentUser.getIdToken(true);
+    await sesion(auth.currentUser);
+  },
+
+  // Ficha
+  async ficha(c) {
+    const cambios = {
+      nombre: c.name, tipo: c.type, gremios: c.gremios, sistemas: c.sistemas, zona: c.zona, tamano: c.size, anos: Number(c.years) || 0,
+      web: c.web || '', telefono: c.phone || '', sobre: c.about || '', servicios: c.services || [], disponible: !!c.available,
+      estadoAgenda: c.status || 'Disponible', actualizado: ts(),
+    };
+    await fb.updateDoc(fb.doc(db, 'socios', uid()), cambios);
+  },
+  async imagen(campo, dataUrl) {
+    const url = await subir(`socios/${uid()}/${campo}-${Date.now().toString(36)}.webp`, dataUrl);
+    const ref = fb.doc(db, 'socios', uid());
+    if (campo === 'galeria') {
+      const actual = raw.socios[uid()]?.fotos || [];
+      await fb.updateDoc(ref, { fotos: [...actual, url].slice(0, 12), actualizado: ts() });
+    } else {
+      await fb.updateDoc(ref, { [campo === 'logo' ? 'logo' : 'portada']: url, actualizado: ts() });
+    }
+    return url;
+  },
+  async quitarFoto(url) {
+    const actual = raw.socios[uid()]?.fotos || [];
+    await fb.updateDoc(fb.doc(db, 'socios', uid()), { fotos: actual.filter((f) => f !== url), actualizado: ts() });
+  },
+
+  // Comunidad
+  async publicar(cat, texto, fotoDataUrl) {
+    const ref = fb.doc(fb.collection(db, 'foro'));
+    const fotos = fotoDataUrl ? [await subir(`foro/${uid()}/${ref.id}.webp`, fotoDataUrl)] : [];
+    await fb.setDoc(ref, { autor: uid(), categoria: cat, texto, fotos, creado: ts(), likes: 0, comentarios: 0 });
+  },
+  async like(postId) {
+    const ref = fb.doc(db, 'foro', postId, 'likes', uid());
+    if (raw.likes.has(postId)) { raw.likes.delete(postId); await fb.deleteDoc(ref); }
+    else { raw.likes.add(postId); await fb.setDoc(ref, { uid: uid(), post: postId }); }
+  },
+  comentar: (postId, texto) => fb.addDoc(fb.collection(db, 'foro', postId, 'comentarios'), { autor: uid(), post: postId, texto, creado: ts() }),
+
+  // Bolsa de trabajo
+  async trabajo(j) {
+    const ref = await fb.addDoc(fb.collection(db, 'trabajos'), {
+      autor: uid(), tipo: j.kind || 'paso', titulo: j.title, detalle: j.desc, gremio: j.gremio, zona: j.zona, modalidad: j.mode,
+      porcentaje: j.commission ?? null, fecha: j.start || '', importe: j.budget || '', estado: 'abierto', creado: ts(),
+    });
+    return ref.id;
+  },
+  ofertar: (jobId, autorTrabajo, mensaje) => fb.setDoc(fb.doc(db, 'trabajos', jobId, 'ofertas', uid()), {
+    de: uid(), autorTrabajo, trabajo: jobId, mensaje, cuando: '', creado: ts(),
+  }),
+  asignar: (id, para) => llamar('asignarTrabajo', { id, para }),
+  cerrar: (id) => llamar('cerrarTrabajo', { id }),
+  valorar: (trabajo, estrellas, texto) => llamar('valorar', { trabajo, estrellas, texto }),
+
+  // Mensajes
+  async mensaje(otro, texto) {
+    const id = [uid(), otro].sort().join('_');
+    const ref = fb.doc(db, 'conversaciones', id);
+    if (!raw.conv[id]) {
+      await fb.setDoc(ref, { miembros: [uid(), otro].sort(), ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
+    }
+    await fb.addDoc(fb.collection(db, 'conversaciones', id, 'mensajes'), { autor: uid(), texto, creado: ts() });
+    await fb.updateDoc(ref, { ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
+  },
+  visto: (id, n) => fb.updateDoc(fb.doc(db, 'conversaciones', id), { [`leido.${uid()}`]: n }).catch(() => null),
+
+  // Clientes
+  solicitud: (d) => llamar('nuevaSolicitud', d),
+  async tomar(id) { const r = await llamar('tomarSolicitud', { id }); await cargarSolicitudes(); return r; },
+
+  // Administración
+  decidir: (uid, decision, motivo) => llamar('decidirSocio', { uid, decision, motivo }),
+  plan: (uid, plan) => llamar('cambiarPlan', { uid, plan }),
+  rol: (uid, rol) => llamar('cambiarRol', { uid, rol }),
+  publicarSolicitud: (id) => llamar('publicarSolicitud', { id }),
+  descartarSolicitud: (id) => fb.updateDoc(fb.doc(db, 'solicitudes', id), { estado: 'descartada', actualizada: ts() }),
+
+  // Protección de datos
+  exportar: () => llamar('exportarMisDatos'),
+  async borrar() { await llamar('borrarMiCuenta', { confirmo: 'BORRAR' }); await fb.signOut(auth); },
+};

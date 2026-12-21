@@ -44,7 +44,7 @@ service cloud.firestore {
       allow read: if resource.data.estado == 'activo' || isMe(uid) || isSocio() || isStaff();
       allow update: if (isMe(uid) && verified() && onlyChanges([
           'nombre', 'tipo', 'gremios', 'sistemas', 'zona', 'tamano', 'anos', 'web',
-          'sobre', 'servicios', 'disponible', 'estadoAgenda', 'logo', 'fotos', 'actualizado'
+          'sobre', 'servicios', 'disponible', 'estadoAgenda', 'logo', 'portada', 'telefono', 'fotos', 'actualizado'
         ]) && text(request.resource.data.nombre, 80) && text(request.resource.data.sobre, 1500)
           && request.resource.data.gremios is list && request.resource.data.gremios.size() <= 8
           && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 12)
