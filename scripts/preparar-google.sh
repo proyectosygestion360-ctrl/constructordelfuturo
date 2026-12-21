@@ -78,4 +78,24 @@ node -e "
 const c=require('/tmp/sdk.json').result.sdkConfig;
 require('fs').writeFileSync('js/firebase-config.js','// Configuración pública de Firebase (no es secreta: la protegen las reglas).\n// La escribe la automatización de despliegue.\nexport const FIREBASE = '+JSON.stringify({apiKey:c.apiKey,authDomain:c.authDomain,projectId:c.projectId,storageBucket:c.storageBucket,appId:c.appId,messagingSenderId:c.messagingSenderId},null,2)+';\nexport const REGION = \"$REGION\";\n');
 " && ok "App web" "Configuración escrita en js/firebase-config.js"
+# 8. Dominio del club: zona de nombres en Google Cloud (la gestiona la automatización).
+DOM=$(tr -d '[:space:]' < config/dominio.txt 2>/dev/null || true)
+if [ -n "$DOM" ]; then
+  ZONA=club-dominio
+  gcloud dns managed-zones describe $ZONA --project "$P" >/dev/null 2>&1 \
+    || gcloud dns managed-zones create $ZONA --dns-name="$DOM." --description="El Club del Constructor" \
+         --visibility=public --dnssec-state=off --project "$P" >/dev/null \
+    && ok "Dominio" "Zona de $DOM lista en Google Cloud"
+  NS=$(gcloud dns managed-zones describe $ZONA --project "$P" --format='value(nameServers)' | tr ';' ' ')
+  {
+    echo "# Dominio del club"
+    echo
+    echo "Dominio: **$DOM**"
+    echo
+    echo "Servidores de nombres que hay que poner en GoDaddy:"
+    echo
+    for n in $NS; do echo "- \`${n%.}\`"; done
+  } > docs/dominio.md
+  ok "Servidores de nombres" "$(echo $NS | sed 's/\. / /g; s/\.$//')"
+fi
 exit 0
