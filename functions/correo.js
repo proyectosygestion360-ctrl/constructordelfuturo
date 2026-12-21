@@ -10,7 +10,7 @@ export const RESPONDER_A = defineString('RESPONDER_A', { default: '' });
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Plantilla de marca: negro, arena y rojo, titular en serif. */
+/** Plantilla de marca: negro, arena y el amarillo del logo, titular en serif. */
 export function plantilla({ titulo, parrafos = [], boton, pie }) {
   const web = WEB_URL.value();
   const ps = parrafos.map((p) => `<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#2E231A">${p}</p>`).join('');

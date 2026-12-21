@@ -89,6 +89,7 @@ jobs:
         env:
           PROJECT: ${{ env.GCP_PROJECT }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RAMA: ${{ github.ref_name }}
         run: bash scripts/desplegar.sh
       - name: Guardar el estado en el repositorio

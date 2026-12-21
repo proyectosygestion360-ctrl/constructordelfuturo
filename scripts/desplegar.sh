@@ -41,6 +41,9 @@ else
 fi
 echo "::notice title=Web::$URL"
 
+# Cuenta de administración: se crea la primera vez y su dueño recibe un enlace para poner la contraseña.
+PROJECT="$P" node scripts/crear-admin.mjs || echo "::warning title=Administración::No se pudo preparar la cuenta de administración"
+
 mkdir -p docs
 cat > docs/estado-despliegue.md <<MD
 # Estado del despliegue
