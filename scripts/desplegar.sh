@@ -20,9 +20,11 @@ DOMINIO_FILE=config/dominio.txt
 [ -n "$DOM" ] && [ "$RAMA" = "main" ] && WEB="https://$DOM"
 
 {
-  echo "ADMINS=${ADMIN_EMAILS:-}"
+  # Los correos de administración se normalizan: separados por comas, sin espacios ni comillas.
+  ADM=$(printf '%s' "${ADMIN_EMAILS:-}" | tr 'A-Z' 'a-z' | tr -s ' ,;\t\r\n' '\n' | sed -E "s/^[<\"'(]+//; s/[>\"')]+$//; s/^mailto://" | grep -E '^[^@ ]+@[^@ ]+\.[a-z]{2,}$' | sort -u | paste -sd, -)
+  echo "ADMINS=$ADM"
   echo "WEB_URL=$WEB"
-  echo "RESPONDER_A=$(echo "${ADMIN_EMAILS:-}" | cut -d, -f1 | tr -d '[:space:]')"
+  echo "RESPONDER_A=$(echo "$ADM" | cut -d, -f1)"
   # Mientras el dominio del club no esté verificado en Resend, sale desde el dominio ya verificado.
   if [ -n "$DOM" ] && [ -f /tmp/correo-verificado ]; then echo "REMITENTE=El Club del Constructor <hola@$DOM>"; else echo "REMITENTE=El Club del Constructor <club@proyectosygestion360.com>"; fi
 } > functions/.env

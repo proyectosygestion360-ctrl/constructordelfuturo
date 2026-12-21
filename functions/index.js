@@ -23,7 +23,9 @@ const auth = getAuth();
 
 /** Correos de administración, separados por comas. Quien entra con uno de ellos es admin. */
 const ADMINS = defineString('ADMINS', { default: '' });
-const admins = () => ADMINS.value().split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const admins = () => ADMINS.value().toLowerCase().split(/[\s,;]+/)
+  .map((t) => t.replace(/^[<"'(\[]+|[>"')\].]+$/g, '').replace(/^mailto:/, ''))
+  .filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t));
 
 const conCorreo = { secrets: [RESEND_API_KEY] };
 const ahora = () => FieldValue.serverTimestamp();

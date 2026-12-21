@@ -11,7 +11,10 @@ const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 
 const PROYECTO = process.env.PROJECT;
-const correos = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+// Acepta los correos separados por comas, punto y coma, espacios o saltos de línea, con o sin comillas.
+const trozos = (process.env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,;]+/).map((t) => t.replace(/^[<"'(\[]+|[>"')\].]+$/g, '').replace(/^mailto:/, '')).filter(Boolean);
+const correos = [...new Set(trozos.filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t)))];
+if (trozos.length !== correos.length) console.log(`::warning title=Administración::En ADMIN_EMAILS hay ${trozos.length - correos.length} trozo(s) que no son un correo; se ignoran.`);
 if (!PROYECTO || !correos.length) { console.log('Sin correos de administración: nada que hacer.'); process.exit(0); }
 
 initializeApp({ projectId: PROYECTO });

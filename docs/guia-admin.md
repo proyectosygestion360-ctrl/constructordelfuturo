@@ -1,0 +1,33 @@
+# Guía de administración — El Club del Constructor
+
+Todo se hace desde la web: entra con tu correo de administración y pulsa **Administración** en el menú de la izquierda.
+
+## Primera vez
+
+1. En tu bandeja llega el correo **«Tu cuenta de administración está lista»**. Si no lo ves, mira en Spam.
+2. Pulsa **Poner mi contraseña** y elige una.
+3. Entra en la web, pulsa **Entrar** y escribe tu correo y esa contraseña.
+
+Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado la contraseña**.
+
+## Lo que verás en Administración
+
+| Bloque | Qué haces |
+|---|---|
+| **Altas pendientes** | Cada empresa que se apunta espera aquí. Mira su ficha y pulsa **Aprobar**, o **Rechazar** indicando el motivo. La persona recibe un correo en los dos casos. |
+| **Solicitudes de clientes** | Los presupuestos que piden los clientes desde la web. Ves sus datos de contacto, compruebas que la petición es seria y pulsa **Publicar** para que la vean los socios Premium y VIP (los VIP, 48 horas antes). Si es spam, **Descartar**. |
+| **Peticiones de plan** | Socios que piden pasar a Premium o VIP. Cuando hayas cobrado, pulsa **Activar plan**. El cobro con tarjeta automático llega en la fase 2. |
+| **Personas** | Todos los socios. Les cambias el plan (Gratis, Premium o VIP) y el rol (socio, moderador o admin), o los suspendes. Si suspendes a alguien, deja de entrar al momento. |
+| **Registro de cambios** | Quién hizo qué y cuándo. No se puede borrar. |
+
+## Correos que te llegan
+
+- Cada **alta nueva** te avisa para que la revises.
+- Cada **solicitud de cliente** te avisa para que la publiques.
+- Cada **petición de plan** te avisa para que cobres y la actives.
+
+## Para tener en cuenta
+
+- Los roles: **admin** lo hace todo, **moderador** revisa altas y solicitudes, **socio** usa la plataforma y **pausado** no entra.
+- Para añadir otro administrador, cambia su rol en **Personas**.
+- Los datos están en servidores de Google en Madrid y cada día se guarda una copia de seguridad, que se conserva 14 días.
