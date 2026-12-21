@@ -1,0 +1,170 @@
+rules_version = '2';
+
+// Reglas de la base de datos del Club del Constructor.
+//
+// Roles (van dentro de la sesión de cada persona, los pone el servidor):
+//   admin      → lo ve y lo gestiona todo
+//   moderador  → modera comunidad y solicitudes
+//   socio      → empresa o autónomo dado de alta
+// Plan (solo socios): gratis, premium o vip.
+//
+// Lo delicado (crear solicitudes de clientes, tomarlas, valorar, cambiar roles
+// o planes, borrar cuentas) no se escribe desde el navegador: pasa por las
+// funciones del servidor, que comprueban las reglas del club.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Ayudas ──────────────────────────────────────────────────────────
+    function signedIn() { return request.auth != null; }
+    function verified() { return signedIn() && request.auth.token.email_verified == true; }
+    function rol() { return signedIn() ? request.auth.token.get('rol', '') : ''; }
+    function plan() { return signedIn() ? request.auth.token.get('plan', 'gratis') : ''; }
+    function isAdmin() { return rol() == 'admin'; }
+    function isStaff() { return rol() in ['admin', 'moderador']; }
+    function isSocio() { return verified() && rol() in ['socio', 'moderador', 'admin']; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function text(v, max) { return v is string && v.size() <= max; }
+
+    // ── Cuenta privada de cada persona ──────────────────────────────────
+    // Rol, plan, estado, firma del decálogo y consentimientos.
+    // La crea y la cambia el servidor; la persona solo puede leerla y
+    // ajustar sus preferencias de avisos.
+    match /usuarios/{uid} {
+      allow read: if isMe(uid) || isStaff();
+      allow update: if isMe(uid) && onlyChanges(['avisos']) && request.resource.data.avisos is map;
+      allow create, delete: if false;
+    }
+
+    // ── Ficha pública de cada socio ─────────────────────────────────────
+    // La web pública solo enseña fichas aprobadas.
+    match /socios/{uid} {
+      allow read: if resource.data.estado == 'activo' || isMe(uid) || isSocio() || isStaff();
+      allow update: if (isMe(uid) && verified() && onlyChanges([
+          'nombre', 'tipo', 'gremios', 'sistemas', 'zona', 'tamano', 'anos', 'web',
+          'sobre', 'servicios', 'disponible', 'estadoAgenda', 'logo', 'fotos', 'actualizado'
+        ]) && text(request.resource.data.nombre, 80) && text(request.resource.data.sobre, 1500)
+          && request.resource.data.gremios is list && request.resource.data.gremios.size() <= 8
+          && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 12)
+        || isStaff();
+      allow create, delete: if false;
+
+      // Valoraciones recibidas: las escribe el servidor tras una obra cerrada.
+      match /valoraciones/{id} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // ── Solicitudes de presupuesto de clientes ──────────────────────────
+    // Premium las ve 48 h después de publicarse; VIP desde el primer momento.
+    // El contacto del cliente está aparte y solo lo ven quienes la toman.
+    match /solicitudes/{id} {
+      function published() { return resource.data.estado in ['publicada', 'completa']; }
+      function vipWindowOver() { return request.time > resource.data.publicadaEn + duration.value(48, 'h'); }
+      allow read: if isStaff()
+        || (isSocio() && published() && (plan() == 'vip' || (plan() == 'premium' && vipWindowOver())));
+      allow update: if isStaff() && onlyChanges(['estado', 'notaInterna', 'obra', 'revisadaPor', 'actualizada']);
+      allow create, delete: if false;
+
+      match /privado/{doc} {
+        allow read: if isStaff() || (isSocio() && request.auth.uid in get(/databases/$(database)/documents/solicitudes/$(id)).data.tomadaPor);
+        allow write: if false;
+      }
+    }
+
+    // ── Bolsa de trabajo entre socios ───────────────────────────────────
+    match /trabajos/{id} {
+      allow read: if isSocio() || isStaff();
+      allow create: if isSocio()
+        && request.resource.data.autor == request.auth.uid
+        && request.resource.data.estado == 'abierto'
+        && request.resource.data.modalidad in ['comision', 'socio']
+        && text(request.resource.data.titulo, 120)
+        && text(request.resource.data.detalle, 3000)
+        && request.resource.data.keys().hasOnly(['autor', 'titulo', 'detalle', 'gremio', 'zona', 'modalidad',
+             'porcentaje', 'fecha', 'importe', 'estado', 'creado'])
+        && request.resource.data.creado == request.time;
+      allow update: if (isSocio() && resource.data.autor == request.auth.uid
+          && onlyChanges(['titulo', 'detalle', 'gremio', 'zona', 'fecha', 'importe', 'porcentaje']))
+        || isStaff();
+      allow delete: if (isSocio() && resource.data.autor == request.auth.uid && resource.data.estado == 'abierto') || isStaff();
+
+      // Ofertas: cada socio escribe solo la suya; la ven el autor del trabajo y quien la hace.
+      match /ofertas/{uid} {
+        function owner() { return get(/databases/$(database)/documents/trabajos/$(id)).data.autor; }
+        allow read: if isMe(uid) || (signedIn() && owner() == request.auth.uid) || isStaff();
+        allow create, update: if isSocio() && isMe(uid) && uid != owner()
+          && text(request.resource.data.mensaje, 1500)
+          && request.resource.data.keys().hasOnly(['mensaje', 'cuando', 'creado']);
+        allow delete: if isMe(uid) || isStaff();
+      }
+    }
+
+    // ── Comunidad (foro) ────────────────────────────────────────────────
+    match /foro/{id} {
+      allow read: if isSocio() || isStaff();
+      allow create: if isSocio()
+        && request.resource.data.autor == request.auth.uid
+        && request.resource.data.categoria in ['obras', 'dudas', 'agenda', 'compras', 'avisos']
+        && (request.resource.data.categoria != 'avisos' || isStaff())
+        && text(request.resource.data.texto, 4000)
+        && request.resource.data.keys().hasOnly(['autor', 'categoria', 'texto', 'fotos', 'creado', 'likes', 'comentarios'])
+        && request.resource.data.likes == 0 && request.resource.data.comentarios == 0
+        && request.resource.data.creado == request.time;
+      allow update: if (isSocio() && resource.data.autor == request.auth.uid && onlyChanges(['texto', 'fotos', 'editado']))
+        || isStaff();
+      allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
+
+      // Un "me gusta" por persona; el contador lo suma el servidor.
+      match /likes/{uid} {
+        allow read: if isSocio();
+        allow create, delete: if isSocio() && isMe(uid);
+      }
+      match /comentarios/{c} {
+        allow read: if isSocio() || isStaff();
+        allow create: if isSocio() && request.resource.data.autor == request.auth.uid
+          && text(request.resource.data.texto, 1500)
+          && request.resource.data.keys().hasOnly(['autor', 'texto', 'creado'])
+          && request.resource.data.creado == request.time;
+        allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
+      }
+    }
+
+    // ── Mensajes privados entre socios ──────────────────────────────────
+    match /conversaciones/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.miembros;
+      allow create: if isSocio() && request.auth.uid in request.resource.data.miembros
+        && request.resource.data.miembros.size() == 2;
+      allow update: if signedIn() && request.auth.uid in resource.data.miembros && onlyChanges(['ultimo', 'leido']);
+
+      match /mensajes/{m} {
+        function members() { return get(/databases/$(database)/documents/conversaciones/$(id)).data.miembros; }
+        allow read: if signedIn() && request.auth.uid in members();
+        allow create: if isSocio() && request.auth.uid in members()
+          && request.resource.data.autor == request.auth.uid
+          && text(request.resource.data.texto, 4000)
+          && request.resource.data.keys().hasOnly(['autor', 'texto', 'creado'])
+          && request.resource.data.creado == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // ── Contenido del club (avisos, decálogo vigente) y registro de admin ─
+    match /club/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /auditoria/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Todo lo demás, cerrado.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

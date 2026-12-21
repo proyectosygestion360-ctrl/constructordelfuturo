@@ -1,0 +1,121 @@
+// Pruebas de las reglas de seguridad contra el emulador de Firebase.
+// Se ejecutan con: cd tests && npm test
+import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp, Timestamp } from 'firebase/firestore';
+
+let env;
+const horas = (h) => Timestamp.fromMillis(Date.now() - h * 36e5);
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-club',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+after(() => env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'usuarios/ana'), { email: 'ana@x.es', rol: 'socio', plan: 'gratis', estado: 'activo', avisos: {} });
+    await setDoc(doc(db, 'socios/ana'), { nombre: 'Ana Obras', estado: 'activo', plan: 'gratis', gremios: ['pintura'], fotos: [], sobre: '' });
+    await setDoc(doc(db, 'socios/pepe'), { nombre: 'Pepe', estado: 'pendiente', plan: 'gratis', gremios: ['pintura'], fotos: [], sobre: '' });
+    await setDoc(doc(db, 'solicitudes/reciente'), { estado: 'publicada', publicadaEn: horas(2), tomadaPor: ['vip1'], obra: {} });
+    await setDoc(doc(db, 'solicitudes/reciente/privado/contacto'), { email: 'cliente@x.es' });
+    await setDoc(doc(db, 'solicitudes/antigua'), { estado: 'publicada', publicadaEn: horas(50), tomadaPor: [], obra: {} });
+    await setDoc(doc(db, 'solicitudes/nueva'), { estado: 'nueva', publicadaEn: null, tomadaPor: [], obra: {} });
+    await setDoc(doc(db, 'trabajos/t1'), { autor: 'ana', estado: 'abierto', titulo: 'Pintar piso', detalle: '' });
+    await setDoc(doc(db, 'conversaciones/c1'), { miembros: ['ana', 'luis'] });
+  });
+});
+
+const persona = (uid, rol = 'socio', plan = 'gratis', verificado = true) =>
+  env.authenticatedContext(uid, { email: `${uid}@x.es`, email_verified: verificado, rol, plan }).firestore();
+const anonimo = () => env.unauthenticatedContext().firestore();
+
+test('la web pública solo ve fichas aprobadas', async () => {
+  await assertSucceeds(getDoc(doc(anonimo(), 'socios/ana')));
+  await assertFails(getDoc(doc(anonimo(), 'socios/pepe')));
+  await assertSucceeds(getDocs(query(collection(anonimo(), 'socios'), where('estado', '==', 'activo'))));
+  await assertFails(getDocs(collection(anonimo(), 'socios')));
+});
+
+test('nadie puede darse rol ni plan desde el navegador', async () => {
+  const ana = persona('ana');
+  await assertFails(updateDoc(doc(ana, 'usuarios/ana'), { plan: 'vip' }));
+  await assertFails(updateDoc(doc(ana, 'usuarios/ana'), { rol: 'admin' }));
+  await assertSucceeds(updateDoc(doc(ana, 'usuarios/ana'), { avisos: { solicitudes: false } }));
+  await assertFails(getDoc(doc(ana, 'usuarios/luis')));
+});
+
+test('un socio edita su ficha pero no su plan ni su estado', async () => {
+  const ana = persona('ana');
+  await assertSucceeds(updateDoc(doc(ana, 'socios/ana'), { sobre: 'Pintamos bien.' }));
+  await assertFails(updateDoc(doc(ana, 'socios/ana'), { plan: 'vip' }));
+  await assertFails(updateDoc(doc(ana, 'socios/ana'), { estado: 'activo', orden: 99 }));
+  await assertFails(updateDoc(doc(ana, 'socios/pepe'), { sobre: 'hackeado' }));
+});
+
+test('solicitudes: Gratis no ve, Premium espera 48 h, VIP ve al momento', async () => {
+  await assertFails(getDoc(doc(persona('ana', 'socio', 'gratis'), 'solicitudes/antigua')));
+  await assertFails(getDoc(doc(persona('p', 'socio', 'premium'), 'solicitudes/reciente')));
+  await assertSucceeds(getDoc(doc(persona('p', 'socio', 'premium'), 'solicitudes/antigua')));
+  await assertSucceeds(getDoc(doc(persona('v', 'socio', 'vip'), 'solicitudes/reciente')));
+  await assertFails(getDoc(doc(persona('v', 'socio', 'vip'), 'solicitudes/nueva')));
+  await assertSucceeds(getDoc(doc(persona('m', 'moderador'), 'solicitudes/nueva')));
+  await assertFails(getDoc(doc(anonimo(), 'solicitudes/antigua')));
+});
+
+test('el contacto del cliente solo lo ve quien tomó la solicitud', async () => {
+  await assertSucceeds(getDoc(doc(persona('vip1', 'socio', 'vip'), 'solicitudes/reciente/privado/contacto')));
+  await assertFails(getDoc(doc(persona('v2', 'socio', 'vip'), 'solicitudes/reciente/privado/contacto')));
+});
+
+test('nadie crea ni toma solicitudes desde el navegador', async () => {
+  await assertFails(setDoc(doc(anonimo(), 'solicitudes/x'), { estado: 'nueva' }));
+  await assertFails(updateDoc(doc(persona('v', 'socio', 'vip'), 'solicitudes/reciente'), { tomadaPor: ['vip1', 'v'] }));
+});
+
+test('correo sin confirmar no entra en la comunidad', async () => {
+  const sin = persona('nuevo', 'socio', 'gratis', false);
+  await assertFails(getDocs(collection(sin, 'foro')));
+  await assertSucceeds(getDocs(collection(persona('ana'), 'foro')));
+});
+
+test('foro: publicar con tu nombre, sin inflar contadores; avisos solo el equipo', async () => {
+  const ana = persona('ana');
+  const ok = { autor: 'ana', categoria: 'dudas', texto: 'Hola', fotos: [], likes: 0, comentarios: 0, creado: serverTimestamp() };
+  await assertSucceeds(addDoc(collection(ana, 'foro'), ok));
+  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, autor: 'luis' }));
+  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, likes: 500 }));
+  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, categoria: 'avisos' }));
+  await assertSucceeds(addDoc(collection(persona('m', 'moderador'), 'foro'), { ...ok, autor: 'm', categoria: 'avisos' }));
+});
+
+test('trabajos: solo el autor edita y nadie se autoasigna', async () => {
+  await assertSucceeds(updateDoc(doc(persona('ana'), 'trabajos/t1'), { titulo: 'Pintar piso grande' }));
+  await assertFails(updateDoc(doc(persona('luis'), 'trabajos/t1'), { titulo: 'mío' }));
+  await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { estado: 'cerrado', asignadoA: 'ana' }));
+  await assertSucceeds(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { mensaje: 'Lo hago', cuando: 'lunes', creado: serverTimestamp() }));
+  await assertFails(setDoc(doc(persona('ana'), 'trabajos/t1/ofertas/ana'), { mensaje: 'yo', cuando: '', creado: serverTimestamp() }));
+  await assertFails(getDoc(doc(persona('otro'), 'trabajos/t1/ofertas/luis')));
+});
+
+test('las valoraciones no se escriben desde el navegador', async () => {
+  await assertFails(setDoc(doc(persona('luis'), 'socios/ana/valoraciones/x'), { estrellas: 5 }));
+});
+
+test('mensajes privados: solo los dos miembros', async () => {
+  await assertSucceeds(getDoc(doc(persona('ana'), 'conversaciones/c1')));
+  await assertFails(getDoc(doc(persona('intruso'), 'conversaciones/c1')));
+  await assertSucceeds(addDoc(collection(persona('luis'), 'conversaciones/c1/mensajes'), { autor: 'luis', texto: 'hola', creado: serverTimestamp() }));
+  await assertFails(addDoc(collection(persona('intruso'), 'conversaciones/c1/mensajes'), { autor: 'intruso', texto: 'hola', creado: serverTimestamp() }));
+});
+
+test('registro de administración: solo lo lee admin y nadie lo escribe', async () => {
+  await assertFails(getDocs(collection(persona('m', 'moderador'), 'auditoria')));
+  await assertSucceeds(getDocs(collection(persona('a', 'admin'), 'auditoria')));
+  await assertFails(addDoc(collection(persona('a', 'admin'), 'auditoria'), { x: 1 }));
+});

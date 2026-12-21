@@ -1,0 +1,500 @@
+// Servidor del Club del Constructor (Cloud Functions, Madrid).
+//
+// Aquí viven las reglas del club que no se pueden dejar en manos del navegador:
+// altas con firma del decálogo, roles y planes, solicitudes de clientes
+// (máximo 3 empresas, 48 h de ventaja para VIP), valoraciones solo después de
+// una obra cerrada, y los derechos de protección de datos (descargar y borrar).
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
+import { setGlobalOptions } from 'firebase-functions/v2';
+import { defineString } from 'firebase-functions/params';
+import { createHash } from 'node:crypto';
+import { RESEND_API_KEY, WEB_URL, enviar, plantilla, esc } from './correo.js';
+import { GREMIOS, ZONAS, DECALOGO_VERSION, MAX_EMPRESAS, HORAS_VIP, PLANES } from './club.js';
+
+initializeApp();
+setGlobalOptions({ region: 'europe-southwest1', maxInstances: 10 });
+const db = getFirestore();
+const auth = getAuth();
+
+/** Correos de administración, separados por comas. Quien entra con uno de ellos es admin. */
+const ADMINS = defineString('ADMINS', { default: '' });
+const admins = () => ADMINS.value().split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+const conCorreo = { secrets: [RESEND_API_KEY] };
+const ahora = () => FieldValue.serverTimestamp();
+
+// ── Comprobaciones comunes ──────────────────────────────────────────────
+
+function sesion(req) {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'Tienes que entrar con tu cuenta.');
+  return req.auth;
+}
+function verificada(req) {
+  const a = sesion(req);
+  if (!a.token.email_verified) throw new HttpsError('failed-precondition', 'Confirma tu correo antes de seguir.');
+  return a;
+}
+function staff(req) {
+  const a = verificada(req);
+  if (!['admin', 'moderador'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para el equipo del club.');
+  return a;
+}
+function admin(req) {
+  const a = verificada(req);
+  if (a.token.rol !== 'admin') throw new HttpsError('permission-denied', 'Solo para administradores.');
+  return a;
+}
+function texto(v, campo, { min = 1, max = 500 } = {}) {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (s.length < min || s.length > max) throw new HttpsError('invalid-argument', `Revisa el campo «${campo}».`);
+  return s;
+}
+function opcional(v, max = 500) {
+  return typeof v === 'string' ? v.trim().slice(0, max) : '';
+}
+function correo(v) {
+  const s = texto(v, 'correo', { max: 160 }).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) throw new HttpsError('invalid-argument', 'El correo no parece válido.');
+  return s;
+}
+function deLista(v, lista, campo) {
+  if (!lista.includes(v)) throw new HttpsError('invalid-argument', `Elige un valor válido en «${campo}».`);
+  return v;
+}
+const orden = (plan, val = { suma: 0, n: 0 }) => PLANES[plan].orden * 10 + (val.n ? val.suma / val.n : 0);
+
+async function auditar(quien, accion, detalle) {
+  await db.collection('auditoria').add({ quien, accion, detalle, cuando: ahora() });
+}
+async function correosDe(uids) {
+  const res = await Promise.all(uids.map((u) => auth.getUser(u).then((x) => x.email).catch(() => null)));
+  return res.filter(Boolean);
+}
+async function correosStaff() {
+  const snap = await db.collection('usuarios').where('rol', 'in', ['admin', 'moderador']).get();
+  return [...new Set([...snap.docs.map((d) => d.data().email), ...admins()])].filter(Boolean);
+}
+
+// ── Sesión y altas ──────────────────────────────────────────────────────
+
+/** Se llama al entrar. Crea la cuenta privada si no existe y da rol de admin a los correos de administración. */
+export const miSesion = onCall(async (req) => {
+  const a = sesion(req);
+  const ref = db.doc(`usuarios/${a.uid}`);
+  const snap = await ref.get();
+  const email = (a.token.email || '').toLowerCase();
+  if (!snap.exists) {
+    await ref.set({ email, rol: null, plan: null, estado: 'sin-alta', creado: ahora(), avisos: { solicitudes: true, comunidad: true } });
+  }
+  let data = (await ref.get()).data();
+  if (a.token.email_verified && admins().includes(email) && data.rol !== 'admin') {
+    await ref.update({ rol: 'admin', estado: data.estado === 'sin-alta' ? 'activo' : data.estado });
+    await auth.setCustomUserClaims(a.uid, { rol: 'admin', plan: data.plan || 'vip' });
+    await auditar('sistema', 'admin-inicial', { uid: a.uid, email });
+    data = (await ref.get()).data();
+    return { ...limpiar(data), refrescar: true };
+  }
+  return { ...limpiar(data), refrescar: false };
+});
+
+function limpiar(d) {
+  const out = {};
+  for (const [k, v] of Object.entries(d)) out[k] = v instanceof Timestamp ? v.toDate().toISOString() : v;
+  return out;
+}
+
+/** Envía el correo de confirmación con la marca del club. */
+export const enviarVerificacion = onCall(conCorreo, async (req) => {
+  const a = sesion(req);
+  if (a.token.email_verified) return { yaVerificado: true };
+  const link = await auth.generateEmailVerificationLink(a.token.email, { url: `${WEB_URL.value()}/#alta` });
+  await enviar({
+    a: a.token.email,
+    asunto: 'Confirma tu correo · El Club del Constructor',
+    html: plantilla({
+      titulo: 'Confirma tu correo',
+      parrafos: ['Un clic y seguimos con tu alta en el club.', 'Si no has pedido entrar en El Club del Constructor, ignora este correo.'],
+      boton: { texto: 'Confirmar mi correo', url: link },
+    }),
+  });
+  return { enviado: true };
+});
+
+/** Alta como socio: ficha, firma del decálogo y consentimientos. */
+export const completarAlta = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  const d = req.data || {};
+  if (d.decalogo !== DECALOGO_VERSION) throw new HttpsError('failed-precondition', 'Firma la versión vigente del decálogo.');
+  if (d.aceptaCondiciones !== true || d.aceptaPrivacidad !== true) {
+    throw new HttpsError('failed-precondition', 'Tienes que aceptar las condiciones y la política de privacidad.');
+  }
+  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, 8) : [];
+  if (!gremios.length || gremios.some((g) => !GREMIOS.includes(g))) throw new HttpsError('invalid-argument', 'Elige al menos un oficio.');
+  const ficha = {
+    nombre: texto(d.nombre, 'nombre de empresa', { min: 2, max: 80 }),
+    tipo: deLista(d.tipo, ['empresa', 'autonomo'], 'tipo'),
+    gremios,
+    sistemas: Array.isArray(d.sistemas) ? d.sistemas.slice(0, 7).map(String) : [],
+    zona: deLista(d.zona, ZONAS, 'municipio'),
+    tamano: opcional(d.tamano, 10),
+    anos: Math.max(0, Math.min(99, parseInt(d.anos, 10) || 0)),
+    web: opcional(d.web, 120),
+    sobre: opcional(d.sobre, 1500),
+    servicios: Array.isArray(d.servicios) ? d.servicios.slice(0, 8).map((s) => opcional(s, 80)).filter(Boolean) : [],
+    disponible: true,
+    estadoAgenda: 'Disponible',
+    logo: '',
+    fotos: [],
+  };
+  const firma = texto(d.firma, 'nombre de quien firma', { min: 3, max: 80 });
+  const ref = db.doc(`usuarios/${a.uid}`);
+  const prev = (await ref.get()).data() || {};
+  if (prev.rol === 'socio' || prev.rol === 'moderador') throw new HttpsError('already-exists', 'Ya eres socio del club.');
+  const rol = prev.rol === 'admin' ? 'admin' : 'socio';
+  const plan = prev.plan || 'gratis';
+  const batch = db.batch();
+  batch.set(ref, {
+    email: a.token.email.toLowerCase(), rol, plan, estado: rol === 'admin' ? 'activo' : 'pendiente',
+    decalogo: { version: DECALOGO_VERSION, firmadoPor: firma, firmadoEn: ahora() },
+    consentimientos: {
+      condiciones: ahora(), privacidad: ahora(), comunicaciones: d.comunicaciones === true,
+      textoVersion: d.textoVersion || DECALOGO_VERSION,
+    },
+    alta: ahora(),
+  }, { merge: true });
+  batch.set(db.doc(`socios/${a.uid}`), {
+    ...ficha, plan, orden: orden(plan), valoracion: { suma: 0, n: 0 },
+    estado: rol === 'admin' ? 'activo' : 'pendiente', verificado: false, creado: ahora(), actualizado: ahora(),
+  });
+  await batch.commit();
+  await auth.setCustomUserClaims(a.uid, { rol, plan });
+
+  await Promise.all([
+    enviar({
+      a: a.token.email,
+      asunto: 'Bienvenido al Club del Constructor',
+      html: plantilla({
+        titulo: `Bienvenido, ${esc(ficha.nombre)}`,
+        parrafos: [
+          'Has firmado el decálogo del club. Ya puedes entrar en la plataforma, completar tu ficha con fotos y hablar con otros socios.',
+          'Revisamos cada alta a mano. En cuanto la aprobemos, tu ficha aparecerá en el directorio público.',
+        ],
+        boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` },
+      }),
+    }),
+    correosStaff().then((to) => enviar({
+      a: to,
+      asunto: `Nueva alta pendiente: ${ficha.nombre}`,
+      html: plantilla({
+        titulo: 'Nueva alta pendiente',
+        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado el decálogo y espera aprobación.`],
+        boton: { texto: 'Revisar altas', url: `${WEB_URL.value()}/#admin` },
+      }),
+    })),
+  ]);
+  return { ok: true, refrescar: true };
+});
+
+// ── Administración ──────────────────────────────────────────────────────
+
+/** Aprobar, rechazar o suspender un socio. */
+export const decidirSocio = onCall(conCorreo, async (req) => {
+  const a = staff(req);
+  const { uid, decision, motivo } = req.data || {};
+  const estado = deLista(decision, ['activo', 'rechazado', 'suspendido'], 'decisión');
+  const ref = db.doc(`socios/${texto(uid, 'socio', { max: 128 })}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Ese socio no existe.');
+  await db.batch()
+    .update(ref, { estado, verificado: estado === 'activo', actualizado: ahora() })
+    .update(db.doc(`usuarios/${uid}`), { estado })
+    .commit();
+  await auditar(a.uid, `socio-${estado}`, { uid, motivo: opcional(motivo, 300) });
+  const [email] = await correosDe([uid]);
+  const nombre = esc(snap.data().nombre);
+  const textos = {
+    activo: ['Tu ficha ya es pública', [`${nombre} ya aparece en el directorio del club. Gracias por firmar el decálogo.`]],
+    rechazado: ['No hemos podido aprobar tu alta', [`Hemos revisado el alta de ${nombre} y por ahora no podemos aprobarla.`, esc(opcional(motivo, 300))]],
+    suspendido: ['Tu ficha está en pausa', [`Hemos pausado la ficha de ${nombre}. Escríbenos si quieres hablarlo.`, esc(opcional(motivo, 300))]],
+  }[estado];
+  await enviar({ a: email, asunto: `${textos[0]} · El Club del Constructor`, html: plantilla({ titulo: textos[0], parrafos: textos[1].filter(Boolean) }) });
+  return { ok: true };
+});
+
+/** Cambiar el plan de un socio (mientras no haya cobro automático). */
+export const cambiarPlan = onCall(async (req) => {
+  const a = admin(req);
+  const uid = texto(req.data?.uid, 'socio', { max: 128 });
+  const plan = deLista(req.data?.plan, Object.keys(PLANES), 'plan');
+  const user = await auth.getUser(uid);
+  const socio = await db.doc(`socios/${uid}`).get();
+  await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), plan });
+  await db.doc(`usuarios/${uid}`).update({ plan });
+  if (socio.exists) await socio.ref.update({ plan, orden: orden(plan, socio.data().valoracion) });
+  await auditar(a.uid, 'cambiar-plan', { uid, plan });
+  return { ok: true };
+});
+
+/** Cambiar el rol (socio, moderador, admin). */
+export const cambiarRol = onCall(async (req) => {
+  const a = admin(req);
+  const uid = texto(req.data?.uid, 'persona', { max: 128 });
+  const rol = deLista(req.data?.rol, ['socio', 'moderador', 'admin'], 'rol');
+  if (uid === a.uid && rol !== 'admin') throw new HttpsError('failed-precondition', 'No puedes quitarte el rol de admin a ti mismo.');
+  const user = await auth.getUser(uid);
+  await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), rol });
+  await db.doc(`usuarios/${uid}`).update({ rol });
+  await auditar(a.uid, 'cambiar-rol', { uid, rol });
+  return { ok: true };
+});
+
+// ── Solicitudes de clientes ─────────────────────────────────────────────
+
+/** Un cliente cuenta su obra desde la web. No necesita cuenta. */
+export const nuevaSolicitud = onCall(conCorreo, async (req) => {
+  const d = req.data || {};
+  if (d.web) return { ok: true }; // Campo trampa: solo lo rellenan los robots.
+  if (d.aceptaPrivacidad !== true) throw new HttpsError('failed-precondition', 'Acepta la política de privacidad para enviarla.');
+  const ip = req.rawRequest?.ip || 'desconocida';
+  const dia = new Date().toISOString().slice(0, 10);
+  const clave = createHash('sha256').update(`${ip}|${dia}`).digest('hex').slice(0, 32);
+  const limite = db.doc(`limites/${clave}`);
+  await db.runTransaction(async (tx) => {
+    const n = (await tx.get(limite)).data()?.n || 0;
+    if (n >= 5) throw new HttpsError('resource-exhausted', 'Has enviado varias solicitudes hoy. Escríbenos si necesitas más.');
+    tx.set(limite, { n: n + 1, caduca: Timestamp.fromMillis(Date.now() + 2 * 864e5) }, { merge: true });
+  });
+
+  const obra = {
+    gremio: deLista(d.gremio, GREMIOS, 'tipo de obra'),
+    zona: deLista(d.zona, ZONAS, 'municipio'),
+    descripcion: texto(d.descripcion, 'descripción', { min: 15, max: 2000 }),
+    presupuesto: opcional(d.presupuesto, 40),
+    plazo: opcional(d.plazo, 40),
+  };
+  const contacto = {
+    nombre: texto(d.nombre, 'nombre', { min: 2, max: 80 }),
+    email: correo(d.email),
+    telefono: opcional(d.telefono, 30),
+    consentimiento: { privacidad: ahora(), texto: 'Acepto que el club comparta mi solicitud con un máximo de 3 empresas socias.' },
+  };
+  const ref = db.collection('solicitudes').doc();
+  await db.batch()
+    .set(ref, { obra, estado: 'nueva', tomadaPor: [], maxEmpresas: MAX_EMPRESAS, creada: ahora(), publicadaEn: null })
+    .set(ref.collection('privado').doc('contacto'), contacto)
+    .commit();
+
+  await Promise.all([
+    enviar({
+      a: contacto.email,
+      asunto: 'Hemos recibido tu obra · El Club del Constructor',
+      html: plantilla({
+        titulo: `Gracias, ${esc(contacto.nombre)}`,
+        parrafos: [
+          'Hemos recibido tu solicitud. La revisamos y la compartimos con un máximo de <b>tres empresas socias</b> del oficio y la zona.',
+          'Todas han firmado el decálogo del club: honestidad, buen hacer y transparencia.',
+          'Si no quieres seguir adelante, responde a este correo y la retiramos.',
+        ],
+        pie: 'Recibes este correo porque has pedido presupuesto en El Club del Constructor.',
+      }),
+    }),
+    correosStaff().then((to) => enviar({
+      a: to,
+      asunto: `Nueva solicitud de cliente en ${obra.zona}`,
+      html: plantilla({ titulo: 'Nueva solicitud de cliente', parrafos: [esc(obra.descripcion)], boton: { texto: 'Revisar y publicar', url: `${WEB_URL.value()}/#admin` } }),
+    })),
+  ]);
+  return { ok: true, id: ref.id };
+});
+
+/** El equipo publica una solicitud revisada. VIP la recibe al momento. */
+export const publicarSolicitud = onCall(conCorreo, async (req) => {
+  const a = staff(req);
+  const ref = db.doc(`solicitudes/${texto(req.data?.id, 'solicitud', { max: 64 })}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Esa solicitud no existe.');
+  if (snap.data().estado !== 'nueva') throw new HttpsError('failed-precondition', 'Ya estaba publicada o cerrada.');
+  await ref.update({ estado: 'publicada', publicadaEn: Timestamp.now(), revisadaPor: a.uid });
+  await auditar(a.uid, 'publicar-solicitud', { id: ref.id });
+
+  const { gremio, zona, descripcion } = snap.data().obra;
+  const vip = await db.collection('socios').where('estado', '==', 'activo').where('plan', '==', 'vip').where('gremios', 'array-contains', gremio).get();
+  const avisados = vip.docs.map((d) => d.id);
+  const prefs = await Promise.all(avisados.map((u) => db.doc(`usuarios/${u}`).get()));
+  const quieren = avisados.filter((_, i) => prefs[i].data()?.avisos?.solicitudes !== false);
+  const correos = await correosDe(quieren);
+  await Promise.all(correos.map((to) => enviar({
+    a: to,
+    asunto: `Solicitud nueva en ${zona} · 48 h solo para VIP`,
+    html: plantilla({
+      titulo: 'Tienes 48 horas de ventaja',
+      parrafos: [esc(descripcion.slice(0, 280)), `Plazas: ${MAX_EMPRESAS} empresas como máximo.`],
+      boton: { texto: 'Ver la solicitud', url: `${WEB_URL.value()}/#clientes` },
+    }),
+  })));
+  return { ok: true, avisados: correos.length };
+});
+
+/** Un socio Premium o VIP toma una solicitud y recibe el contacto del cliente. */
+export const tomarSolicitud = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  const plan = a.token.plan;
+  if (!['premium', 'vip'].includes(plan)) throw new HttpsError('permission-denied', 'Las solicitudes de clientes son para Premium y VIP.');
+  const socio = await db.doc(`socios/${a.uid}`).get();
+  if (socio.data()?.estado !== 'activo') throw new HttpsError('failed-precondition', 'Tu ficha tiene que estar aprobada.');
+  const ref = db.doc(`solicitudes/${texto(req.data?.id, 'solicitud', { max: 64 })}`);
+
+  const contacto = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists) throw new HttpsError('not-found', 'Esa solicitud no existe.');
+    const d = s.data();
+    if (d.estado !== 'publicada') throw new HttpsError('failed-precondition', 'Esta solicitud ya no admite más empresas.');
+    if (d.tomadaPor.includes(a.uid)) throw new HttpsError('already-exists', 'Ya la habías tomado.');
+    const horas = (Date.now() - d.publicadaEn.toMillis()) / 36e5;
+    if (plan === 'premium' && horas < HORAS_VIP) {
+      throw new HttpsError('failed-precondition', `Durante ${HORAS_VIP} horas es solo para VIP. Quedan ${Math.ceil(HORAS_VIP - horas)} h.`);
+    }
+    const contacto = (await tx.get(ref.collection('privado').doc('contacto'))).data();
+    const tomadaPor = [...d.tomadaPor, a.uid];
+    tx.update(ref, { tomadaPor, estado: tomadaPor.length >= d.maxEmpresas ? 'completa' : 'publicada' });
+    return contacto;
+  });
+
+  const nombre = socio.data().nombre;
+  await enviar({
+    a: contacto.email,
+    asunto: `${nombre} va a contactar contigo`,
+    html: plantilla({
+      titulo: 'Una empresa del club se pone en contacto',
+      parrafos: [`<b>${esc(nombre)}</b> ha aceptado tu solicitud y te escribirá o llamará en breve.`, 'Ha firmado el decálogo del club.'],
+      boton: { texto: 'Ver su ficha', url: `${WEB_URL.value()}/#socio/${a.uid}` },
+    }),
+  });
+  await auditar(a.uid, 'tomar-solicitud', { id: ref.id });
+  return { ok: true, contacto: { nombre: contacto.nombre, email: contacto.email, telefono: contacto.telefono } };
+});
+
+// ── Bolsa de trabajo y valoraciones ─────────────────────────────────────
+
+/** El autor de un trabajo elige a quién se lo pasa. */
+export const asignarTrabajo = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  const ref = db.doc(`trabajos/${texto(req.data?.id, 'trabajo', { max: 64 })}`);
+  const para = texto(req.data?.para, 'socio', { max: 128 });
+  const s = await ref.get();
+  if (!s.exists || s.data().autor !== a.uid) throw new HttpsError('permission-denied', 'Solo quien publicó el trabajo puede asignarlo.');
+  if (s.data().estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya está asignado.');
+  if (!(await ref.collection('ofertas').doc(para).get()).exists) throw new HttpsError('failed-precondition', 'Ese socio no ha ofertado.');
+  await ref.update({ estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
+  const [email] = await correosDe([para]);
+  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(s.data().titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo/${ref.id}` } }) });
+  return { ok: true };
+});
+
+/** Cerrar un trabajo terminado. A partir de aquí las dos partes pueden valorarse. */
+export const cerrarTrabajo = onCall(async (req) => {
+  const a = verificada(req);
+  const ref = db.doc(`trabajos/${texto(req.data?.id, 'trabajo', { max: 64 })}`);
+  const s = await ref.get();
+  const d = s.data();
+  if (!s.exists || ![d.autor, d.asignadoA].includes(a.uid)) throw new HttpsError('permission-denied', 'Solo las dos partes pueden cerrarlo.');
+  if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'Solo se cierra un trabajo asignado.');
+  await ref.update({ estado: 'cerrado', cerradoEn: ahora() });
+  return { ok: true };
+});
+
+/** Valorar con estrellas a la otra parte de un trabajo cerrado. Una vez por trabajo. */
+export const valorar = onCall(async (req) => {
+  const a = verificada(req);
+  const id = texto(req.data?.trabajo, 'trabajo', { max: 64 });
+  const estrellas = parseInt(req.data?.estrellas, 10);
+  if (!(estrellas >= 1 && estrellas <= 5)) throw new HttpsError('invalid-argument', 'Elige de 1 a 5 estrellas.');
+  const comentario = opcional(req.data?.texto, 800);
+  const t = (await db.doc(`trabajos/${id}`).get()).data();
+  if (!t || t.estado !== 'cerrado') throw new HttpsError('failed-precondition', 'Solo se valora una obra cerrada.');
+  const para = a.uid === t.autor ? t.asignadoA : a.uid === t.asignadoA ? t.autor : null;
+  if (!para) throw new HttpsError('permission-denied', 'Solo valoran las dos partes del trabajo.');
+
+  const socioRef = db.doc(`socios/${para}`);
+  const valRef = socioRef.collection('valoraciones').doc(`${id}_${a.uid}`);
+  await db.runTransaction(async (tx) => {
+    if ((await tx.get(valRef)).exists) throw new HttpsError('already-exists', 'Ya valoraste este trabajo.');
+    const s = (await tx.get(socioRef)).data();
+    const valoracion = { suma: (s.valoracion?.suma || 0) + estrellas, n: (s.valoracion?.n || 0) + 1 };
+    tx.set(valRef, { de: a.uid, trabajo: id, estrellas, texto: comentario, creado: ahora() });
+    tx.update(socioRef, { valoracion, orden: orden(s.plan || 'gratis', valoracion) });
+  });
+  return { ok: true };
+});
+
+// ── Contadores de la comunidad ──────────────────────────────────────────
+
+const contar = (campo, n) => (e) => db.doc(`foro/${e.params.id}`).update({ [campo]: FieldValue.increment(n) }).catch(() => null);
+export const likeSuma = onDocumentCreated('foro/{id}/likes/{uid}', contar('likes', 1));
+export const likeResta = onDocumentDeleted('foro/{id}/likes/{uid}', contar('likes', -1));
+export const comentarioSuma = onDocumentCreated('foro/{id}/comentarios/{c}', contar('comentarios', 1));
+export const comentarioResta = onDocumentDeleted('foro/{id}/comentarios/{c}', contar('comentarios', -1));
+
+// ── Protección de datos (RGPD / LOPDGDD) ────────────────────────────────
+
+/** Descargar todos mis datos (derecho de acceso y portabilidad). */
+export const exportarMisDatos = onCall(async (req) => {
+  const a = sesion(req);
+  const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
+  const [usuario, socio, foro, trabajos, conv] = await Promise.all([
+    db.doc(`usuarios/${a.uid}`).get(),
+    db.doc(`socios/${a.uid}`).get(),
+    db.collection('foro').where('autor', '==', a.uid).get(),
+    db.collection('trabajos').where('autor', '==', a.uid).get(),
+    db.collection('conversaciones').where('miembros', 'array-contains', a.uid).get(),
+  ]);
+  const mensajes = [];
+  for (const c of conv.docs) {
+    const m = await c.ref.collection('mensajes').where('autor', '==', a.uid).get();
+    mensajes.push(...json(m).map((x) => ({ conversacion: c.id, ...x })));
+  }
+  return {
+    generado: new Date().toISOString(),
+    cuenta: { uid: a.uid, email: a.token.email },
+    usuario: usuario.exists ? limpiarProfundo(usuario.data()) : null,
+    ficha: socio.exists ? limpiarProfundo(socio.data()) : null,
+    publicaciones: json(foro),
+    trabajos: json(trabajos),
+    mensajes,
+  };
+});
+
+function limpiarProfundo(v) {
+  if (v instanceof Timestamp) return v.toDate().toISOString();
+  if (Array.isArray(v)) return v.map(limpiarProfundo);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, limpiarProfundo(x)]));
+  return v;
+}
+
+/** Borrar mi cuenta (derecho de supresión). Lo que otros necesitan ver queda anonimizado. */
+export const borrarMiCuenta = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  if (req.data?.confirmo !== 'BORRAR') throw new HttpsError('failed-precondition', 'Escribe BORRAR para confirmar.');
+  const uid = a.uid;
+  const email = a.token.email;
+  const anon = { autor: 'cuenta-borrada' };
+  const posts = await db.collection('foro').where('autor', '==', uid).get();
+  const trabajos = await db.collection('trabajos').where('autor', '==', uid).where('estado', '==', 'abierto').get();
+  const writer = db.bulkWriter();
+  posts.forEach((d) => writer.update(d.ref, anon));
+  trabajos.forEach((d) => writer.delete(d.ref));
+  writer.delete(db.doc(`socios/${uid}`));
+  writer.delete(db.doc(`usuarios/${uid}`));
+  await writer.close();
+  await getStorage().bucket().deleteFiles({ prefix: `socios/${uid}/` }).catch(() => null);
+  await getStorage().bucket().deleteFiles({ prefix: `foro/${uid}/` }).catch(() => null);
+  await auditar('sistema', 'cuenta-borrada', { uid });
+  await auth.deleteUser(uid);
+  await enviar({ a: email, asunto: 'Hemos borrado tu cuenta', html: plantilla({ titulo: 'Cuenta borrada', parrafos: ['Hemos borrado tu cuenta y tu ficha del Club del Constructor. Gracias por haber formado parte.'] }) });
+  return { ok: true };
+});

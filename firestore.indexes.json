@@ -1,0 +1,19 @@
+{
+  "indexes": [
+    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "gremios", "arrayConfig": "CONTAINS" }, { "fieldPath": "orden", "order": "DESCENDING" } ] },
+    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "orden", "order": "DESCENDING" } ] },
+    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "plan", "order": "ASCENDING" }, { "fieldPath": "gremios", "arrayConfig": "CONTAINS" } ] },
+    { "collectionGroup": "solicitudes", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "publicadaEn", "order": "DESCENDING" } ] },
+    { "collectionGroup": "trabajos", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "creado", "order": "DESCENDING" } ] },
+    { "collectionGroup": "foro", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "categoria", "order": "ASCENDING" }, { "fieldPath": "creado", "order": "DESCENDING" } ] },
+    { "collectionGroup": "conversaciones", "queryScope": "COLLECTION", "fields": [
+      { "fieldPath": "miembros", "arrayConfig": "CONTAINS" }, { "fieldPath": "ultimo.creado", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}

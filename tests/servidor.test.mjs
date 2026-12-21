@@ -1,0 +1,144 @@
+// Pruebas del servidor (funciones) contra los emuladores: alta, roles,
+// solicitudes de clientes con ventaja VIP y tope de 3 empresas, valoraciones.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeApp as adminApp } from 'firebase-admin/app';
+import { getAuth as adminAuth } from 'firebase-admin/auth';
+import { getFirestore as adminDb, Timestamp } from 'firebase-admin/firestore';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
+
+const P = 'demo-club';
+adminApp({ projectId: P });
+const A = adminAuth();
+const D = adminDb();
+const apps = [];
+
+async function como(email, { verified = true } = {}) {
+  let u;
+  try { u = await A.getUserByEmail(email); } catch { u = await A.createUser({ email, password: 'clave-de-prueba', emailVerified: verified }); }
+  const app = initializeApp({ projectId: P, apiKey: 'demo' }, email + Math.random());
+  apps.push(app);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  const fns = getFunctions(app, 'europe-southwest1');
+  connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  await signInWithEmailAndPassword(auth, email, 'clave-de-prueba');
+  const call = async (name, data) => (await httpsCallable(fns, name)(data)).data;
+  const refrescar = () => auth.currentUser.getIdToken(true);
+  return { uid: u.uid, call, refrescar };
+}
+const ficha = (nombre, extra = {}) => ({
+  nombre, tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', decalogo: '2026-12', firma: 'Persona Firmante',
+  aceptaCondiciones: true, aceptaPrivacidad: true, ...extra,
+});
+const falla = async (p, code) => {
+  await assert.rejects(p, (e) => { assert.equal(e.code, `functions/${code}`, e.message); return true; });
+};
+
+let admin;
+const socios = {};
+before(async () => {
+  admin = await como('admin@club.test');
+  const s = await admin.call('miSesion');
+  assert.equal(s.rol, 'admin');
+  await admin.refrescar();
+});
+after(async () => { await Promise.all(apps.map((a) => deleteApp(a))); });
+
+test('el alta exige correo confirmado, decálogo vigente y consentimientos', async () => {
+  const sin = await como('sinconfirmar@x.test', { verified: false });
+  await falla(sin.call('completarAlta', ficha('Sin Confirmar')), 'failed-precondition');
+  const c = await como('alguien@x.test');
+  await falla(c.call('completarAlta', ficha('Alguien', { decalogo: '2020-01' })), 'failed-precondition');
+  await falla(c.call('completarAlta', ficha('Alguien', { aceptaPrivacidad: false })), 'failed-precondition');
+  await falla(c.call('completarAlta', ficha('Alguien', { zona: 'Madrid' })), 'invalid-argument');
+});
+
+test('alta correcta: queda pendiente con plan Gratis y la firma guardada', async () => {
+  for (const n of ['gratis', 'premium', 'vip1', 'vip2', 'vip3', 'vip4']) {
+    const p = await como(`${n}@x.test`);
+    await p.call('miSesion');
+    const r = await p.call('completarAlta', ficha(`Empresa ${n}`));
+    assert.equal(r.ok, true);
+    await p.refrescar();
+    socios[n] = p;
+  }
+  const u = (await D.doc(`usuarios/${socios.gratis.uid}`).get()).data();
+  assert.equal(u.estado, 'pendiente');
+  assert.equal(u.plan, 'gratis');
+  assert.equal(u.decalogo.version, '2026-12');
+  assert.equal(u.decalogo.firmadoPor, 'Persona Firmante');
+  await falla(socios.gratis.call('completarAlta', ficha('Otra vez')), 'already-exists');
+});
+
+test('solo el equipo aprueba socios y solo admin cambia planes', async () => {
+  await falla(socios.gratis.call('decidirSocio', { uid: socios.gratis.uid, decision: 'activo' }), 'permission-denied');
+  await falla(socios.gratis.call('cambiarPlan', { uid: socios.gratis.uid, plan: 'vip' }), 'permission-denied');
+  for (const n of Object.keys(socios)) await admin.call('decidirSocio', { uid: socios[n].uid, decision: 'activo' });
+  await admin.call('cambiarPlan', { uid: socios.premium.uid, plan: 'premium' });
+  for (const n of ['vip1', 'vip2', 'vip3', 'vip4']) await admin.call('cambiarPlan', { uid: socios[n].uid, plan: 'vip' });
+  for (const p of Object.values(socios)) await p.refrescar();
+  const s = (await D.doc(`socios/${socios.vip1.uid}`).get()).data();
+  assert.equal(s.estado, 'activo');
+  assert.equal(s.plan, 'vip');
+  const log = await D.collection('auditoria').get();
+  assert.ok(log.size >= 11);
+});
+
+let solicitud;
+test('un cliente sin cuenta pide presupuesto; los datos se validan', async () => {
+  const cliente = await como('cliente@x.test');
+  await falla(cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'corto', nombre: 'Cli', email: 'c@x.es', aceptaPrivacidad: true }), 'invalid-argument');
+  await falla(cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Reforma de baño completa en piso de Palma', nombre: 'Cli', email: 'c@x.es' }), 'failed-precondition');
+  const r = await cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Reforma de baño completa en piso de Palma', nombre: 'Clienta Real', email: 'clienta@x.es', telefono: '600000000', aceptaPrivacidad: true });
+  solicitud = r.id;
+  const d = (await D.doc(`solicitudes/${solicitud}`).get()).data();
+  assert.equal(d.estado, 'nueva');
+  assert.equal(d.obra.descripcion.includes('baño'), true);
+  assert.equal('email' in d, false, 'el contacto no va en el documento visible');
+});
+
+test('Gratis no puede tomarla; Premium espera 48 h; VIP sí, y como mucho 3 empresas', async () => {
+  await falla(socios.vip1.call('tomarSolicitud', { id: solicitud }), 'failed-precondition'); // aún no publicada
+  await admin.call('publicarSolicitud', { id: solicitud });
+  await falla(socios.gratis.call('tomarSolicitud', { id: solicitud }), 'permission-denied');
+  await falla(socios.premium.call('tomarSolicitud', { id: solicitud }), 'failed-precondition');
+  const r = await socios.vip1.call('tomarSolicitud', { id: solicitud });
+  assert.equal(r.contacto.email, 'clienta@x.es');
+  await falla(socios.vip1.call('tomarSolicitud', { id: solicitud }), 'already-exists');
+  await socios.vip2.call('tomarSolicitud', { id: solicitud });
+  // Pasadas 48 h, Premium entra y completa el cupo.
+  await D.doc(`solicitudes/${solicitud}`).update({ publicadaEn: Timestamp.fromMillis(Date.now() - 49 * 36e5) });
+  await socios.premium.call('tomarSolicitud', { id: solicitud });
+  await falla(socios.vip3.call('tomarSolicitud', { id: solicitud }), 'failed-precondition');
+  const d = (await D.doc(`solicitudes/${solicitud}`).get()).data();
+  assert.equal(d.tomadaPor.length, 3);
+  assert.equal(d.estado, 'completa');
+});
+
+test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async () => {
+  const ref = await D.collection('trabajos').add({ autor: socios.vip3.uid, estado: 'abierto', titulo: 'Alicatar baño', detalle: '', modalidad: 'comision' });
+  await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ mensaje: 'Lo hago', cuando: 'lunes' });
+  await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
+  await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
+  await socios.vip3.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
+  await socios.vip4.call('cerrarTrabajo', { id: ref.id });
+  await falla(socios.gratis.call('valorar', { trabajo: ref.id, estrellas: 1 }), 'permission-denied');
+  await socios.vip3.call('valorar', { trabajo: ref.id, estrellas: 5, texto: 'Impecable' });
+  await falla(socios.vip3.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'already-exists');
+  const s = (await D.doc(`socios/${socios.vip4.uid}`).get()).data();
+  assert.deepEqual(s.valoracion, { suma: 5, n: 1 });
+});
+
+test('protección de datos: descargar y borrar mi cuenta', async () => {
+  const datos = await socios.gratis.call('exportarMisDatos');
+  assert.equal(datos.ficha.nombre, 'Empresa gratis');
+  assert.equal(datos.usuario.decalogo.version, '2026-12');
+  await falla(socios.gratis.call('borrarMiCuenta', {}), 'failed-precondition');
+  await socios.gratis.call('borrarMiCuenta', { confirmo: 'BORRAR' });
+  assert.equal((await D.doc(`socios/${socios.gratis.uid}`).get()).exists, false);
+  assert.equal((await D.doc(`usuarios/${socios.gratis.uid}`).get()).exists, false);
+  await assert.rejects(A.getUser(socios.gratis.uid));
+});
