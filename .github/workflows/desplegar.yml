@@ -99,4 +99,4 @@ jobs:
           for f in docs/estado-despliegue.md js/firebase-config.js; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "Estado del despliegue (${GITHUB_SHA::7})"
-          git push origin HEAD:${{ github.ref_name }} || echo "::warning::No se pudo guardar el estado"
+          for i in 1 2 3; do git pull --rebase -q origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }} && break; sleep 5; done || echo "::warning::No se pudo guardar el estado"
