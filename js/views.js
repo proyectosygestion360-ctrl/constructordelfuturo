@@ -134,26 +134,47 @@ export function tabbar(route, shell) {
   return `<div class="tabbar glass">${items.map(([h, ic, t, cur, cls]) => `<a href="${h}" class="${cls || ''}" ${cur}>${icon(ic, 21)}<span>${t}</span></a>`).join('')}</div>`;
 }
 
-const footer = () => `<footer class="site-foot">
-    <div class="wrap">
-      <div class="foot-top">
-        ${seal('sm')}
-        <div>
-          <p class="foot-claim">Juntos somos <b>más fuertes</b>.</p>
-          <p>El club de las empresas y autónomos de la construcción de Mallorca que firman un compromiso: honestidad, buen hacer y transparencia.</p>
-          <nav class="foot-links" aria-label="Pie">
-            <a href="#decalogo">Decálogo</a><a href="#razones">30 razones</a><a href="#planes">Planes</a><a href="#alta">Entrar al club</a>
-          </nav>
+/** Pie de la web. En la portada lleva delante la foto de los compañeros y la llamada a entrar. */
+const footer = (grande = false) => {
+  const u = me();
+  const alta = u ? '#panel' : '#alta';
+  return `<footer class="pie">
+    ${grande ? `<section class="pie-foto" aria-labelledby="pie-h">
+      <img src="img/web/club-juntos.webp" alt="Constructores del club, juntos en una obra de Mallorca" loading="lazy" width="1568" height="672">
+      <i class="pie-velo" aria-hidden="true"></i>
+      <div class="pie-cta">
+        <p class="eyebrow">Constructores de Mallorca</p>
+        <h2 id="pie-h">Juntos somos<br><em>más fuertes.</em></h2>
+        <p>La entrada es gratuita. Firmas el decálogo y entras con los compañeros.</p>
+        <div class="ctas">
+          <a class="lx-btn amber" href="${alta}"><span>${u ? 'Ir a mi plataforma' : 'Únete gratis'}</span><i>${icon('arrow', 16)}</i></a>
+          <button class="lx-btn ghost" type="button" data-act="client-form"><span>Soy cliente: pedir presupuesto</span></button>
         </div>
       </div>
-      <nav class="foot-legal" aria-label="Información legal">
-        <a href="#aviso-legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><a href="#condiciones">Condiciones de uso</a>
-        <span>© ${new Date().getFullYear()} El Club del Constructor</span>
-      </nav>
+    </section>` : ''}
+    <div class="pie-in">
+      <div class="pie-top">
+        <div class="pie-marca">
+          <a class="lx-logo" href="#inicio" aria-label="El Club del Constructor, inicio">${emblem(40)}<span>El Club<br>del Constructor</span></a>
+          <p>El club de las empresas y autónomos de la construcción de Mallorca. Un mismo compromiso: <b>honestidad, buen hacer y transparencia.</b></p>
+        </div>
+        <nav class="pie-cols" aria-label="Pie">
+          <div><h3>El club</h3><a href="#decalogo">Decálogo</a><a href="#razones">30 razones</a><a href="#planes">Planes</a></div>
+          <div><h3>Socios</h3><a href="${alta}">${u ? 'Mi plataforma' : 'Únete gratis'}</a>${R() && !u ? '<a href="#entrar">Entrar</a>' : ''}</div>
+          <div><h3>Clientes</h3><button type="button" data-act="client-form">Pedir presupuesto</button></div>
+          <div><h3>Legal</h3><a href="#aviso-legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><a href="#condiciones">Condiciones de uso</a></div>
+        </nav>
+      </div>
+      <p class="pie-lema" aria-hidden="true">El Club <em>del Constructor</em></p>
+      <div class="pie-bajo">
+        <span>© ${new Date().getFullYear()} El Club del Constructor · Mallorca</span>
+        <span class="pie-valores"><i></i>Honestidad<i></i>Buen hacer<i></i>Transparencia</span>
+      </div>
       ${R() ? '' : `<p class="demo">Versión de demostración. Las empresas, los trabajos, las solicitudes y las valoraciones son ejemplos; las fotos están generadas con IA como muestra. Lo que hagas se guarda solo en este navegador.
         <button type="button" class="textlink" data-act="reset">Reiniciar la demo</button></p>`}
     </div>
   </footer>`;
+};
 
 /** Pie para las páginas que se ven tanto en la web como dentro de la plataforma. */
 const foot = () => (me() ? '' : footer());
@@ -473,30 +494,7 @@ export function landing() {
 
   <div class="lx-planes">${plansSection(true)}</div>
 
-  <section class="lx-strip" aria-label="Lo que se gana">
-    <div class="box">
-      <h2 class="rv">La obra que llega<br><em>se reparte en el club.</em></h2>
-      <div class="lx-sx rv"><b>Gratis</b><span>Entrada al club</span></div>
-      <a class="lx-btn dark rv" href="${alta}"><span>${altaTxt}</span><i>${flecha}</i></a>
-    </div>
-  </section>
-  <section class="lx-band" aria-hidden="true">
-    <div class="img" style="background-image:url('img/web/club-reparto.webp')"></div>
-    <i class="wash"></i>
-  </section>
-
-  <section class="lx-final" aria-labelledby="final-h">
-    <div class="box">
-      ${seal('md')}
-      <h2 id="final-h" class="rv">Juntos somos <em>más fuertes.</em></h2>
-      <p class="rv">De momento, la entrada es gratuita. Para sumarte, firma el decálogo.</p>
-      <div class="ctas rv">
-        <a class="lx-btn amber" href="${alta}"><span>${u ? altaTxt : 'Firmar y entrar gratis'}</span><i>${flecha}</i></a>
-        <a class="lx-btn ghost" href="#decalogo"><span>Leer el decálogo</span></a>
-      </div>
-    </div>
-  </section>
-  ${footer()}
+  ${footer(true)}
   </div>`;
 }
 

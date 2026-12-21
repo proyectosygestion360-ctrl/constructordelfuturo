@@ -419,13 +419,12 @@ function pasosFrame() {
   }, 420);
 }
 
-// ——— Banda final con la foto casi quieta ———
+// ——— Foto del pie, que se mueve más despacio que la página ———
 function bandaSetup(root) {
-  const sec = root.querySelector('.lx-band');
-  if (!sec) return;
+  const sec = root.querySelector('.pie-foto');
+  if (!sec || reduce()) return;
   B.sec = sec;
-  B.img = sec.querySelector('.img');
-  B.wash = sec.querySelector('.wash');
+  B.img = sec.querySelector('img');
 }
 
 function bandaFrame() {
@@ -436,5 +435,4 @@ function bandaFrame() {
   // la foto se mueve un poco más despacio que la página
   const k = clamp((innerHeight - r.top) / (innerHeight + r.height));
   B.img.style.transform = `translate3d(0,${((k - 0.5) * r.height * 0.12).toFixed(1)}px,0)`;
-  B.wash.style.opacity = String(0.55 * (1 - clamp((innerHeight - r.top) / (innerHeight * 0.75))));
 }
