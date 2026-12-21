@@ -5,6 +5,8 @@ import { logger } from 'firebase-functions';
 export const RESEND_API_KEY = defineSecret('RESEND_API_KEY');
 export const REMITENTE = defineString('REMITENTE', { default: 'El Club del Constructor <onboarding@resend.dev>' });
 export const WEB_URL = defineString('WEB_URL', { default: 'https://constructor-del-futuro.web.app' });
+// Las respuestas a los correos del club llegan a este buzón (el remitente no tiene bandeja de entrada).
+export const RESPONDER_A = defineString('RESPONDER_A', { default: '' });
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -41,7 +43,7 @@ export async function enviar({ a, asunto, html, responderA }) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: REMITENTE.value(), to, subject: asunto, html, reply_to: responderA || undefined }),
+      body: JSON.stringify({ from: REMITENTE.value(), to, subject: asunto, html, reply_to: responderA || RESPONDER_A.value() || undefined }),
     });
     if (!res.ok) {
       logger.error('Resend respondió con error', { status: res.status, body: await res.text() });

@@ -97,5 +97,8 @@ if [ -n "$DOM" ]; then
     for n in $NS; do echo "- \`${n%.}\`"; done
   } > docs/dominio.md
   ok "Servidores de nombres" "$(echo $NS | sed 's/\. / /g; s/\.$//')"
+  # Registros de la web (Firebase) y del correo (Resend) dentro de la zona.
+  PROJECT="$P" DOM="$DOM" ZONA=$ZONA TOKEN="$(gcloud auth print-access-token)" RESEND_API_KEY="${RESEND_API_KEY:-}" \
+    python3 scripts/dns-dominio.py || fallo "Dominio" "Falló la preparación de registros"
 fi
 exit 0
