@@ -23,4 +23,4 @@ Servidores de nombres que hay que poner en GoDaddy:
 | `www.elclubdelconstructor.org.` | CNAME | `constructor-del-futuro.web.app.` |
 
 - Web en el dominio: pedida a Firebase
-- Correo en Resend: pending
+- Correo en Resend: verified
