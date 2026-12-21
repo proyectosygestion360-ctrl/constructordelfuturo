@@ -6,8 +6,10 @@
 #     rama main        → entorno REAL
 # - El resultado (direcciones, avisos) se deja en docs/estado-despliegue.md.
 #
+# Acceso a Google SIN llave (federación de identidad de GitHub): el número del
+# proyecto va en config/google.env. La organización de Google prohíbe llaves.
+#
 # Secretos que necesita (Settings → Secrets and variables → Actions):
-#   GCP_SA_KEY      llave JSON de la cuenta de servicio "github-despliegue"
 #   RESEND_API_KEY  llave de Resend para los correos
 #   ADMIN_EMAILS    correos de administración separados por comas
 name: Probar y desplegar
@@ -23,6 +25,7 @@ concurrency:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   pruebas:
@@ -50,14 +53,19 @@ jobs:
     needs: pruebas
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      HAY_LLAVE: ${{ secrets.GCP_SA_KEY != '' }}
     steps:
-      - name: ¿Hay llave de Google?
-        if: env.HAY_LLAVE != 'true'
-        run: echo "::warning title=Sin despliegue::Falta el secreto GCP_SA_KEY. Las pruebas han pasado; el despliegue empezará cuando se añada."
       - uses: actions/checkout@v4
-        if: env.HAY_LLAVE == 'true'
+      - name: ¿Está conectado Google?
+        run: |
+          source config/google.env
+          if [ -n "${GCP_PROJECT_NUMBER:-}" ]; then
+            echo "HAY_LLAVE=true" >> "$GITHUB_ENV"
+            echo "GCP_PROJECT=$GCP_PROJECT" >> "$GITHUB_ENV"
+            echo "WIF=projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/github" >> "$GITHUB_ENV"
+            echo "SA=github-despliegue@$GCP_PROJECT.iam.gserviceaccount.com" >> "$GITHUB_ENV"
+          else
+            echo "::warning title=Sin despliegue::Falta el número del proyecto en config/google.env. Las pruebas han pasado."
+          fi
       - uses: actions/setup-node@v4
         if: env.HAY_LLAVE == 'true'
         with: { node-version: 22 }
@@ -65,19 +73,21 @@ jobs:
         if: env.HAY_LLAVE == 'true'
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ env.WIF }}
+          service_account: ${{ env.SA }}
+          project_id: ${{ env.GCP_PROJECT }}
       - if: env.HAY_LLAVE == 'true'
         uses: google-github-actions/setup-gcloud@v2
       - name: Preparar el proyecto de Google (idempotente)
         if: env.HAY_LLAVE == 'true'
         env:
-          PROJECT: ${{ steps.auth.outputs.project_id }}
+          PROJECT: ${{ env.GCP_PROJECT }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: bash scripts/preparar-google.sh
       - name: Desplegar
         if: env.HAY_LLAVE == 'true'
         env:
-          PROJECT: ${{ steps.auth.outputs.project_id }}
+          PROJECT: ${{ env.GCP_PROJECT }}
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
           RAMA: ${{ github.ref_name }}
         run: bash scripts/desplegar.sh
