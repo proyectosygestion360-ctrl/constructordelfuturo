@@ -14,7 +14,11 @@ const PROYECTO = process.env.PROJECT;
 // Acepta los correos separados por comas, punto y coma, espacios o saltos de línea, con o sin comillas.
 const trozos = (process.env.ADMIN_EMAILS || '').toLowerCase().split(/[\s,;]+/).map((t) => t.replace(/^[<"'(\[]+|[>"')\].]+$/g, '').replace(/^mailto:/, '')).filter(Boolean);
 const correos = [...new Set(trozos.filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t)))];
-if (trozos.length !== correos.length) console.log(`::warning title=Administración::En ADMIN_EMAILS hay ${trozos.length - correos.length} trozo(s) que no son un correo; se ignoran.`);
+// Explica qué le pasa a cada trozo que no es un correo, sin escribir el trozo (el registro puede ser público).
+for (const t of trozos.filter((x) => !correos.includes(x))) {
+  const por = !t.includes('@') ? 'no tiene @' : t.split('@').length > 2 ? 'tiene más de una @' : !t.split('@')[1].includes('.') ? 'le falta el final tras la @ (por ejemplo .com)' : 'el final tras el último punto no es válido';
+  console.log(`::warning title=Administración::Un trozo de ADMIN_EMAILS de ${t.length} letras no es un correo: ${por}. Se ignora.`);
+}
 if (!PROYECTO || !correos.length) { console.log('Sin correos de administración: nada que hacer.'); process.exit(0); }
 
 initializeApp({ projectId: PROYECTO });
