@@ -93,13 +93,15 @@ export const miSesion = onCall(async (req) => {
   }
   let data = (await ref.get()).data();
   if (a.token.email_verified && admins().includes(email) && data.rol !== 'admin') {
-    await ref.update({ rol: 'admin', estado: data.estado === 'sin-alta' ? 'activo' : data.estado });
+    await ref.update({ rol: 'admin', plan: data.plan || 'vip', estado: data.estado === 'sin-alta' ? 'activo' : data.estado });
     await auth.setCustomUserClaims(a.uid, { rol: 'admin', plan: data.plan || 'vip' });
     await auditar('sistema', 'admin-inicial', { uid: a.uid, email });
     data = (await ref.get()).data();
     return { ...limpiar(data), refrescar: true };
   }
-  return { ...limpiar(data), refrescar: false };
+  // Si el equipo cambió su plan o su rol, la sesión se pone al día al momento.
+  const cambio = (data.rol || '') !== (a.token.rol || '') || (data.rol && (data.plan || 'gratis') !== (a.token.plan || 'gratis'));
+  return { ...limpiar(data), refrescar: !!cambio };
 });
 
 function limpiar(d) {
@@ -155,6 +157,7 @@ export const completarAlta = onCall(conCorreo, async (req) => {
   const ref = db.doc(`usuarios/${a.uid}`);
   const prev = (await ref.get()).data() || {};
   if (prev.rol === 'socio' || prev.rol === 'moderador') throw new HttpsError('already-exists', 'Ya eres socio del club.');
+  if (prev.rol === 'pausado') throw new HttpsError('permission-denied', 'Tu cuenta está en pausa. Escríbenos para hablarlo.');
   const rol = prev.rol === 'admin' ? 'admin' : 'socio';
   const plan = prev.plan || 'gratis';
   const batch = db.batch();
@@ -210,10 +213,15 @@ export const decidirSocio = onCall(conCorreo, async (req) => {
   const ref = db.doc(`socios/${texto(uid, 'socio', { max: 128 })}`);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError('not-found', 'Ese socio no existe.');
+  // Un socio suspendido o rechazado deja de tener acceso a la plataforma; el equipo conserva su rol.
+  const user = await auth.getUser(uid);
+  const claims = user.customClaims || {};
+  const rol = ['admin', 'moderador'].includes(claims.rol) ? claims.rol : estado === 'activo' ? 'socio' : 'pausado';
   await db.batch()
     .update(ref, { estado, verificado: estado === 'activo', actualizado: ahora() })
-    .update(db.doc(`usuarios/${uid}`), { estado })
+    .update(db.doc(`usuarios/${uid}`), { estado, rol })
     .commit();
+  await auth.setCustomUserClaims(uid, { ...claims, rol });
   await auditar(a.uid, `socio-${estado}`, { uid, motivo: opcional(motivo, 300) });
   const [email] = await correosDe([uid]);
   const nombre = esc(snap.data().nombre);
@@ -253,6 +261,28 @@ export const cambiarRol = onCall(async (req) => {
   return { ok: true };
 });
 
+/** Un socio pide subir de plan. Mientras no haya cobro automático, el equipo lo activa a mano. */
+export const pedirPlan = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
+  const plan = deLista(req.data?.plan, ['premium', 'vip'], 'plan');
+  const socio = (await db.doc(`socios/${a.uid}`).get()).data() || {};
+  await db.doc(`usuarios/${a.uid}`).update({ planPedido: { plan, cuando: ahora() } });
+  await auditar(a.uid, 'pedir-plan', { plan });
+  await correosStaff().then((to) => enviar({
+    a: to,
+    asunto: `${socio.nombre || a.token.email} quiere el plan ${plan === 'vip' ? 'VIP' : 'Premium'}`,
+    html: plantilla({
+      titulo: 'Petición de plan',
+      parrafos: [`<b>${esc(socio.nombre || '')}</b> (${esc(a.token.email)}) pide el plan <b>${plan === 'vip' ? 'VIP' : 'Premium'}</b>.`,
+        'Cuando esté hecho el cobro, actívalo desde el panel de administración.'],
+      boton: { texto: 'Abrir administración', url: `${WEB_URL.value()}/#admin` },
+    }),
+    responderA: a.token.email,
+  }));
+  return { ok: true };
+});
+
 // ── Solicitudes de clientes ─────────────────────────────────────────────
 
 /** Un cliente cuenta su obra desde la web. No necesita cuenta. */
@@ -284,9 +314,11 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
     consentimiento: { privacidad: ahora(), texto: 'Acepto que el club comparta mi solicitud con un máximo de 3 empresas socias.' },
   };
   const ref = db.collection('solicitudes').doc();
+  // Se borran solas a los 24 meses (política de privacidad).
+  const caduca = Timestamp.fromMillis(Date.now() + 730 * 864e5);
   await db.batch()
-    .set(ref, { obra, estado: 'nueva', tomadaPor: [], maxEmpresas: MAX_EMPRESAS, creada: ahora(), publicadaEn: null })
-    .set(ref.collection('privado').doc('contacto'), contacto)
+    .set(ref, { obra, estado: 'nueva', tomadaPor: [], maxEmpresas: MAX_EMPRESAS, creada: ahora(), publicadaEn: null, caduca })
+    .set(ref.collection('privado').doc('contacto'), { ...contacto, caduca })
     .commit();
 
   await Promise.all([
@@ -347,6 +379,7 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
  */
 export const verSolicitudes = onCall(async (req) => {
   const a = verificada(req);
+  if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
   const plan = a.token.plan || 'gratis';
   const snap = await db.collection('solicitudes').where('estado', 'in', ['publicada', 'completa'])
     .orderBy('publicadaEn', 'desc').limit(60).get();
@@ -518,9 +551,11 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
   const email = a.token.email;
   const anon = { autor: 'cuenta-borrada' };
   const posts = await db.collection('foro').where('autor', '==', uid).get();
+  const comentarios = await db.collectionGroup('comentarios').where('autor', '==', uid).get();
   const trabajos = await db.collection('trabajos').where('autor', '==', uid).where('estado', '==', 'abierto').get();
   const writer = db.bulkWriter();
-  posts.forEach((d) => writer.update(d.ref, anon));
+  posts.forEach((d) => writer.update(d.ref, { ...anon, fotos: [] }));
+  comentarios.forEach((d) => writer.update(d.ref, anon));
   trabajos.forEach((d) => writer.delete(d.ref));
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));

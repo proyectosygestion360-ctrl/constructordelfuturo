@@ -1,19 +1,226 @@
 {
   "indexes": [
-    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "gremios", "arrayConfig": "CONTAINS" }, { "fieldPath": "orden", "order": "DESCENDING" } ] },
-    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "orden", "order": "DESCENDING" } ] },
-    { "collectionGroup": "socios", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "plan", "order": "ASCENDING" }, { "fieldPath": "gremios", "arrayConfig": "CONTAINS" } ] },
-    { "collectionGroup": "solicitudes", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "publicadaEn", "order": "DESCENDING" } ] },
-    { "collectionGroup": "trabajos", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "estado", "order": "ASCENDING" }, { "fieldPath": "creado", "order": "DESCENDING" } ] },
-    { "collectionGroup": "foro", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "categoria", "order": "ASCENDING" }, { "fieldPath": "creado", "order": "DESCENDING" } ] },
-    { "collectionGroup": "conversaciones", "queryScope": "COLLECTION", "fields": [
-      { "fieldPath": "miembros", "arrayConfig": "CONTAINS" }, { "fieldPath": "ultimo.creado", "order": "DESCENDING" } ] }
+    {
+      "collectionGroup": "socios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "gremios",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "orden",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "socios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "orden",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "socios",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "plan",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "gremios",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "solicitudes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publicadaEn",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "trabajos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "estado",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "creado",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "foro",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoria",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "creado",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "conversaciones",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "miembros",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "ultimo.creado",
+          "order": "DESCENDING"
+        }
+      ]
+    }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "ofertas",
+      "fieldPath": "autorTrabajo",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "ofertas",
+      "fieldPath": "de",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "likes",
+      "fieldPath": "uid",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "comentarios",
+      "fieldPath": "creado",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "comentarios",
+      "fieldPath": "autor",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    }
+  ]
 }

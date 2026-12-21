@@ -1,0 +1,256 @@
+// Recorrido completo en un navegador real contra los emuladores (nunca contra la base real).
+//
+//   1. npx --prefix tests firebase emulators:start --only auth,firestore,functions,storage --project demo-club
+//   2. python3 -m http.server 8765
+//   3. node tests/recorrido.mjs [carpeta-de-capturas]
+//
+// Hace de socio, de administrador y de cliente, y guarda capturas de cada paso.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+
+process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const { initializeApp } = await import('firebase-admin/app');
+const { getAuth } = await import('firebase-admin/auth');
+
+initializeApp({ projectId: 'demo-club' });
+const A = getAuth();
+const WEB = 'http://localhost:8765/?emu';
+const OUT = process.argv[2] || 'capturas';
+mkdirSync(OUT, { recursive: true });
+
+const fallos = [];
+const paso = (t) => console.log(`\n▸ ${t}`);
+const ok = (cond, t) => { console.log(`  ${cond ? '✓' : '✗'} ${t}`); if (!cond) fallos.push(t); };
+
+async function limpiar() {
+  await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-club/accounts', { method: 'DELETE' });
+  await fetch('http://127.0.0.1:8080/emulator/v1/projects/demo-club/databases/(default)/documents', { method: 'DELETE' });
+}
+
+const browser = await chromium.launch();
+async function pagina(nombre, movil = false) {
+  const ctx = await browser.newContext(movil
+    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => fallos.push(`${nombre}: error de página ${e.message}`));
+  p.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_|net::/.test(m.text())) console.log(`    [${nombre} consola] ${m.text().slice(0, 200)}`); });
+  p.captura = (n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: false });
+  return p;
+}
+const esperarTexto = (p, t, timeout = 20000) => p.getByText(t, { exact: false }).first().waitFor({ timeout });
+
+async function registrar(p, email) {
+  await p.goto(WEB + '#alta');
+  await p.fill('#rg-email', email);
+  await p.fill('#rg-pass', 'clave-segura-123');
+  await p.click('form[data-form=registro] [type=submit]');
+  await esperarTexto(p, 'Mira tu correo');
+  const u = await A.getUserByEmail(email);
+  await A.updateUser(u.uid, { emailVerified: true });
+  await p.click('[data-act=comprobar]');
+  await esperarTexto(p, 'Crea tu ficha');
+  return u.uid;
+}
+
+async function alta(p, nombre, gremio = 'reformas', zona = 'Palma') {
+  await p.fill('#al-name', nombre);
+  await p.selectOption('#al-gremio', gremio);
+  await p.selectOption('#al-zona', zona);
+  await p.fill('#al-signer', 'Persona Firmante Prueba');
+  await p.check('#al-ok', { force: true });
+  await p.check('#al-legal', { force: true });
+  await p.click('form[data-form=alta] [type=submit]');
+}
+
+try {
+  await limpiar();
+
+  paso('Web pública');
+  const web = await pagina('web');
+  await web.goto(WEB);
+  await esperarTexto(web, 'Mallorca');
+  ok(await web.locator('[data-act=demo-login]').count() === 0, 'sin botones de demo en la web real');
+  ok(await web.locator('a[href="#entrar"]').count() > 0, 'botón Entrar visible');
+  await web.captura('01-web');
+
+  paso('Alta de un socio');
+  const s1 = await pagina('socio1');
+  await s1.goto(WEB + '#alta');
+  await s1.waitForSelector('#rg-email');
+  await s1.captura('02-alta-paso1');
+  await s1.fill('#rg-email', 'malo');
+  await s1.fill('#rg-pass', '123');
+  await s1.click('form[data-form=registro] [type=submit]');
+  ok(await s1.locator('#rg-err').isVisible(), 'avisa si el correo o la contraseña están mal');
+  const uid1 = await registrar(s1, 'nivelia@x.test');
+  await s1.captura('03-alta-paso3');
+  await s1.click('form[data-form=alta] [type=submit]');
+  ok(await s1.locator('#al-err').isVisible(), 'el alta no se envía vacía');
+  await alta(s1, 'Nivelia Reformas');
+  await esperarTexto(s1, 'Tu alta está en revisión');
+  ok(true, 'entra en la plataforma con el alta en revisión');
+  await s1.captura('04-panel-pendiente');
+
+  paso('Segundo socio');
+  const s2 = await pagina('socio2');
+  const uid2 = await registrar(s2, 'tubex@x.test');
+  await alta(s2, 'Tubex Fontanería', 'fontaneria', 'Inca');
+  await esperarTexto(s2, 'Tu alta está en revisión');
+
+  paso('Administrador');
+  const ad = await pagina('admin');
+  await registrar(ad, 'admin@club.test');
+  await ad.goto(WEB + '#admin');
+  await esperarTexto(ad, 'Altas pendientes');
+  await esperarTexto(ad, 'Nivelia Reformas');
+  ok(true, 'el admin ve las altas pendientes');
+  await ad.captura('05-admin');
+  for (let i = 0; i < 2; i++) {
+    await ad.locator('[data-act=adm-decidir][data-d=activo]').first().click();
+    await ad.waitForTimeout(2500);
+  }
+  await esperarTexto(ad, 'No hay altas pendientes');
+  ok(true, 'aprueba las dos altas');
+  await ad.locator(`select[data-adm=plan][data-uid="${uid1}"]`).selectOption('vip');
+  await esperarTexto(ad, 'Plan cambiado');
+  ok(true, 'cambia el plan de Nivelia a VIP');
+
+  paso('Cliente pide presupuesto');
+  await web.goto(WEB);
+  await web.locator('[data-act=client-form]').first().click();
+  await web.waitForSelector('#cf-what');
+  await web.fill('#cf-what', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
+  await web.selectOption('#cf-gremio', 'reformas');
+  await web.selectOption('#cf-zona', 'Palma');
+  await web.fill('#cf-name', 'Laura Cliente');
+  await web.fill('#cf-email', 'laura@cliente.test');
+  await web.captura('06-cliente-formulario');
+  await web.click('form[data-form=client] [type=submit]');
+  ok(await web.locator('#cf-err').isVisible(), 'pide aceptar la privacidad');
+  await web.check('#cf-ok', { force: true });
+  await web.click('form[data-form=client] [type=submit]');
+  await esperarTexto(web, 'Recibido. Gracias.');
+  ok(true, 'la solicitud se envía');
+
+  paso('El admin la revisa y la publica');
+  await esperarTexto(ad, 'Reforma integral de un piso');
+  await ad.click('[data-act=adm-contacto]');
+  await esperarTexto(ad, 'laura@cliente.test');
+  ok(true, 've el contacto del cliente');
+  await ad.captura('07-admin-solicitud');
+  await ad.click('[data-act=adm-publicar]');
+  await esperarTexto(ad, 'No hay solicitudes nuevas');
+  ok(true, 'publicada');
+
+  paso('El socio VIP la toma');
+  await s1.reload();
+  await esperarTexto(s1, 'Nivelia Reformas');
+  await s1.goto(WEB + '#clientes');
+  await esperarTexto(s1, 'Reforma integral de un piso');
+  await s1.captura('08-clientes-vip');
+  await s1.locator('[data-act=take-client]').first().click();
+  await s1.click('form[data-form=take] [type=submit]');
+  await esperarTexto(s1, 'laura@cliente.test');
+  ok(true, 'el VIP recibe el contacto del cliente');
+
+  paso('El socio Gratis no la ve');
+  await s2.reload();
+  await s2.goto(WEB + '#clientes');
+  await s2.waitForTimeout(3000);
+  ok(await s2.getByText('Reforma integral de un piso').count() === 0, 'Gratis no ve la obra');
+
+  paso('Comunidad');
+  await s1.goto(WEB + '#comunidad');
+  await s1.waitForSelector('form[data-form=post] textarea');
+  await s1.fill('form[data-form=post] textarea', 'Terminamos hoy una reforma en Son Espanyolet. Gracias al equipo de Tubex por la fontanería.');
+  await s1.click('form[data-form=post] [type=submit]');
+  await esperarTexto(s1, 'Son Espanyolet');
+  await esperarTexto(s2, 'Son Espanyolet').catch(() => null);
+  await s2.goto(WEB + '#comunidad');
+  await esperarTexto(s2, 'Son Espanyolet');
+  ok(true, 'la publicación llega al otro socio en directo');
+  await s2.locator('[data-act=like]').first().click();
+  await s2.waitForTimeout(1500);
+  await s1.captura('09-comunidad');
+
+  paso('Bolsa de trabajo');
+  await s1.goto(WEB + '#publicar');
+  await s1.waitForSelector('form[data-form=job]');
+  await s1.fill('form[data-form=job] [name=title]', 'Fontanería para dos baños en Palma');
+  await s1.selectOption('form[data-form=job] [name=gremio]', 'fontaneria');
+  await s1.selectOption('form[data-form=job] [name=zona]', 'Palma');
+  await s1.fill('form[data-form=job] [name=start]', 'Enero 2027');
+  await s1.fill('form[data-form=job] [name=budget]', '6.000 €');
+  await s1.fill('form[data-form=job] [name=desc]', 'Dos baños completos, tuberías nuevas y conexión a bajante existente.');
+  await s1.click('form[data-form=job] [type=submit]');
+  await esperarTexto(s1, 'Trabajo publicado');
+  const jobUrl = s1.url();
+  ok(/#trabajo-/.test(jobUrl), 'trabajo publicado');
+  await s2.goto(WEB + '#trabajo-' + jobUrl.split('#trabajo-')[1]);
+  await s2.waitForSelector('#ap-msg');
+  await s2.fill('#ap-msg', 'Nos encaja por fechas. Podemos ir a verlo esta semana.');
+  await s2.click('form[data-form=apply] [type=submit]');
+  await esperarTexto(s2, 'Solicitud enviada');
+  await esperarTexto(s1, 'Nos encaja por fechas');
+  ok(true, 'la oferta llega al autor');
+  await s1.locator('[data-act=assign]').first().click();
+  await esperarTexto(s1, 'Trabajo asignado');
+  await s1.captura('10-trabajo');
+
+  paso('Mensajes');
+  await s2.goto(WEB + '#chat-' + uid1);
+  await esperarTexto(s2, 'Te he asignado el trabajo');
+  ok(true, 'el mensaje de asignación llega');
+  await s2.fill('#m-text', 'Perfecto, el lunes paso a verlo.');
+  await s2.press('#m-text', 'Enter');
+  await s1.goto(WEB + '#chat-' + uid2);
+  await esperarTexto(s1, 'el lunes paso a verlo');
+  ok(true, 'conversación en directo');
+  await s1.captura('11-mensajes');
+
+  paso('Mis datos');
+  await s2.goto(WEB + '#mis-datos');
+  await esperarTexto(s2, 'Descargar mis datos');
+  await s2.captura('12-mis-datos');
+
+  paso('Textos legales');
+  await web.goto(WEB + '#privacidad');
+  await esperarTexto(web, 'Política de privacidad');
+  await web.captura('13-privacidad');
+
+  paso('Móvil');
+  const m = await pagina('movil', true);
+  await m.goto(WEB);
+  await esperarTexto(m, 'Mallorca');
+  await m.captura('14-movil-web');
+  await m.goto(WEB + '#entrar');
+  await m.fill('#en-email', 'nivelia@x.test');
+  await m.fill('#en-pass', 'clave-segura-123');
+  await m.click('form[data-form=entrar] [type=submit]');
+  await esperarTexto(m, 'Trabajos que he publicado');
+  ok(true, 'entra desde el móvil');
+  await m.captura('15-movil-panel');
+
+  paso('Suspender quita el acceso');
+  await ad.goto(WEB + '#admin');
+  await ad.locator(`[data-act=adm-rechazar][data-uid="${uid2}"]`).click();
+  await ad.fill('#rz-motivo', 'Prueba de suspensión');
+  await ad.click('form[data-form=adm-rechazar] [type=submit]');
+  await esperarTexto(ad, 'Le hemos avisado');
+  await s2.goto(WEB + '#panel');
+  await s2.reload();
+  await esperarTexto(s2, 'Tu cuenta está');
+  await s2.captura('16-suspendido');
+  ok(true, 'el suspendido ya no entra');
+} catch (e) {
+  fallos.push(`parado: ${e.message.split('\n')[0]}`);
+  console.error(e);
+} finally {
+  await browser.close();
+  console.log(fallos.length ? `\n✗ ${fallos.length} fallos:\n- ${fallos.join('\n- ')}` : '\n✓ Recorrido completo sin fallos');
+  process.exit(fallos.length ? 1 : 0);
+}

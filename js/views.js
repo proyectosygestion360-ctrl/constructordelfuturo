@@ -1,6 +1,11 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
-import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS } from './store.js';
+import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo } from './store.js';
+import { nube } from './nube.js';
+
+const R = () => modo.real;
+const esStaff = () => ['admin', 'moderador'].includes(nube.rol);
+const pendientes = () => nube.admin.usuarios.filter((x) => x.estado === 'pendiente').length;
 import { icon, esc, gremio, emblem, seal, brand, stars, ratingLine, avatar, cover, planBadge, trustBadges, ago } from './ui.js';
 
 const opt = (list, sel, first) =>
@@ -43,7 +48,14 @@ export function nav(route, shell) {
   if (shell === 'web') {
     const right = u
       ? `<a class="btn sm" href="#panel"><span>Ir a mi plataforma</span></a>`
-      : `<button class="btn sm white" type="button" data-act="demo-login">Ver demo</button>
+      : R()
+        ? nube.user
+          ? `${esStaff() ? '<a class="btn sm white" href="#admin">Administración</a>' : ''}
+             <a class="btn sm" href="${nube.rol === 'pausado' ? '#mis-datos' : '#alta'}"><span>${nube.rol === 'pausado' ? 'Mi cuenta' : 'Terminar mi alta'}</span></a>
+             <button class="icon-b out" type="button" data-act="logout" aria-label="Salir de la cuenta" title="Salir">${icon('logout', 18)}</button>`
+          : `<a class="btn sm white" href="#entrar">Entrar</a>
+             <a class="btn sm" href="#alta">Soy constructor</a>`
+        : `<button class="btn sm white" type="button" data-act="demo-login">Ver demo</button>
          <a class="btn sm" href="#alta">Soy constructor</a>`;
     return `<div class="nav">
       ${brand('#inicio', 30)}
@@ -78,6 +90,8 @@ export function nav(route, shell) {
         ${item('#planes', 'crown', 'Mi plan', ['planes'])}
         ${item('#decalogo', 'shield', 'Decálogo', ['decalogo'])}
         ${item('#razones', 'book', '30 razones', ['razones'])}
+        ${R() ? item('#mis-datos', 'lock', 'Mis datos', ['mis-datos']) : ''}
+        ${R() && esStaff() ? `<hr>${item('#admin', 'shield', 'Administración', ['admin'], nube.admin.solicitudes.length + pendientes() ? `<em class="dot">${nube.admin.solicitudes.length + pendientes()}</em>` : '')}` : ''}
       </nav>
       <div class="side-me">
         <a href="#socio-${u.id}" class="who">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small>Plan ${planName(u.plan)}</small></span></a>
@@ -113,8 +127,12 @@ const footer = () => `<footer class="site-foot">
           </nav>
         </div>
       </div>
-      <p class="demo">Versión de demostración. Las empresas, los trabajos, las solicitudes y las valoraciones son ejemplos; las fotos están generadas con IA como muestra. Lo que hagas se guarda solo en este navegador.
-        <button type="button" class="textlink" data-act="reset">Reiniciar la demo</button></p>
+      <nav class="foot-legal" aria-label="Información legal">
+        <a href="#aviso-legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><a href="#condiciones">Condiciones de uso</a>
+        <span>© ${new Date().getFullYear()} El Club del Constructor</span>
+      </nav>
+      ${R() ? '' : `<p class="demo">Versión de demostración. Las empresas, los trabajos, las solicitudes y las valoraciones son ejemplos; las fotos están generadas con IA como muestra. Lo que hagas se guarda solo en este navegador.
+        <button type="button" class="textlink" data-act="reset">Reiniciar la demo</button></p>`}
     </div>
   </footer>`;
 
@@ -276,7 +294,7 @@ export function landing() {
     <div class="wrap">
       <header class="sec-h row">
         <div><p class="kicker">Dentro de la plataforma</p><h2>Un sitio <mark>solo para socios</mark></h2></div>
-        <button class="btn dark" type="button" data-act="demo-login"><span>Verla por dentro</span><i class="chip">${icon('arrow', 16)}</i></button>
+        ${R() ? linkBtn(me() ? 'Ir a mi plataforma' : 'Entrar al club', me() ? '#panel' : '#alta', 'dark') : `<button class="btn dark" type="button" data-act="demo-login"><span>Verla por dentro</span><i class="chip">${icon('arrow', 16)}</i></button>`}
       </header>
       <div class="bento">
         <article class="b-photo"><img src="img/obras/socios.webp" alt="Dos constructores revisan un plano en una obra" loading="lazy" width="720" height="969">
@@ -333,6 +351,9 @@ function plansSection(onLanding) {
     const current = u && u.plan === p.id;
     let cta;
     if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
+    else if (u && R()) cta = p.level > level(u)
+      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : ''}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Quiero ${p.name}</span><i class="chip">${icon('arrow', 15)}</i></button>`
+      : `<span class="current muted">Incluido en tu plan</span>`;
     else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? '' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
     else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" href="#alta"><span>Empezar gratis y subir después</span><i class="chip">${icon('arrow', 15)}</i></a>`;
     return `<article class="plan ${p.id} ${p.id === 'vip' ? '' : 'neo'}">
@@ -755,12 +776,13 @@ export function panel() {
         <div class="hello">${avatar(u, 'lg')}<div><p class="kicker">Tu plataforma</p><h1>Hola, ${esc(u.name)}</h1></div></div>
         ${linkBtn('Publicar un trabajo', '#publicar')}
       </header>
+      ${R() && u.estado === 'pendiente' ? `<p class="alert soft">${icon('clock', 18)}<span><b>Tu alta está en revisión.</b> Ya puedes usar la plataforma; tu ficha saldrá en el directorio público cuando el equipo la apruebe. Mientras, <a class="textlink" href="#mi-ficha">complétala con fotos</a>: se aprueba antes.</span></p>` : ''}
 
       <div class="hub">
         <a class="neo" href="#comunidad"><span class="ic">${icon('users', 22)}</span><b>Comunidad</b>
           <p>${lastPost ? `${esc(lastBy.name)}: «${esc(lastPost.text.slice(0, 62))}…»` : 'El foro del club.'}</p><i class="go">${icon('arrow', 16)}</i></a>
         <a class="neo ${lvl < 1 ? 'locked' : 'gold'}" href="#clientes"><span class="ic">${icon(lvl < 1 ? 'lock' : 'megaphone', 22)}</span><b>Solicitudes de clientes</b>
-          <p>${lvl < 1 ? `${reqs} presupuestos esperando. Se abren con Premium.` : `${reqs} ${reqs === 1 ? 'solicitud abierta' : 'solicitudes abiertas'} para presupuestar.`}</p><i class="go">${icon('arrow', 16)}</i></a>
+          <p>${lvl < 1 ? (R() ? 'Presupuestos que piden los clientes al club. Se abren con Premium.' : `${reqs} presupuestos esperando. Se abren con Premium.`) : `${reqs} ${reqs === 1 ? 'solicitud abierta' : 'solicitudes abiertas'} para presupuestar.`}</p><i class="go">${icon('arrow', 16)}</i></a>
         <a class="neo" href="#trabajos"><span class="ic">${icon('briefcase', 22)}</span><b>Bolsa de trabajo</b>
           <p>${openJobs} ${openJobs === 1 ? 'trabajo abierto' : 'trabajos abiertos'} de otros socios.</p><i class="go">${icon('arrow', 16)}</i></a>
         <a class="neo" href="#socios"><span class="ic">${icon('grid', 22)}</span><b>Socios</b>
@@ -801,7 +823,7 @@ export function panel() {
           </article>
           <div class="row center muted-actions">
             <button type="button" class="textlink out" data-act="logout">${icon('logout', 16)}Salir de la cuenta</button>
-            <button type="button" class="textlink out" data-act="reset">Reiniciar la demo</button>
+            ${R() ? `<a class="textlink out" href="#mis-datos">${icon('lock', 16)}Mis datos</a>` : '<button type="button" class="textlink out" data-act="reset">Reiniciar la demo</button>'}
           </div>
         </div>
       </div>
@@ -1073,6 +1095,10 @@ function reqCard(r) {
       <h3>${esc(r.title)}</h3>
       <ul class="facts"><li>${icon('pin', 15)}${esc(r.zona)}</li><li>${icon('calendar', 15)}${esc(r.when)}</li><li>${icon('euro', 15)}${esc(r.budget)}</li></ul>
       <p class="about ${locked ? 'veil' : ''}" ${locked ? 'aria-hidden="true"' : ''}>${locked ? 'Los detalles de la obra y el contacto del cliente se abren con el plan que corresponde a esta solicitud.' : esc(r.desc)}</p>
+      ${mine && r.contact ? `<div class="contacto-cli"><p class="kicker">Contacto del cliente</p><b>${esc(r.contact.name)}</b>
+        <div class="row">${r.contact.email ? `<a class="btn line sm" href="mailto:${esc(r.contact.email)}"><span>${icon('mail', 15)}${esc(r.contact.email)}</span></a>` : ''}
+        ${r.contact.phone ? `<a class="btn line sm" href="tel:${esc(r.contact.phone.replace(/\s/g, ''))}"><span>${icon('phone', 15)}${esc(r.contact.phone)}</span></a>` : ''}
+        ${!r.contact.email && !r.contact.phone && r.contact.via ? `<span>${esc(r.contact.via)}</span>` : ''}</div></div>` : ''}
       <div class="foot">${slots}${cta}</div>
     </article>`;
 }
@@ -1102,7 +1128,7 @@ export function clientes() {
         ${planTag(lvl === 2 ? 'vip' : 'premium')}</header>
       ${gate}
       <div class="grid reqs">${list.map(reqCard).join('')}</div>
-      <p class="note">Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.</p>
+      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. Como mucho, tres empresas por solicitud.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
     </div>
   </section>`;
 }

@@ -1,0 +1,197 @@
+// Pantallas de la cuenta real: crear cuenta, confirmar correo, ficha y firma, entrar,
+// cuenta en pausa y "mis datos". Solo se usan cuando hay base de datos.
+import { GREMIOS, ZONAS, VALORES } from './data.js';
+import { icon, esc, seal } from './ui.js';
+import { nube } from './nube.js';
+
+/** Versión vigente del decálogo; la misma que exige el servidor. */
+export const DECALOGO_VERSION = '2026-12';
+
+const opt = (list, sel, first) =>
+  (first ? `<option value="">${first}</option>` : '') +
+  list.map((x) => {
+    const [v, t] = typeof x === 'string' ? [x, x] : [x.id, x.name];
+    return `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}</option>`;
+  }).join('');
+const btn = (label, attrs = '', cls = '') =>
+  `<button class="btn ${cls}" ${attrs}><span>${label}</span><i class="chip">${icon('arrow', 16)}</i></button>`;
+
+/** Columna izquierda común: por qué entrar al club. */
+const porque = (titulo, lead) => `<div class="why">
+    <div class="glow" aria-hidden="true"><i></i><i></i></div>
+    ${seal('md')}
+    <p class="kicker">De momento, la entrada es gratuita</p>
+    <h1>${titulo}</h1>
+    <p class="lead">${lead}</p>
+    <ul class="pill-list">
+      ${VALORES.map((v) => `<li>${icon(v.icon, 20)}<div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
+    </ul>
+  </div>`;
+
+/** Los tres pasos del alta, para que se sepa cuánto falta. */
+const pasos = (n) => `<ol class="pasos" aria-label="Pasos del alta">
+    ${['Tu cuenta', 'Tu correo', 'Ficha y firma'].map((t, i) => `<li class="${i + 1 < n ? 'hecho' : i + 1 === n ? 'ahora' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}>
+      <i>${i + 1 < n ? icon('check', 13) : i + 1}</i><span>${t}</span></li>`).join('')}
+  </ol>`;
+
+const pass = (id, label, auto) => `<div class="f"><label for="${id}">${label}</label>
+    <div class="pass"><input id="${id}" name="pass" type="password" minlength="8" maxlength="128" autocomplete="${auto}" required>
+    <button type="button" class="ver" data-act="ver-clave" data-for="${id}" aria-label="Mostrar la contraseña">${icon('eye', 18)}</button></div></div>`;
+
+const pagina = (izq, der) => `<section class="page alta"><div class="wrap alta-grid">${izq}${der}</div></section>`;
+
+/* ---------- alta en tres pasos ---------- */
+export function alta() {
+  const u = nube.user;
+  if (!u) {
+    return pagina(porque('Firma el decálogo y <em>entra al club</em>', 'Tres pasos y estás dentro: tu cuenta, confirmar tu correo y tu ficha con la firma del decálogo.'),
+      `<form class="neo block form" data-form="registro" novalidate>
+        ${pasos(1)}
+        <h2>Crea tu cuenta</h2>
+        <div class="f"><label for="rg-email">Tu correo</label><input id="rg-email" name="email" type="email" maxlength="120" placeholder="hola@tuempresa.es" autocomplete="email" required></div>
+        ${pass('rg-pass', 'Contraseña <small>(8 caracteres o más)</small>', 'new-password')}
+        <p class="err" id="rg-err" role="alert" hidden></p>
+        <div class="actions">${btn('Crear mi cuenta', 'type="submit"', 'lg block')}</div>
+        <p class="hint center">¿Ya tienes cuenta? <a class="textlink" href="#entrar">Entra aquí</a></p>
+      </form>`);
+  }
+  if (!u.emailVerified) {
+    return pagina(porque('Confirma tu correo y <em>seguimos</em>', 'Así sabemos que el correo es tuyo y que los avisos del club te llegan.'),
+      `<div class="neo block form">
+        ${pasos(2)}
+        <span class="ic big">${icon('mail', 28)}</span>
+        <h2>Mira tu correo</h2>
+        <p>Te hemos enviado un enlace a <b>${esc(u.email)}</b>. Ábrelo y vuelve aquí.</p>
+        <p class="hint">¿No lo ves? Mira en «Promociones» o en «Spam».</p>
+        <p class="err" id="vf-err" role="alert" hidden></p>
+        <div class="actions">${btn('Ya lo he confirmado', 'type="button" data-act="comprobar"', 'lg block')}</div>
+        <div class="row center">
+          <button type="button" class="textlink" data-act="reenviar">Enviármelo otra vez</button>
+          <button type="button" class="textlink" data-act="logout">Usar otro correo</button>
+        </div>
+      </div>`);
+  }
+  return pagina(porque('Tu ficha y tu <em>firma</em>', 'Lo último: cuéntanos quién eres y firma el decálogo. Revisamos cada alta a mano antes de que tu ficha salga en el directorio público.'),
+    `<form class="neo block form" data-form="alta" novalidate>
+      ${pasos(3)}
+      <h2>Crea tu ficha</h2>
+      <div class="f"><label for="al-name">Nombre de tu empresa o tu nombre</label><input id="al-name" name="name" type="text" maxlength="80" placeholder="Reformas García" autocomplete="organization" required></div>
+      <fieldset class="segf small">
+        <legend>¿Qué eres?</legend>
+        <label for="al-type-emp"><input type="radio" id="al-type-emp" name="type" value="empresa" checked><span><b>Empresa</b></span></label>
+        <label for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
+      </fieldset>
+      <div class="f2">
+        <div class="f"><label for="al-gremio">Tu oficio principal</label><select id="al-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige un oficio')}</select></div>
+        <div class="f"><label for="al-zona">Municipio</label><select id="al-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
+      </div>
+      <fieldset class="sign">
+        <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
+        <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" required></div>
+        <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo" target="_blank">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>.</span></label>
+      </fieldset>
+      <label class="check" for="al-legal"><input id="al-legal" name="legal" type="checkbox" required><i>${icon('check', 14)}</i><span>He leído y acepto las <a class="textlink" href="#condiciones" target="_blank">condiciones de uso</a> y la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
+      <label class="check" for="al-com"><input id="al-com" name="com" type="checkbox"><i>${icon('check', 14)}</i><span>Quiero recibir por correo las novedades y los eventos del club. <small>Opcional. Lo puedes quitar cuando quieras.</small></span></label>
+      <p class="err" id="al-err" role="alert" hidden></p>
+      <div class="actions">${btn('Firmar y entrar', 'type="submit"', 'lg block')}</div>
+    </form>`);
+}
+
+/* ---------- entrar ---------- */
+export function entrar() {
+  return pagina(porque('Bienvenido <em>de vuelta</em>', 'Entra en tu plataforma: tu ficha, la bolsa de trabajo, la comunidad y tus mensajes.'),
+    `<form class="neo block form" data-form="entrar" novalidate>
+      <h2>Entrar</h2>
+      <div class="f"><label for="en-email">Tu correo</label><input id="en-email" name="email" type="email" maxlength="120" autocomplete="email" required></div>
+      ${pass('en-pass', 'Contraseña', 'current-password')}
+      <p class="err" id="en-err" role="alert" hidden></p>
+      <p class="ok" id="en-ok" role="status" hidden></p>
+      <div class="actions">${btn('Entrar', 'type="submit"', 'lg block')}</div>
+      <div class="row center">
+        <button type="button" class="textlink" data-act="recuperar">He olvidado la contraseña</button>
+      </div>
+      <p class="or"><span>o</span></p>
+      <a class="btn line block" href="#alta"><span>Todavía no soy socio: darme de alta</span></a>
+    </form>`);
+}
+
+/* ---------- cuenta en pausa o rechazada ---------- */
+export function pausada() {
+  const rechazada = nube.perfil?.estado === 'rechazado';
+  return pagina(porque(rechazada ? 'Tu alta <em>no se ha aprobado</em>' : 'Tu cuenta está <em>en pausa</em>',
+    'El equipo del club revisa cada ficha para que el directorio sea de confianza.'),
+  `<div class="neo block form">
+      <span class="ic big">${icon('lock', 28)}</span>
+      <h2>${rechazada ? 'No hemos podido aprobarla' : 'Ahora no puedes entrar'}</h2>
+      <p>Si crees que es un error o quieres hablarlo, responde al correo que te enviamos y lo vemos contigo.</p>
+      <div class="actions"><a class="btn line block" href="#mis-datos"><span>Mis datos y mi cuenta</span></a></div>
+      <div class="row center"><button type="button" class="textlink" data-act="logout">${icon('logout', 16)}Salir</button></div>
+    </div>`);
+}
+
+/* ---------- cargando ---------- */
+export const cargando = () => `<section class="page cargando" aria-busy="true"><div class="wrap"><span class="spin" aria-hidden="true"></span><p>Cargando el club…</p></div></section>`;
+
+/* ---------- mis datos (RGPD) ---------- */
+export function misDatos() {
+  const u = nube.user;
+  return `<section class="page narrow">
+    <div class="wrap">
+      <header class="page-h"><div><p class="kicker">Tu cuenta</p><h1>Mis datos</h1>
+        <p class="sub">Tus datos son tuyos. Aquí puedes descargarlos o borrar tu cuenta. Para cualquier otra petición, escríbenos.</p></div></header>
+      <article class="neo block">
+        <h2>${icon('user', 19)}Cuenta</h2>
+        <p class="hint">Correo: <b>${esc(u?.email || '')}</b></p>
+        <p class="hint">Rol: <b>${esc(nube.rol || 'sin alta')}</b> · Plan: <b>${esc(nube.plan)}</b></p>
+      </article>
+      <article class="neo block">
+        <h2>${icon('download', 19)}Descargar mis datos</h2>
+        <p class="hint">Un archivo con tu cuenta, tu ficha, tus publicaciones, tus trabajos y tus mensajes.</p>
+        <button class="btn line" type="button" data-act="exportar"><span>Descargar (JSON)</span><i class="chip">${icon('download', 15)}</i></button>
+      </article>
+      <article class="neo block danger">
+        <h2>${icon('trash', 19)}Borrar mi cuenta</h2>
+        <p class="hint">Se borran tu cuenta, tu ficha y tus fotos. Lo que publicaste en la comunidad queda sin tu nombre. <b>No se puede deshacer.</b></p>
+        <form data-form="borrar" class="row" novalidate>
+          <div class="f grow"><label for="bo-txt">Escribe <b>BORRAR</b> para confirmar</label><input id="bo-txt" name="txt" type="text" autocomplete="off" maxlength="10"></div>
+          <button class="btn danger" type="submit"><span>Borrar mi cuenta</span></button>
+        </form>
+        <p class="err" id="bo-err" role="alert" hidden></p>
+      </article>
+    </div>
+  </section>`;
+}
+
+/* ---------- formulario de clientes (real) ---------- */
+const PRESUPUESTOS = ['Menos de 10.000 €', '10.000 – 30.000 €', '30.000 – 80.000 €', '80.000 – 200.000 €', 'Más de 200.000 €', 'Todavía no lo sé'];
+
+export function clienteForm(text = '') {
+  return `<form data-form="client" class="form cform" novalidate>
+      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club te presenta hasta tres empresas que han firmado el decálogo. Tú eliges. Sin compromiso y sin coste.</p></header>
+      <div class="f"><label for="cf-what">¿Qué quieres construir o reformar?</label><textarea id="cf-what" name="what" rows="3" maxlength="2000" placeholder="Reforma integral de un piso de 90 m² en Palma…" required>${esc(text)}</textarea></div>
+      <div class="f2">
+        <div class="f"><label for="cf-gremio">Tipo de obra</label><select id="cf-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige una')}</select></div>
+        <div class="f"><label for="cf-zona">Municipio</label><select id="cf-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
+      </div>
+      <div class="f2">
+        <div class="f"><label for="cf-budget">Presupuesto aproximado</label><select id="cf-budget" name="budget">${opt(PRESUPUESTOS, 'Todavía no lo sé')}</select></div>
+        <div class="f"><label for="cf-when">¿Para cuándo?</label><input id="cf-when" name="when" type="text" maxlength="40" placeholder="Primavera de 2027"></div>
+      </div>
+      <div class="f"><label for="cf-name">Tu nombre</label><input id="cf-name" name="name" type="text" maxlength="80" autocomplete="name" required></div>
+      <div class="f2">
+        <div class="f"><label for="cf-email">Tu correo</label><input id="cf-email" name="email" type="email" maxlength="120" autocomplete="email" required></div>
+        <div class="f"><label for="cf-phone">Teléfono <small>(opcional)</small></label><input id="cf-phone" name="phone" type="tel" maxlength="30" autocomplete="tel"></div>
+      </div>
+      <div class="trampa" aria-hidden="true"><label for="cf-web">Web</label><input id="cf-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
+      <label class="check" for="cf-ok"><input id="cf-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Acepto que el club comparta mi solicitud con un máximo de 3 empresas socias, según la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
+      <p class="err" id="cf-err" role="alert" hidden></p>
+      ${btn('Pedir mis presupuestos', 'type="submit"', 'lg block')}
+    </form>`;
+}
+
+export const clienteHecho = () => `<div class="cdone">
+    <span class="ic">${icon('check', 28)}</span>
+    <h2>Recibido. Gracias.</h2>
+    <p>Te hemos enviado un correo de confirmación. El equipo del club revisa tu obra y la comparte con un máximo de <b>tres empresas socias</b> del oficio y la zona.</p>
+    <div class="row center"><button class="btn" type="button" data-act="close-modal"><span>Entendido</span></button></div>
+  </div>`;

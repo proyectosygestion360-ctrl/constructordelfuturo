@@ -5,7 +5,7 @@
 // Si no la hay, sigue en modo demo con datos de ejemplo en el navegador.
 //
 // Las pantallas no cambian: este archivo rellena el mismo `state` que usa la demo.
-import { state } from './store.js';
+import { state, modo } from './store.js';
 
 export const nube = {
   activa: false,     // hay base de datos real
@@ -14,7 +14,7 @@ export const nube = {
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], usuarios: [] },
+  admin: { solicitudes: [], usuarios: [], auditoria: [], contactos: {} },
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
@@ -36,18 +36,22 @@ export async function arrancar(render) {
   try { ({ FIREBASE: cfg, REGION } = await import('./firebase-config.js')); } catch { return false; }
   if (!cfg?.apiKey) return false;
   fb = await import('./vendor/firebase.js');
+  // Pruebas en local (localhost con ?emu): base de datos de mentira, nunca la real.
+  const emu = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
+  if (emu) cfg = { ...cfg, projectId: 'demo-club', storageBucket: 'demo-club.appspot.com', authDomain: 'demo-club.firebaseapp.com' };
   const app = fb.initializeApp(cfg);
   auth = fb.getAuth(app);
   db = fb.getFirestore(app);
   fns = fb.getFunctions(app, REGION || 'europe-southwest1');
   st = fb.getStorage(app);
-  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu')) {
+  if (emu) {
     fb.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     fb.connectFirestoreEmulator(db, '127.0.0.1', 8080);
     fb.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
     fb.connectStorageEmulator(st, '127.0.0.1', 9199);
   }
   nube.activa = true;
+  modo.real = true;
   vaciar();
   fb.onAuthStateChanged(auth, (u) => sesion(u));
   return true;
@@ -59,10 +63,13 @@ function vaciar() {
 }
 
 async function sesion(u) {
-  subs.forEach((f) => f()); subs = [];
+  subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {} };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
+  nube.admin = { solicitudes: [], usuarios: [], auditoria: [], contactos: {} };
+  nube.listo = false;
   vaciar();
+  pintar();
   if (u) {
     try {
       const r = await llamar('miSesion');
@@ -70,15 +77,25 @@ async function sesion(u) {
       const tok = await u.getIdTokenResult();
       nube.perfil = r; nube.rol = tok.claims.rol || ''; nube.plan = tok.claims.plan || 'gratis';
     } catch (e) { console.warn('miSesion', e); }
+    // Su propia ficha antes de pintar, para saber ya si es socio o le falta el alta.
+    try {
+      const f = await fb.getDoc(fb.doc(db, 'socios', u.uid));
+      if (f.exists()) raw.socios[u.uid] = f.data();
+    } catch (e) { console.warn('ficha', e); }
   }
   escuchar();
+  volcar();
+  cargarSolicitudes();
   nube.listo = true;
   refrescar();
 }
 
 /* ---------- escuchar la base de datos ---------- */
 
-function on(q, fn) { subs.push(fb.onSnapshot(q, fn, (e) => console.warn('lectura', e.code))); }
+function on(q, fn, alFallar) {
+  subs.push(fb.onSnapshot(q, fn, (e) => { console.warn('lectura', e.code); alFallar?.(e); }));
+}
+let chats = new Set(); // conversaciones cuyos mensajes ya se escuchan
 
 function escuchar() {
   const { collection, collectionGroup, query, where, orderBy, limit } = fb;
@@ -88,7 +105,12 @@ function escuchar() {
 
   // Directorio: la web pública ve los aprobados; los socios, todos.
   const qs = socio ? collection(db, 'socios') : query(collection(db, 'socios'), where('estado', '==', 'activo'));
-  on(qs, (s) => { raw.socios = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
+  on(qs, (s) => {
+    const mia = u && raw.socios[u.uid];
+    raw.socios = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+    if (mia && !raw.socios[u.uid]) raw.socios[u.uid] = mia;
+    refrescar();
+  });
   if (u && !socio) on(fb.doc(db, 'socios', u.uid), (d) => { if (d.exists()) raw.socios[u.uid] = d.data(); refrescar(); });
   on(collectionGroup(db, 'valoraciones'), (s) => {
     raw.valoraciones = s.docs.map((d) => ({ id: d.id, to: d.ref.parent.parent.id, ...d.data() })); refrescar();
@@ -110,26 +132,33 @@ function escuchar() {
   on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'asc'), limit(600)), (s) => {
     raw.comentarios = s.docs.map((d) => d.data()); refrescar();
   });
-  on(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), (s) => {
+  // Los mensajes de una conversación se escuchan cuando el servidor ya la tiene
+  // (si es nueva y aún se está guardando, las reglas no la verían todavía).
+  subs.push(fb.onSnapshot(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), { includeMetadataChanges: true }, (s) => {
     s.docs.forEach((d) => {
-      if (!raw.conv[d.id]) {
-        on(query(collection(db, 'conversaciones', d.id, 'mensajes'), orderBy('creado', 'asc'), limit(500)), (m) => {
-          raw.mensajes[d.id] = m.docs.map((x) => x.data()); refrescar();
-        });
-      }
       raw.conv[d.id] = d.data();
+      if (chats.has(d.id) || d.metadata.hasPendingWrites) return;
+      chats.add(d.id);
+      on(query(collection(db, 'conversaciones', d.id, 'mensajes'), orderBy('creado', 'asc'), limit(500)), (m) => {
+        raw.mensajes[d.id] = m.docs.map((x) => x.data()); refrescar();
+      }, () => setTimeout(() => chats.delete(d.id), 0));
     });
     refrescar();
-  });
+  }, (e) => console.warn('lectura', e.code)));
   if (staff) {
     on(query(collection(db, 'solicitudes'), where('estado', '==', 'nueva')), (s) => {
       nube.admin.solicitudes = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) })); refrescar();
     });
     on(collection(db, 'usuarios'), (s) => {
-      nube.admin.usuarios = s.docs.map((d) => ({ id: d.id, ...d.data() })); refrescar();
+      nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null }; });
+      refrescar();
     });
+    if (nube.rol === 'admin') {
+      on(query(collection(db, 'auditoria'), orderBy('cuando', 'desc'), limit(60)), (s) => {
+        nube.admin.auditoria = s.docs.map((d) => ({ ...d.data(), cuando: iso(d.data().cuando) })); refrescar();
+      });
+    }
   }
-  cargarSolicitudes();
 }
 
 /* ---------- pasar los datos al formato de las pantallas ---------- */
@@ -171,11 +200,13 @@ function volcar() {
     };
   });
 
+  // Una conversación que se acaba de abrir y aún no tiene mensajes solo existe en pantalla.
+  const abiertas = state.threads.filter((t) => !t.msgs.length && !raw.conv[[t.a, t.b].sort().join('_')]);
   state.threads = Object.entries(raw.conv).map(([id, d]) => ({
     id, a: d.miembros[0], b: d.miembros[1],
     msgs: (raw.mensajes[id] || []).map((m) => ({ from: m.autor, text: m.texto, date: iso(m.creado) })),
     seen: d.leido?.[me] || 0,
-  }));
+  })).concat(abiertas);
 
   state.clientReqs = nube.solicitudes.lista.map((r) => {
     const desc = r.descripcion || '';
@@ -186,7 +217,7 @@ function volcar() {
       gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: 'Web del club',
       date: r.publicadaEn, early: horas < 48, takers: [...(r.mia ? [me] : []), ...Array(Math.max(0, r.tomadas - (r.mia ? 1 : 0))).fill('·')],
       desc: r.bloqueada ? 'Los socios VIP la ven primero. Se abre para Premium cuando acaben sus 48 horas.' : desc,
-      contact: r.contacto ? { name: r.contacto.nombre, via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
+      contact: r.contacto ? { name: r.contacto.nombre, email: r.contacto.email, phone: r.contacto.telefono || '', via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
     };
   });
 }
@@ -214,7 +245,7 @@ export function explicar(e) {
 }
 
 export async function cargarSolicitudes() {
-  if (!nube.user?.emailVerified || !state.me) return;
+  if (!nube.user?.emailVerified || !state.me || !['socio', 'moderador', 'admin'].includes(nube.rol)) return;
   nube.solicitudes.cargando = true;
   try {
     const r = await llamar('verSolicitudes');
@@ -229,7 +260,7 @@ export async function cargarSolicitudes() {
 async function subir(ruta, dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
   const ref = fb.storageRef(st, ruta);
-  await fb.uploadBytes(ref, blob, { contentType: blob.type || 'image/webp' });
+  await fb.uploadBytes(ref, blob, { contentType: blob.type || 'image/jpeg' });
   return fb.getDownloadURL(ref);
 }
 
@@ -268,7 +299,7 @@ export const acc = {
     await fb.updateDoc(fb.doc(db, 'socios', uid()), cambios);
   },
   async imagen(campo, dataUrl) {
-    const url = await subir(`socios/${uid()}/${campo}-${Date.now().toString(36)}.webp`, dataUrl);
+    const url = await subir(`socios/${uid()}/${campo}-${Date.now().toString(36)}.jpg`, dataUrl);
     const ref = fb.doc(db, 'socios', uid());
     if (campo === 'galeria') {
       const actual = raw.socios[uid()]?.fotos || [];
@@ -286,7 +317,7 @@ export const acc = {
   // Comunidad
   async publicar(cat, texto, fotoDataUrl) {
     const ref = fb.doc(fb.collection(db, 'foro'));
-    const fotos = fotoDataUrl ? [await subir(`foro/${uid()}/${ref.id}.webp`, fotoDataUrl)] : [];
+    const fotos = fotoDataUrl ? [await subir(`foro/${uid()}/${ref.id}.jpg`, fotoDataUrl)] : [];
     await fb.setDoc(ref, { autor: uid(), categoria: cat, texto, fotos, creado: ts(), likes: 0, comentarios: 0 });
   },
   async like(postId) {
@@ -332,7 +363,14 @@ export const acc = {
   plan: (uid, plan) => llamar('cambiarPlan', { uid, plan }),
   rol: (uid, rol) => llamar('cambiarRol', { uid, rol }),
   publicarSolicitud: (id) => llamar('publicarSolicitud', { id }),
+  async contacto(id) {
+    const d = await fb.getDoc(fb.doc(db, 'solicitudes', id, 'privado', 'contacto'));
+    nube.admin.contactos[id] = d.data() || { nombre: 'Sin datos', email: '' };
+    refrescar();
+  },
   descartarSolicitud: (id) => fb.updateDoc(fb.doc(db, 'solicitudes', id), { estado: 'descartada', actualizada: ts() }),
+
+  pedirPlan: (plan) => llamar('pedirPlan', { plan }),
 
   // Protección de datos
   exportar: () => llamar('exportarMisDatos'),

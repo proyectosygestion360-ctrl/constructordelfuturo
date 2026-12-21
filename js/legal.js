@@ -1,0 +1,123 @@
+// Textos legales: aviso legal (LSSI), privacidad (RGPD y LOPDGDD), cookies y condiciones de uso.
+//
+// Los datos del titular están solo aquí. Lo que falta se ve marcado en la página
+// hasta que se rellene; no se inventa ningún dato.
+import { icon, esc } from './ui.js';
+
+export const TITULAR = {
+  nombre: 'PROYECTOS Y GESTIÓN 360, S.L.',
+  nif: '',          // CIF de la sociedad
+  domicilio: '',    // domicilio social completo
+  registro: '',     // Registro Mercantil: tomo, folio, hoja e inscripción
+  correo: '',       // correo para avisos legales y protección de datos
+  marca: 'El Club del Constructor',
+  web: 'elclubdelconstructor.org',
+};
+
+export const ACTUALIZADO = '21 de diciembre de 2026';
+
+const dato = (v, que) => (v ? esc(v) : `<mark class="falta">${que} pendiente</mark>`);
+const correo = () => (TITULAR.correo ? `<a class="textlink" href="mailto:${esc(TITULAR.correo)}">${esc(TITULAR.correo)}</a>` : dato('', 'Correo'));
+
+const T = {
+  'aviso-legal': {
+    titulo: 'Aviso legal',
+    intro: 'Quién está detrás de esta web y en qué condiciones puedes usarla.',
+    secciones: () => [
+      ['Titular de la web', `<p>En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de comercio electrónico (LSSI), te informamos de que esta web, <b>${esc(TITULAR.web)}</b>, y la marca <b>${esc(TITULAR.marca)}</b> son de:</p>
+        <ul class="datos">
+          <li><span>Razón social</span><b>${esc(TITULAR.nombre)}</b></li>
+          <li><span>CIF</span><b>${dato(TITULAR.nif, 'CIF')}</b></li>
+          <li><span>Domicilio</span><b>${dato(TITULAR.domicilio, 'Domicilio')}</b></li>
+          <li><span>Registro</span><b>${dato(TITULAR.registro, 'Datos registrales')}</b></li>
+          <li><span>Correo</span><b>${correo()}</b></li>
+        </ul>`],
+      ['Qué es el club', '<p>El Club del Constructor es una comunidad de empresas y autónomos de la construcción de Mallorca que firman un decálogo de buenas prácticas. La web informa sobre el club, permite darse de alta como socio y permite a los clientes pedir presupuesto a empresas socias.</p><p>El club pone en contacto a clientes y empresas, pero <b>no ejecuta obras ni es parte de los contratos</b> que firmen entre ellos.</p>'],
+      ['Uso de la web', '<p>Al usar la web te comprometes a hacerlo de buena fe, sin dañarla, sin intentar entrar en zonas a las que no tienes acceso y sin publicar contenidos ilegales, falsos u ofensivos. Dentro de la plataforma de socios rigen además las <a class="textlink" href="#condiciones">condiciones de uso</a>.</p>'],
+      ['Propiedad intelectual', '<p>La marca, el logotipo, el diseño, los textos y el código de la web son del titular o se usan con permiso. No se pueden copiar ni reutilizar sin autorización por escrito. Los socios conservan los derechos de las fotos y los textos que suben a su ficha.</p>'],
+      ['Responsabilidad', '<p>Cuidamos que la información sea correcta y esté al día, pero no podemos garantizar que la web funcione sin interrupciones ni errores. Las fichas, valoraciones y publicaciones de los socios son responsabilidad de quien las publica. Si ves algo que no debería estar, escríbenos y lo revisamos.</p>'],
+      ['Enlaces', '<p>Algunas fichas enlazan a webs de los socios. No controlamos esas webs ni respondemos de su contenido.</p>'],
+      ['Ley y tribunales', '<p>Este aviso se rige por la ley española. Para cualquier conflicto, y salvo que la ley diga otra cosa (por ejemplo, si eres consumidor), son competentes los juzgados y tribunales de Palma.</p>'],
+    ],
+  },
+
+  privacidad: {
+    titulo: 'Política de privacidad',
+    intro: 'Qué datos tratamos, para qué, durante cuánto tiempo y cómo ejercer tus derechos. Sin letra pequeña.',
+    secciones: () => [
+      ['Responsable', `<p>El responsable del tratamiento es <b>${esc(TITULAR.nombre)}</b> (CIF ${dato(TITULAR.nif, 'CIF')}), con domicilio en ${dato(TITULAR.domicilio, 'Domicilio')}. Puedes escribirnos a ${correo()} para cualquier cuestión sobre tus datos.</p>`],
+      ['Si eres socio', `<p><b>Qué datos:</b> tu correo y contraseña (la contraseña no la vemos: la guarda cifrada el sistema de cuentas), el nombre de tu empresa, tu oficio, municipio, tamaño y años de experiencia, el nombre y apellidos de quien firma el decálogo, y lo que tú añadas a tu ficha: teléfono, web, descripción, servicios, logo y fotos. También lo que publicas en la plataforma: trabajos, ofertas, mensajes, publicaciones, comentarios y valoraciones.</p>
+        <p><b>Para qué:</b> darte de alta, mostrar tu ficha, permitirte usar la bolsa de trabajo, la comunidad, los mensajes y las solicitudes de clientes según tu plan, y avisarte por correo de lo que pasa en tu cuenta.</p>
+        <p><b>Por qué podemos:</b> porque es necesario para darte el servicio que pides al hacerte socio (artículo 6.1.b del RGPD). Las novedades y eventos del club solo te las enviamos si lo marcas (consentimiento, artículo 6.1.a), y puedes quitarlo cuando quieras.</p>
+        <p><b>Quién lo ve:</b> cuando el equipo aprueba tu alta, tu ficha (nombre, oficio, municipio, descripción, servicios, teléfono, web, fotos y valoraciones) es <b>pública</b> en el directorio de la web. Tu correo no se publica. Las publicaciones de la comunidad, los trabajos y las ofertas solo los ven los socios. Los mensajes, solo las dos personas de la conversación.</p>`],
+      ['Si eres cliente y pides presupuesto', `<p><b>Qué datos:</b> tu nombre, tu correo, tu teléfono si lo das, y la descripción, el tipo, el municipio, el presupuesto y el plazo de tu obra.</p>
+        <p><b>Para qué:</b> revisar tu solicitud y compartirla con un <b>máximo de tres empresas socias</b> del oficio y la zona, para que te contacten y te hagan su presupuesto.</p>
+        <p><b>Por qué podemos:</b> porque nos lo pides y das tu consentimiento al enviar el formulario (artículo 6.1.a del RGPD). Puedes retirarlo cuando quieras escribiéndonos; no afecta a lo ya hecho.</p>
+        <p><b>Quién lo ve:</b> los socios con plan de pago ven la descripción de la obra sin tus datos de contacto. Tu nombre, correo y teléfono solo los recibe cada empresa (hasta tres) que se apunte a tu solicitud.</p>`],
+      ['Seguridad y abuso', '<p>Para evitar envíos automáticos guardamos, durante dos días, un código cifrado que no permite saber tu dirección IP. Nos basamos en nuestro interés legítimo en proteger el servicio (artículo 6.1.f del RGPD).</p>'],
+      ['Cuánto tiempo', `<ul>
+          <li><b>Cuenta y ficha de socio:</b> mientras sigas en el club. Si borras tu cuenta, se borran al momento tu cuenta, tu ficha, tus fotos y tus trabajos abiertos; tus publicaciones y comentarios en la comunidad quedan sin tu nombre, y los mensajes que enviaste siguen en la conversación de la otra persona.</li>
+          <li><b>Solicitudes de clientes:</b> se borran solas a los <b>24 meses</b>, o antes si nos lo pides.</li>
+          <li><b>Copias de seguridad:</b> se guardan 14 días y después se borran solas.</li>
+          <li>Podemos conservar bloqueado lo que exija la ley (por ejemplo, datos de facturación) durante los plazos legales.</li>
+        </ul>`],
+      ['Con quién trabajamos', `<p>Para que el club funcione usamos proveedores que tratan datos por cuenta nuestra, con contrato y solo para darnos el servicio:</p>
+        <ul>
+          <li><b>Google Cloud y Firebase</b> (Google Ireland Ltd. y Google LLC): base de datos, cuentas, archivos y alojamiento. La base de datos está en <b>Madrid</b>.</li>
+          <li><b>Resend</b> (Resend, Inc.): envío de los correos del club desde servidores en <b>Irlanda</b>.</li>
+        </ul>
+        <p>Algunos de estos proveedores son de Estados Unidos o pueden acceder a datos desde allí. En ese caso la transferencia se ampara en el Marco de Privacidad de Datos UE-EE. UU. o en las cláusulas contractuales tipo de la Comisión Europea (artículos 45 y 46 del RGPD).</p>
+        <p>No vendemos tus datos ni los usamos para publicidad.</p>`],
+      ['Tus derechos', `<p>Puedes pedir <b>acceso</b> a tus datos, <b>corregirlos</b>, <b>borrarlos</b>, <b>oponerte</b> o <b>limitar</b> su uso, y <b>llevártelos</b> (portabilidad). Si eres socio, desde <a class="textlink" href="#mis-datos">Mis datos</a> puedes descargarlos o borrar tu cuenta en un momento. Para lo demás, escríbenos a ${correo()}.</p>
+        <p>Si crees que no hemos tratado bien tus datos, puedes reclamar ante la <b>Agencia Española de Protección de Datos</b> (<a class="textlink" href="https://www.aepd.es" target="_blank" rel="noopener">aepd.es</a>).</p>`],
+      ['Edad', '<p>La plataforma es para profesionales. Para darte de alta tienes que ser mayor de edad.</p>'],
+      ['Cambios', '<p>Si cambiamos esta política de forma importante, te lo diremos por correo o al entrar en la plataforma.</p>'],
+    ],
+  },
+
+  cookies: {
+    titulo: 'Política de cookies',
+    intro: 'Esta web no usa cookies de publicidad ni de analítica. Por eso no te sale ningún aviso para aceptarlas.',
+    secciones: () => [
+      ['Qué guardamos en tu navegador', `<p>Solo lo imprescindible para que la web funcione, que la ley permite sin pedir consentimiento (artículo 22.2 de la LSSI):</p>
+        <ul class="datos">
+          <li><span>Sesión de tu cuenta</span><b>Recuerda que has entrado para no pedirte la contraseña cada vez. La guarda el sistema de cuentas de Firebase (Google) en el almacenamiento del navegador hasta que sales.</b></li>
+        </ul>`],
+      ['Lo que no usamos', '<p>Ni Google Analytics, ni píxeles de redes sociales, ni cookies de publicidad. Las tipografías están alojadas en la propia web, sin llamar a servidores externos.</p>'],
+      ['Cómo borrarlo', '<p>Al pulsar <b>Salir</b> se borra la sesión. También puedes borrar los datos de esta web desde la configuración de tu navegador.</p>'],
+      ['Si esto cambia', '<p>Si algún día añadimos analítica o cualquier cookie que no sea imprescindible, te pediremos permiso antes con un aviso claro, con la opción de rechazarla igual de fácil que de aceptarla.</p>'],
+    ],
+  },
+
+  condiciones: {
+    titulo: 'Condiciones de uso',
+    intro: 'Las reglas de la plataforma de socios. Cortas y claras, como el decálogo.',
+    secciones: () => [
+      ['Quién puede ser socio', `<p>Empresas y autónomos del sector de la construcción que trabajan en Mallorca, mayores de edad y con capacidad para contratar. Al darte de alta firmas el <a class="textlink" href="#decalogo">Decálogo del Constructor</a>. El equipo del club revisa cada alta y puede aprobarla o no.</p>`],
+      ['Tu cuenta', '<p>Eres responsable de lo que se haga con tu cuenta. Usa una contraseña que no uses en otro sitio y no la compartas. Los datos de tu ficha tienen que ser ciertos y estar al día.</p>'],
+      ['Planes', `<p>Hay un plan <b>Gratis</b> y planes de pago (<b>Premium</b> y <b>VIP</b>) con las ventajas que se explican en <a class="textlink" href="#planes">Planes</a>. Mientras el pago no esté automatizado, el plan se activa cuando el equipo del club confirma el cobro. Los precios incluyen o no impuestos según se indique en cada caso. Puedes dejar un plan de pago cuando quieras; seguirás con sus ventajas hasta el final del periodo pagado.</p>`],
+      ['Solicitudes de clientes', '<p>El club comparte cada solicitud con <b>tres empresas como máximo</b>. Si te apuntas, te comprometes a contactar con el cliente con rapidez y a darle un presupuesto serio. Los socios VIP ven las solicitudes nuevas 48 horas antes. La comisión del club, si la hay, se indica en la propia solicitud y solo se aplica si firmas la obra.</p>'],
+      ['Bolsa de trabajo y acuerdos entre socios', '<p>Los trabajos que os pasáis entre socios, y sus condiciones (comisión o socio estratégico, precios, plazos y pagos), los acordáis vosotros. El club no es parte de esos acuerdos ni responde de su cumplimiento, pero sí puede actuar si alguien incumple el decálogo.</p>'],
+      ['Valoraciones', '<p>Solo puede valorar quien ha trabajado con otro socio, y una vez por trabajo. Las valoraciones tienen que ser honestas y basadas en hechos. Un socio con tres o más valoraciones y una media por debajo de 3 pasa a revisión.</p>'],
+      ['Lo que no se permite', '<ul><li>Publicar datos falsos, contenido ilegal, ofensivo o que no sea tuyo.</li><li>Usar los datos de otros socios o de clientes para algo distinto de lo que se compartieron.</li><li>Enviar publicidad no pedida por mensajes.</li><li>Intentar saltarse las limitaciones de los planes o la seguridad de la plataforma.</li></ul>'],
+      ['Suspensión y baja', '<p>Si se incumplen estas condiciones o el decálogo, el equipo puede retirar contenidos o suspender la cuenta, y te lo explicará por correo. Tú puedes darte de baja cuando quieras desde <a class="textlink" href="#mis-datos">Mis datos</a>.</p>'],
+      ['Responsabilidad', '<p>El club pone los medios para que la plataforma funcione bien, pero no garantiza que no haya interrupciones. No responde de las obras ni de los acuerdos entre socios y clientes, que son de quienes los firman.</p>'],
+      ['Cambios y ley aplicable', '<p>Si cambiamos estas condiciones te avisaremos con antelación. Se rigen por la ley española y, para cualquier conflicto, son competentes los juzgados y tribunales de Palma.</p>'],
+    ],
+  },
+};
+
+export function legal(nombre) {
+  const t = T[nombre] || T['aviso-legal'];
+  const otros = Object.entries(T).filter(([k]) => k !== nombre);
+  return `<section class="page narrow legal">
+    <div class="wrap">
+      <header class="page-h"><div><p class="kicker">Información legal</p><h1>${t.titulo}</h1><p class="sub">${t.intro}</p>
+        <p class="hint">Actualizada el ${ACTUALIZADO}.</p></div></header>
+      <div class="neo block prosa">
+        ${t.secciones().map(([h, body]) => `<section><h2>${h}</h2>${body}</section>`).join('')}
+      </div>
+      <nav class="legal-nav" aria-label="Otros textos legales">${otros.map(([k, x]) => `<a class="btn line sm" href="#${k}"><span>${x.titulo}</span><i class="chip">${icon('arrow', 14)}</i></a>`).join('')}</nav>
+    </div>
+  </section>`;
+}

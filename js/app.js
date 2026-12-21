@@ -1,6 +1,10 @@
 // Arranque, rutas y acciones.
 import { PLANS } from './data.js';
-import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId } from './store.js';
+import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId, modo } from './store.js';
+import { nube, arrancar, acc, explicar, cargarSolicitudes } from './nube.js';
+import * as C from './cuenta.js';
+import * as L from './legal.js';
+import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
 import { startHero, stopHero } from './hero.js';
 import * as V from './views.js';
@@ -21,8 +25,13 @@ let postPhoto = null;   // foto que se va a publicar en la comunidad
 let lastRoute = '';
 
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
-const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta'];
-const SIMPLE = [...PUBLIC, 'panel', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
+const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
+// Rutas con sesión pero sin ficha de socio: los datos de la cuenta y el panel del equipo.
+const CUENTA = ['mis-datos', 'admin'];
+const SIMPLE = [...PUBLIC, ...CUENTA, 'panel', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+const R = () => modo.real;
+const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
 function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
@@ -42,24 +51,36 @@ function persist() {
 /* ---------- pintar ---------- */
 function render() {
   const route = parse();
-  if (!PUBLIC.includes(route.name) && !me()) {
+  if (R() && !nube.listo) return pintar(route, C.cargando(), 'web');
+
+  // Quién puede ver qué.
+  if (R() && nube.rol === 'pausado' && !PUBLIC.includes(route.name) && route.name !== 'mis-datos') return pintar(route, C.pausada(), 'web');
+  const conCuenta = CUENTA.includes(route.name) && nube.user && (route.name !== 'admin' || staff());
+  if (!PUBLIC.includes(route.name) && !me() && !conCuenta) {
     after = location.hash.slice(1);
-    toast('Firma el decálogo para entrar en la plataforma. Es gratis.');
-    return go('alta');
+    if (!R()) { toast('Firma el decálogo para entrar en la plataforma. Es gratis.'); return go('alta'); }
+    if (route.name === 'admin' && nube.user) return go('panel');
+    if (!nube.user) toast('Entra con tu cuenta para ver la plataforma.');
+    return go(nube.user ? 'alta' : 'entrar');
   }
   if (route.name === 'alta' && me()) return go('panel');
+  if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : 'alta'); after = null; return go(to); }
 
   if (route.name === 'chat') {
     const t = threadWith(route.id);
-    if (t && t.seen !== t.msgs.length) { t.seen = t.msgs.length; save(); }
+    if (t && (t.seen || 0) < t.msgs.length) {
+      if (R()) { if (t.id.includes('_')) acc.visto(t.id, t.msgs.length); }
+      else { t.seen = t.msgs.length; save(); }
+    }
   }
+  if (R() && route.name === 'clientes' && lastRoute !== 'clientes') cargarSolicitudes();
 
   const html = {
     inicio: () => V.landing(),
     decalogo: () => V.decalogo(),
     razones: () => V.razones(),
     planes: () => V.planes(),
-    alta: () => V.alta(),
+    alta: () => (R() ? C.alta() : V.alta()),
     panel: () => V.panel(),
     comunidad: () => V.comunidad(filters.posts, postPhoto),
     socios: () => V.socios(filters.socios),
@@ -71,10 +92,20 @@ function render() {
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
     'mi-ficha': () => V.miFicha(),
+    entrar: () => C.entrar(),
+    'mis-datos': () => C.misDatos(),
+    admin: () => A.admin(),
+    ...Object.fromEntries(LEGAL.map((n) => [n, () => L.legal(n)])),
   }[route.name]();
 
   // Dentro de la plataforma manda el menú lateral; en la web, la barra de arriba.
-  const shell = me() && route.name !== 'inicio' ? 'app' : 'web';
+  pintar(route, html, me() && route.name !== 'inicio' ? 'app' : 'web');
+}
+
+/** Pone la pantalla sin perder el campo en el que se estaba escribiendo. */
+function pintar(route, html, shell) {
+  const activo = document.activeElement;
+  const foco = activo?.id && activo.closest('#view') ? { id: activo.id, a: activo.selectionStart, b: activo.selectionEnd } : null;
   const key = route.name + (route.id || '');
   const changed = key !== lastRoute;
   const y = window.scrollY;
@@ -96,6 +127,10 @@ function render() {
   if (route.name === 'chat') scrollChat();
   if (route.name === 'inicio') startHero(); else stopHero();
   document.title = titleFor(route);
+  if (foco && !changed) {
+    const el = document.getElementById(foco.id);
+    if (el) { el.focus({ preventScroll: true }); try { if (foco.a != null) el.setSelectionRange(foco.a, foco.b); } catch { /* sin cursor */ } }
+  }
 }
 
 function titleFor(r) {
@@ -103,6 +138,8 @@ function titleFor(r) {
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Bolsa de trabajo', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
+    entrar: 'Entrar', 'mis-datos': 'Mis datos', admin: 'Administración', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
+    cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
   if (r.name === 'trabajo') return `${job(r.id)?.title || 'Trabajo'} · ${base}`;
@@ -166,8 +203,97 @@ function requireMe(backTo) {
   return false;
 }
 
+/**
+ * Ejecuta una operación con el servidor: bloquea el botón mientras tanto
+ * y, si falla, explica el motivo en el formulario o en un aviso.
+ */
+async function servidor(fn, { el, err } = {}) {
+  const b = el?.tagName === 'FORM' ? el.querySelector('[type=submit]') : el;
+  if (b?.disabled) return undefined;
+  if (b) { b.disabled = true; b.classList.add('busy'); }
+  try {
+    return await fn();
+  } catch (e) {
+    console.warn(e);
+    if (err && document.getElementById(err)) fail(err, explicar(e)); else toast(explicar(e));
+    return undefined;
+  } finally {
+    if (b?.isConnected) { b.disabled = false; b.classList.remove('busy'); }
+  }
+}
+
+function descargar(nombre, datos) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
 /* ---------- acciones de botones ---------- */
 const actions = {
+  'ver-clave'(el) {
+    const i = document.getElementById(el.dataset.for);
+    if (!i) return;
+    const ver = i.type === 'password';
+    i.type = ver ? 'text' : 'password';
+    el.setAttribute('aria-label', ver ? 'Ocultar la contraseña' : 'Mostrar la contraseña');
+  },
+
+  async comprobar(el) {
+    const ok = await servidor(() => acc.comprobar(), { el, err: 'vf-err' });
+    if (ok === false) fail('vf-err', 'Todavía no nos consta. Abre el enlace del correo y vuelve a pulsar.');
+  },
+
+  async reenviar(el) {
+    if (await servidor(() => acc.reenviar(), { el, err: 'vf-err' })) toast('Te lo hemos enviado otra vez.');
+  },
+
+  async recuperar(el) {
+    const email = $('#en-email')?.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email || '')) return fail('en-err', 'Escribe tu correo arriba y vuelve a pulsar.');
+    await servidor(() => acc.recuperar(email), { el, err: 'en-err' });
+    const ok = $('#en-ok');
+    if (ok && $('#en-err')?.hidden) { ok.textContent = `Si hay una cuenta con ${email}, te llega un correo para cambiar la contraseña.`; ok.hidden = false; }
+  },
+
+  async exportar(el) {
+    const datos = await servidor(() => acc.exportar(), { el });
+    if (datos) { descargar('mis-datos-club-del-constructor.json', datos); toast('Descargado.'); }
+  },
+
+  async 'adm-decidir'(el) {
+    if (await servidor(() => acc.decidir(el.dataset.uid, el.dataset.d), { el })) toast(el.dataset.d === 'activo' ? 'Aprobado. Le hemos avisado por correo.' : 'Hecho.');
+  },
+
+  'adm-rechazar'(el) {
+    openModal(A.rechazarModal(el.dataset.uid, el.dataset.nombre, el.dataset.d || 'rechazado'));
+  },
+
+  'adm-contacto'(el) {
+    return servidor(() => acc.contacto(el.dataset.id), { el });
+  },
+
+  async 'adm-publicar'(el) {
+    const r = await servidor(() => acc.publicarSolicitud(el.dataset.id), { el });
+    if (r) toast(r.avisados ? `Publicada. Avisados ${r.avisados} socios VIP del oficio.` : 'Publicada. Ya la ven los socios según su plan.');
+  },
+
+  async 'adm-descartar'(el) {
+    if (!confirm('¿Descartar esta solicitud? No la verá ningún socio.')) return;
+    if (await servidor(async () => { await acc.descartarSolicitud(el.dataset.id); return true; }, { el })) toast('Descartada.');
+  },
+
+  async 'adm-activar-plan'(el) {
+    if (await servidor(() => acc.plan(el.dataset.uid, el.dataset.plan), { el })) toast('Plan activado.');
+  },
+
+  async 'pedir-plan'(el) {
+    if (await servidor(() => acc.pedirPlan(el.dataset.plan), { el })) {
+      toast('Hecho. El equipo del club te escribe para activarlo.');
+    }
+  },
+
   'close-modal': () => closeModal(),
 
   menu(el) {
@@ -185,6 +311,7 @@ const actions = {
 
   'demo-login'(el) {
     closeModal();
+    if (R()) return go('entrar');
     state.me = 'nivelia';
     persist();
     toast('Estás dentro como Nivelia Reformas, una cuenta de ejemplo con plan VIP.');
@@ -192,13 +319,15 @@ const actions = {
     after = null;
   },
 
-  logout() {
+  async logout() {
+    if (R()) { await acc.salir(); after = null; return go('inicio'); }
     state.me = null;
     persist();
     go('inicio');
   },
 
   reset() {
+    if (R()) return;
     reset();
     filters = fresh();
     drafts = {};
@@ -227,7 +356,7 @@ const actions = {
   /** En la demo se cambia de plan sin pagar, para enseñar qué abre cada uno. */
   'set-plan'(el) {
     const p = PLANS.find((x) => x.id === el.dataset.plan);
-    if (!p || !me()) return;
+    if (!p || !me() || R()) return;
     me().plan = p.id;
     persist();
     toast(`Ahora ves la plataforma con el plan ${p.name}. Es una demo: no se cobra nada.`, p.level ? { href: '#clientes', label: 'Ver clientes' } : undefined);
@@ -237,6 +366,7 @@ const actions = {
   like(el) {
     const p = post(el.dataset.id);
     if (!p) return;
+    if (R()) return servidor(() => acc.like(p.id));
     const i = p.likes.indexOf(state.me);
     if (i < 0) p.likes.push(state.me); else p.likes.splice(i, 1);
     persist();
@@ -249,7 +379,7 @@ const actions = {
   },
 
   'client-form'() {
-    openModal(V.clientModal(), { mid: true });
+    openModal(R() ? C.clienteForm() : V.clientModal(), { mid: true });
   },
 
   'take-client'(el) {
@@ -271,10 +401,19 @@ const actions = {
     go('publicar');
   },
 
-  assign(el) {
+  async assign(el) {
     const j = job(el.dataset.job);
     const c = company(el.dataset.id);
     if (!j || !c) return;
+    if (R()) {
+      const ok = await servidor(async () => {
+        await acc.asignar(j.id, c.id);
+        await acc.mensaje(c.id, `Te he asignado el trabajo «${j.title}». Hablamos por aquí para cerrar los detalles.`);
+        return true;
+      }, { el });
+      if (ok) toast(`Trabajo asignado a ${c.name}.`);
+      return;
+    }
     j.status = 'asignado';
     j.assignedTo = c.id;
     const t = threadWith(c.id, true);
@@ -284,9 +423,13 @@ const actions = {
     render();
   },
 
-  finish(el) {
+  async finish(el) {
     const j = job(el.dataset.job);
     if (!j) return;
+    if (R()) {
+      if (await servidor(() => acc.cerrar(j.id), { el })) openModal(V.rateModal(j));
+      return;
+    }
     j.status = 'terminado';
     persist();
     render();
@@ -304,6 +447,7 @@ const actions = {
   },
 
   'del-photo'(el) {
+    if (R()) return servidor(() => acc.quitarFoto(me().gallery[Number(el.dataset.i)]), { el });
     me().gallery.splice(Number(el.dataset.i), 1);
     persist();
     render();
@@ -312,7 +456,62 @@ const actions = {
 
 /* ---------- formularios ---------- */
 const forms = {
-  alta(form, d) {
+  async 'adm-rechazar'(form, d) {
+    const motivo = d.get('motivo').trim();
+    if (motivo.length < 5) return fail('rz-err', 'Escribe el motivo: le llega por correo.');
+    if (await servidor(() => acc.decidir(form.dataset.uid, form.dataset.d, motivo), { el: form, err: 'rz-err' })) {
+      closeModal();
+      toast('Hecho. Le hemos avisado por correo.');
+    }
+  },
+
+  async registro(form, d) {
+    const email = d.get('email').trim();
+    const pass = d.get('pass');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return fail('rg-err', 'Revisa el correo: le falta algo.');
+    if (pass.length < 8) return fail('rg-err', 'La contraseña necesita al menos 8 caracteres.');
+    await servidor(() => acc.registrar(email, pass), { el: form, err: 'rg-err' });
+  },
+
+  async entrar(form, d) {
+    const email = d.get('email').trim();
+    if (!/^\S+@\S+\.\S+$/.test(email) || !d.get('pass')) return fail('en-err', 'Escribe tu correo y tu contraseña.');
+    await servidor(() => acc.entrar(email, d.get('pass')), { el: form, err: 'en-err' });
+  },
+
+  async borrar(form, d) {
+    if (d.get('txt').trim() !== 'BORRAR') return fail('bo-err', 'Escribe BORRAR, en mayúsculas, para confirmar.');
+    if (await servidor(async () => { await acc.borrar(); return true; }, { el: form, err: 'bo-err' })) {
+      toast('Tu cuenta se ha borrado. Gracias por haber sido parte del club.');
+      go('inicio');
+    }
+  },
+
+  async alta(form, d) {
+    if (R()) {
+      const name = d.get('name').trim();
+      const signer = d.get('signer').trim();
+      if (name.length < 2) return fail('al-err', 'Escribe el nombre de tu empresa.');
+      if (!d.get('gremio')) return fail('al-err', 'Elige tu oficio principal.');
+      if (!d.get('zona')) return fail('al-err', 'Elige tu municipio.');
+      if (signer.length < 5) return fail('al-err', 'Escribe el nombre y los apellidos de quien firma el decálogo.');
+      if (!d.get('ok')) return fail('al-err', 'Para entrar hay que firmar el decálogo: marca la casilla.');
+      if (!d.get('legal')) return fail('al-err', 'Marca que aceptas las condiciones de uso y la política de privacidad.');
+      const ok = await servidor(async () => {
+        await acc.alta({
+          nombre: name, tipo: d.get('type'), gremios: [d.get('gremio')], zona: d.get('zona'), firma: signer,
+          decalogo: C.DECALOGO_VERSION, aceptaCondiciones: true, aceptaPrivacidad: true, comunicaciones: !!d.get('com'),
+          textoVersion: C.DECALOGO_VERSION,
+        });
+        return true;
+      }, { el: form, err: 'al-err' });
+      if (!ok) return;
+      clearDrafts(form);
+      toast('Decálogo firmado. Ya estás dentro. Revisamos tu ficha para publicarla en el directorio.', { href: '#mi-ficha', label: 'Completar mi ficha' });
+      go(after && after !== 'alta' ? after : 'panel');
+      after = null;
+      return;
+    }
     const name = d.get('name').trim();
     const email = d.get('email').trim();
     const signer = d.get('signer').trim();
@@ -338,7 +537,7 @@ const forms = {
     after = null;
   },
 
-  ficha(form, d) {
+  async ficha(form, d) {
     const u = me();
     const name = d.get('name').trim();
     const gremios = d.getAll('gremios');
@@ -352,13 +551,14 @@ const forms = {
       web: d.get('web').trim().replace(/^https?:\/\//, ''), phone: d.get('phone').trim(),
       status: d.get('status').trim(), available: !!d.get('available'),
     });
+    if (R() && !(await servidor(async () => { await acc.ficha(u); return true; }, { el: form, err: 'mf-err' }))) return;
     persist();
     clearDrafts(form);
     toast('Ficha guardada.', { href: '#socio-' + u.id, label: 'Ver mi ficha' });
     render();
   },
 
-  job(form, d) {
+  async job(form, d) {
     const title = d.get('title').trim();
     const desc = d.get('desc').trim();
     if (title.length < 6) return fail('pj-err', 'Ponle un título que se entienda, por ejemplo «Reforma de baño en piso».');
@@ -366,6 +566,21 @@ const forms = {
     if (!d.get('start').trim() || !d.get('budget').trim()) return fail('pj-err', 'Indica cuándo empieza y un presupuesto aproximado.');
     if (desc.length < 20) return fail('pj-err', 'Cuenta el trabajo con un poco más de detalle.');
     const mode = d.get('mode');
+    const commission = mode === 'comision' ? Math.max(1, Math.min(30, Number(d.get('commission')) || 0)) || null : null;
+    if (R()) {
+      const datos = { kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'), budget: d.get('budget').trim(), start: d.get('start').trim(), mode, commission, desc };
+      const invitado = invite && company(invite);
+      const id = await servidor(async () => {
+        const nuevo = await acc.trabajo(datos);
+        if (invitado) await acc.mensaje(invitado.id, `Te propongo este trabajo: «${title}» (${datos.budget}, ${datos.zona}). Está en la bolsa con todos los detalles.`);
+        return nuevo;
+      }, { el: form, err: 'pj-err' });
+      if (!id) return;
+      invite = null;
+      clearDrafts(form);
+      toast(invitado ? `Enviado a ${invitado.name} y publicado en la bolsa.` : 'Trabajo publicado en la bolsa.');
+      return go('trabajo-' + id);
+    }
     const id = uniqueId(slug(title), state.jobs);
     const j = {
       id, kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'),
@@ -386,12 +601,17 @@ const forms = {
     demoApplicants(id, invited);
   },
 
-  apply(form, d) {
+  async apply(form, d) {
     if (!requireMe()) return;
     const j = job(form.dataset.job);
     const msg = d.get('msg').trim();
     if (!j) return;
     if (msg.length < 10) return $('#ap-msg').focus();
+    if (R()) {
+      if (!(await servidor(async () => { await acc.ofertar(j.id, j.by, msg); return true; }, { el: form }))) return;
+      clearDrafts(form);
+      return toast('Solicitud enviada. Le avisamos a quien publicó el trabajo.');
+    }
     j.applicants.push({ by: state.me, msg, date: new Date().toISOString() });
     persist();
     clearDrafts(form);
@@ -399,9 +619,16 @@ const forms = {
     render();
   },
 
-  msg(form, d) {
+  async msg(form, d) {
     const text = d.get('text').trim();
     if (!text) return;
+    if (R()) {
+      const input = $('#m-text');
+      if (input) input.value = '';
+      clearDrafts(form);
+      if (!(await servidor(async () => { await acc.mensaje(form.dataset.id, text); return true; }))) { if (input) input.value = text; }
+      return $('#m-text')?.focus();
+    }
     threadWith(form.dataset.id, true).msgs.push({ from: state.me, text, date: new Date().toISOString() });
     persist();
     clearDrafts(form);
@@ -410,11 +637,17 @@ const forms = {
     $('#m-text')?.focus();
   },
 
-  rate(form, d) {
+  async rate(form, d) {
     const j = job(form.dataset.job);
     const text = d.get('text').trim();
     if (!j) return;
     if (text.length < 8) return fail('rt-err', 'Escribe una frase para que sirva a otros socios.');
+    if (R()) {
+      if (!(await servidor(async () => { await acc.valorar(j.id, Number(d.get('stars')) || 5, text); return true; }, { el: form, err: 'rt-err' }))) return;
+      clearDrafts(form);
+      closeModal();
+      return toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + j.assignedTo, label: 'Verla' });
+    }
     state.reviews.push({ id: 'r' + Date.now().toString(36), to: j.assignedTo, from: state.me, stars: Number(d.get('stars')) || 5, text, job: j.title, date: new Date().toISOString() });
     j.status = 'terminado';
     j.rated = true;
@@ -425,9 +658,17 @@ const forms = {
     render();
   },
 
-  post(form, d) {
+  async post(form, d) {
     const text = d.get('text').trim();
     if (text.length < 10) return fail('co-err', 'Cuéntalo con un poco más de detalle para que los socios puedan responder.');
+    if (R()) {
+      if (!(await servidor(async () => { await acc.publicar(d.get('cat') || 'obras', text, postPhoto); return true; }, { el: form, err: 'co-err' }))) return;
+      postPhoto = null;
+      filters.posts.cat = '';
+      clearDrafts(form);
+      toast('Publicado en la comunidad.');
+      return render();
+    }
     const p = { id: 'p' + Date.now().toString(36), by: state.me, cat: d.get('cat') || 'obras', date: new Date().toISOString(), likes: [], comments: [], text, photo: postPhoto };
     state.posts.push(p);
     if (!save()) {
@@ -442,10 +683,15 @@ const forms = {
     demoReply(p.id);
   },
 
-  comment(form, d) {
+  async comment(form, d) {
     const p = post(form.dataset.id);
     const text = d.get('text').trim();
     if (!p || !text) return;
+    if (R()) {
+      clearDrafts(form);
+      form.reset();
+      return servidor(() => acc.comentar(p.id, text), { el: form });
+    }
     p.comments.push({ by: state.me, text, date: new Date().toISOString() });
     persist();
     clearDrafts(form);
@@ -453,10 +699,23 @@ const forms = {
   },
 
   /** Lo que rellena un cliente en la portada entra como solicitud en la plataforma. */
-  client(form, d) {
+  async client(form, d) {
     const what = d.get('what').trim();
     if (what.length < 15) return fail('cf-err', 'Cuéntanos un poco más de la obra: qué es y de qué tamaño.');
     if (!d.get('gremio') || !d.get('zona')) return fail('cf-err', 'Elige el tipo de obra y el municipio.');
+    if (R()) {
+      const email = d.get('email').trim();
+      if (d.get('name').trim().length < 2) return fail('cf-err', 'Déjanos tu nombre.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('cf-err', 'Revisa el correo: ahí te enviamos la confirmación.');
+      if (!d.get('ok')) return fail('cf-err', 'Marca la casilla para que podamos compartir tu obra con las empresas.');
+      const ok = await servidor(() => acc.solicitud({
+        descripcion: what, gremio: d.get('gremio'), zona: d.get('zona'), presupuesto: d.get('budget'), plazo: d.get('when').trim(),
+        nombre: d.get('name').trim(), email, telefono: d.get('phone').trim(), aceptaPrivacidad: true, web: d.get('web'),
+      }), { el: form, err: 'cf-err' });
+      if (!ok) return;
+      clearDrafts(form);
+      return openModal(C.clienteHecho());
+    }
     if (d.get('name').trim().length < 2 || d.get('contact').trim().length < 6) return fail('cf-err', 'Déjanos tu nombre y un teléfono o correo para presentarte a las empresas.');
     const first = what.split(/[.\n]/)[0].trim();
     const r = {
@@ -471,8 +730,14 @@ const forms = {
     if (parse().name === 'clientes') render();
   },
 
-  take(form) {
+  async take(form) {
     const r = clientReq(form.dataset.id);
+    if (R()) {
+      if (!r) return closeModal();
+      if (!(await servidor(() => acc.tomar(r.id), { el: form }))) return;
+      closeModal();
+      return toast('Apuntado. Ya tienes el contacto del cliente en la solicitud. Le hemos avisado de que le vas a escribir.');
+    }
     if (!r || r.takers.includes(state.me) || r.takers.length >= MAX_TAKERS) return closeModal();
     r.takers.push(state.me);
     persist();
@@ -535,6 +800,18 @@ async function upload(input) {
       postPhoto = await readImage(files[0], 1100, 0.78);
       return render();
     }
+    if (R()) {
+      const lotes = kind === 'logo' ? [[files[0], 320, 0.85]] : kind === 'cover' ? [[files[0], 1400, 0.8]]
+        : files.slice(0, Math.max(0, 12 - u.gallery.length)).map((f) => [f, 1100, 0.78]);
+      if (!lotes.length) return toast('Ya tienes 12 fotos. Quita alguna para subir otras.');
+      toast(lotes.length > 1 ? `Subiendo ${lotes.length} fotos…` : 'Subiendo la foto…');
+      for (const [f, max, q] of lotes) {
+        const dataUrl = await readImage(f, max, q);
+        const ok = await servidor(() => acc.imagen(kind === 'logo' ? 'logo' : kind === 'cover' ? 'portada' : 'galeria', dataUrl));
+        if (!ok) return undefined;
+      }
+      return toast('Foto guardada.');
+    }
     if (kind === 'logo') u.logo = await readImage(files[0], 320, 0.85);
     else if (kind === 'cover') u.cover = await readImage(files[0], 1400, 0.8);
     else {
@@ -581,6 +858,12 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if (el.dataset.admfiltro) {
+    A.filtro[el.dataset.admfiltro] = el.value;
+    const box = $('#adm-personas');
+    if (box) box.innerHTML = A.personas(nube.admin.usuarios.filter((u) => u.estado !== 'sin-alta' || u.rol));
+    return;
+  }
   if (el.dataset.filter) {
     filters[el.dataset.filter][el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value;
     return refreshResults(el.dataset.filter);
@@ -593,8 +876,15 @@ document.addEventListener('input', (e) => {
   if (el.name === 'mode') syncJobForm();
 });
 
-document.addEventListener('change', (e) => {
-  if (e.target.dataset.upload) upload(e.target);
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (el.dataset.upload) return upload(el);
+  if (el.dataset.adm) {
+    const antes = [...el.options].find((o) => o.defaultSelected)?.value;
+    const ok = await servidor(() => (el.dataset.adm === 'plan' ? acc.plan(el.dataset.uid, el.value) : acc.rol(el.dataset.uid, el.value)), { el });
+    if (ok) toast(el.dataset.adm === 'plan' ? 'Plan cambiado.' : 'Rol cambiado.');
+    else if (antes) el.value = antes;
+  }
 });
 
 document.addEventListener('keydown', (e) => {
@@ -619,7 +909,11 @@ function start(data) {
   render();
 }
 
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ state, drafts, filters }));
-if (hot?.ready) hot.ready(start);
-else start(hot?.data ?? {});
+// Con base de datos real, arranca conectado; si no la hay, se queda la demo de siempre.
+arrancar(render).then((real) => {
+  if (real) return render();
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({ state, drafts, filters }));
+  if (hot?.ready) hot.ready(start);
+  else start(hot?.data ?? {});
+}).catch((e) => { console.error(e); start({}); });

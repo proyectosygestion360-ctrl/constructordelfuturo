@@ -33,8 +33,12 @@ function migrate() {
 
 export let state = load() || seed();
 
+/** Con base de datos real no se guarda nada en el navegador: lo guarda el servidor. */
+export const modo = { real: false };
+
 /** Guarda. Devuelve false si el navegador no deja (por ejemplo, sin espacio). */
 export function save() {
+  if (modo.real) return true;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     return true;

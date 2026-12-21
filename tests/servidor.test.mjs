@@ -139,6 +139,20 @@ test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async
   assert.deepEqual(s.valoracion, { suma: 5, n: 1 });
 });
 
+test('suspender a un socio le quita el acceso y no puede darse de alta otra vez', async () => {
+  const p = await como('suspendido@x.test');
+  await p.call('miSesion');
+  await p.call('completarAlta', ficha('Empresa Suspendida'));
+  await admin.call('decidirSocio', { uid: p.uid, decision: 'suspendido', motivo: 'prueba' });
+  assert.equal((await A.getUser(p.uid)).customClaims.rol, 'pausado');
+  const s = await p.call('miSesion');
+  assert.equal(s.refrescar, true);
+  await p.refrescar();
+  await falla(p.call('completarAlta', ficha('Otra vez')), 'permission-denied');
+  await admin.call('decidirSocio', { uid: p.uid, decision: 'activo' });
+  assert.equal((await A.getUser(p.uid)).customClaims.rol, 'socio');
+});
+
 test('protección de datos: descargar y borrar mi cuenta', async () => {
   const datos = await socios.gratis.call('exportarMisDatos');
   assert.equal(datos.ficha.nombre, 'Empresa gratis');
