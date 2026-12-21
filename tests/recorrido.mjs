@@ -121,7 +121,8 @@ try {
 
   paso('Cliente pide presupuesto');
   await web.goto(WEB);
-  await web.locator('[data-act=client-form]').first().click();
+  await web.click('.menu-b');
+  await web.locator('#nav-links [data-act=client-form]').click();
   await web.waitForSelector('#cf-what');
   await web.fill('#cf-what', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
   await web.selectOption('#cf-gremio', 'reformas');

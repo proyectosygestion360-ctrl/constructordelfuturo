@@ -53,14 +53,14 @@ export function nav(route, shell) {
           ? `${esStaff() ? '<a class="btn sm white" href="#admin">Administración</a>' : ''}
              <a class="btn sm" href="${nube.rol === 'pausado' ? '#mis-datos' : '#alta'}"><span>${nube.rol === 'pausado' ? 'Mi cuenta' : 'Terminar mi alta'}</span></a>
              <button class="icon-b out" type="button" data-act="logout" aria-label="Salir de la cuenta" title="Salir">${icon('logout', 18)}</button>`
-          : `<a class="lx-in" href="#entrar">Entrar</a>
-             <a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`
-        : `<button class="lx-in" type="button" data-act="demo-login">Ver demo</button>
-         <a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`;
+          : `<a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`
+        : `<a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`;
+    const acceso = u || (R() && nube.user) ? ''
+      : R() ? '<a class="acc" href="#entrar">Entrar</a>' : '<button class="acc" type="button" data-act="demo-login">Ver demo</button>';
     const inicio = route.name === 'inicio';
     const ir = (to, txt) => `<button type="button" data-act="scroll" data-to="${to}">${txt}</button>`;
     return `<div class="nav lxnav ${inicio ? 'on-hero' : ''}">
-      <a class="lx-logo" href="#inicio" aria-label="El Club del Constructor, inicio">${emblem(34)}<span>El Club<br>del Constructor</span></a>
+      <a class="lx-logo" href="#inicio" aria-label="El Club del Constructor, inicio">${emblem(34)}<span>El Club del Constructor</span></a>
       <nav class="links" id="nav-links" aria-label="Principal">
         ${VIDEO_ALEX ? ir('video', 'Vídeo') : ''}
         ${ir('club', 'El club')}
@@ -69,6 +69,7 @@ export function nav(route, shell) {
         ${ir('planes-club', 'Planes')}
         <a href="#decalogo" ${is('decalogo')}>Decálogo</a>
         <button type="button" class="cli" data-act="client-form">Pedir presupuesto</button>
+        ${acceso}
       </nav>
       <div class="right">${right}
         <button class="menu-b" type="button" data-act="menu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nav-links">${icon('menu', 20)}</button>
@@ -357,7 +358,7 @@ function rideSection() {
 }
 
 const valoresCards = (cls = '') => `<div class="valores ${cls}">${VALORES.map((v, i) => `<article>
-    <span class="vn">0${i + 1}</span><span class="ic">${icon(v.icon, 26)}</span>
+    <span class="vnum">0${i + 1}</span>
     <h3>${v.name}</h3><p>${v.text}</p></article>`).join('')}</div>`;
 
 const decalogoList = () => `<ol class="deca">${DECALOGO.map(([t, x], i) => `<li><b class="n">${String(i + 1).padStart(2, '0')}</b><div><h3>${t}</h3><p>${x}</p></div></li>`).join('')}</ol>`;
@@ -367,11 +368,6 @@ export const VIDEO_ALEX = true;
 
 // Portada: una grúa coloca la primera piedra del club, un camión se la lleva
 // y la mitad de abajo cuenta el club de lado a lado. La anima js/inicio.js.
-const OX_ICON = {
-  directorio: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="5"/><circle cx="18" cy="21" r="4.5"/><path d="M11 34c1.6-4.4 4-6.4 7-6.4s5.4 2 7 6.4M28 18h8M28 24h8M28 30h5"/></svg>',
-  bolsa: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30h11l5-6h10l5 6h5"/><path d="M14 30l-5 9M38 30l3 9"/><path d="M17 24l7-11 7 11"/><circle cx="24" cy="11" r="2.5"/></svg>',
-  basis: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h32l-12 14v12l-8 4V24z"/><path d="M30 16h6"/></svg>',
-};
 const oxStat = (k, n, suf, lab) => `<div class="ox-stat s${k}"><b class="onum" data-n="${n}" aria-label="${n}${suf ? ' ' + suf : ''}">${String(n).split('').map(() => '<span class="dg"><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>').join('')}${suf ? `<em>${suf}</em>` : ''}</b><span>${lab}</span></div>`;
 
 export function landing() {
@@ -414,9 +410,9 @@ export function landing() {
 
           <h2 class="ox-h2 b">Entrar es gratis. <em>Crecer, también.</em></h2>
           <div class="ox-cards">
-            <article class="ox-card light">${OX_ICON.directorio}<div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
-            <article class="ox-card line">${OX_ICON.bolsa}<div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
-            <article class="ox-card amber">${OX_ICON.basis}<div><h3>Clientes con BASIS</h3><p>Premium: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
+            <article class="ox-card light"><span class="ox-n">01</span><div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
+            <article class="ox-card line"><span class="ox-n">02</span><div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>Premium: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
           </div>
 
           <i class="ox-rule"></i>
@@ -1067,7 +1063,7 @@ export function alta() {
         <h1>Firma el decálogo y <em>entra al club</em></h1>
         <p class="lead">Te das de alta aquí y pasas directamente a tu plataforma: tu ficha, el directorio, la bolsa de trabajo y la comunidad.</p>
         <ul class="pill-list">
-          ${VALORES.map((v) => `<li>${icon(v.icon, 20)}<div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
+          ${VALORES.map((v, i) => `<li><i class="nro">0${i + 1}</i><div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
         </ul>
       </div>
       <form class="neo block form" data-form="alta" novalidate>

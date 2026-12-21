@@ -43,27 +43,34 @@ body[data-route="inicio"] { background: #fff; }
 .lx-btn.sm { height: 40px; padding: 0 18px; font-size: 14px; }
 .lx-btn:focus-visible { outline: 3px solid var(--amber, #F3B111); outline-offset: 3px; }
 
-/* ---------- Barra de arriba: píldora oscura centrada ---------- */
-body[data-shell="web"] #nav { padding: 14px 16px 0; }
-.nav.lxnav { width: min(1180px, 100%); height: 62px; margin: 0 auto; padding: 0 8px 0 10px; gap: 10px; border-radius: 999px; background: linear-gradient(180deg, rgba(30, 31, 36, .94), rgba(12, 13, 16, .94)); box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06); }
+/* ---------- Barra de arriba: cristal claro, estilo Apple ---------- */
+body[data-shell="web"] #nav { padding: 0; }
+.nav.lxnav { width: 100%; height: 60px; margin: 0; padding: 0 clamp(16px, 3vw, 40px); gap: 12px; border-radius: 0; color: #1D1D1F; background: rgba(251, 251, 253, .78); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .07); transition: background .4s ease, box-shadow .4s ease; }
 .lx-logo { display: inline-flex; align-items: center; gap: 10px; padding: 0 6px; color: #fff; font-size: 12.5px; line-height: 1.05; font-weight: 680; letter-spacing: -.005em; white-space: nowrap; }
+.lxnav .lx-logo { padding: 0; color: #1D1D1F; font-size: 14px; line-height: 1; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
 .lx-logo .emblem { border-radius: 30%; }
-.lxnav .links { gap: 2px; }
-.lxnav .links a, .lxnav .links button { height: 40px; padding: 0 13px; border-radius: 999px; font-size: 14.5px; color: rgba(255, 255, 255, .74); }
-.lxnav .links .cli { color: #FFD44B; }
-.lxnav .lx-in { height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; color: #fff; font-size: 14.5px; font-weight: 600; }
-.lxnav .lx-in:hover { background: rgba(255, 255, 255, .1); }
+.lxnav .lx-logo .emblem { width: 28px; height: 28px; }
+/* menos es más: arriba solo el logo y el botón; el resto vive en el menú */
+.lxnav .menu-b { display: grid; width: 40px; height: 40px; border-radius: 999px; color: #1D1D1F; background: transparent; }
+.lxnav .menu-b:hover { background: rgba(0, 0, 0, .05); }
+.nav.lxnav .links { display: none; position: absolute; left: auto; right: clamp(16px, 3vw, 40px); top: calc(100% + 8px); transform: none; width: min(320px, calc(100vw - 24px)); margin: 0; padding: 8px; flex-direction: column; align-items: stretch; gap: 2px; border-radius: 22px; background: rgba(251, 251, 253, .92); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.nav.lxnav.open .links { display: flex; }
+.nav.lxnav .links a, .nav.lxnav .links button { height: 46px; display: flex; align-items: center; justify-content: flex-start; padding: 0 16px; border-radius: 14px; font-size: 15px; font-weight: 500; color: #1D1D1F; background: none; text-align: left; }
+.nav.lxnav .links a:hover, .nav.lxnav .links button:hover { background: rgba(0, 0, 0, .04); }
+.nav.lxnav .links [aria-current="page"] { font-weight: 650; }
+.nav.lxnav .links .acc { margin-top: 6px; box-shadow: inset 0 1px 0 rgba(0, 0, 0, .07); border-radius: 0 0 14px 14px; color: rgba(29, 29, 31, .7); }
+.lxnav .right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.lxnav .lx-in { height: 36px; display: inline-flex; align-items: center; padding: 0 12px; border-radius: 999px; color: #1D1D1F; font-size: 13px; font-weight: 500; transition: background .2s ease; }
+.lxnav .lx-in:hover { background: rgba(0, 0, 0, .05); }
+.lxnav .lx-btn.amber.sm { height: 36px; padding: 0 16px 0 18px; gap: 10px; border-radius: 999px; font-size: 13px; font-weight: 600; letter-spacing: -.005em; color: #fff; background: linear-gradient(180deg, #2A2B30, #111214); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 8px 18px -10px rgba(0, 0, 0, .6); }
+.lxnav .lx-btn.amber.sm::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #F3B111; box-shadow: 0 0 10px 2px rgba(243, 177, 17, .55); }
+.lxnav .lx-btn.amber.sm:hover { background: linear-gradient(180deg, #34353B, #18191C); }
 .lxnav .btn.sm { border-radius: 999px; }
-@media (max-width: 1020px) {
-  .nav.lxnav .links { top: calc(100% + 10px); border-radius: 26px; padding: 12px; background: rgba(12, 13, 16, .9); }
-  .nav.lxnav .links a, .nav.lxnav .links button { height: 46px; padding: 0 16px; font-size: 16px; }
-}
+.lxnav .menu-b { color: #1D1D1F; }
 @media (max-width: 560px) {
-  body[data-shell="web"] #nav { padding: 10px 10px 0; }
-  .nav.lxnav { height: 56px; padding: 0 6px 0 6px; }
+  .nav.lxnav { height: 56px; padding: 0 10px 0 14px; }
   .lxnav .lx-logo span { display: none; }
-  .lxnav .lx-in { padding: 0 10px; font-size: 14px; }
-  .lxnav .lx-btn.sm { padding: 0 14px; }
+  .lxnav .lx-in { padding: 0 10px; }
 }
 
 /* ---------- Texto letra a letra ---------- */

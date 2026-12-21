@@ -24,7 +24,7 @@ const porque = (titulo, lead) => `<div class="why">
     <h1>${titulo}</h1>
     <p class="lead">${lead}</p>
     <ul class="pill-list">
-      ${VALORES.map((v) => `<li>${icon(v.icon, 20)}<div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
+      ${VALORES.map((v, i) => `<li><i class="nro">0${i + 1}</i><div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
     </ul>
   </div>`;
 

@@ -82,7 +82,7 @@ export const emblem = (size = 34, cls = '') =>
 /** El sello completo: emblema y nombre del club, con la tipografía de la web. */
 export const seal = (cls = '') =>
   `<span class="seal ${cls}" role="img" aria-label="El Club del Constructor. Juntos somos más fuertes. Construimos confianza.">
-    <img src="img/emblema.png" alt=""><span class="l1">El club del</span><span class="l2">Constructor</span><span class="l3">Juntos somos más fuertes</span><span class="l4">Construimos confianza</span></span>`;
+    <img src="img/emblema.png" alt=""><span class="l1">El club del</span><span class="l2">Constructor</span><span class="l3">Juntos somos más fuertes</span></span>`;
 
 export const brand = (href, size = 34) =>
   `<a class="brand" href="${href}" aria-label="El Club del Constructor">${emblem(size)}<span>El Club del Constructor</span></a>`;
