@@ -21,7 +21,8 @@ DOMINIO_FILE=config/dominio.txt
 {
   echo "ADMINS=${ADMIN_EMAILS:-}"
   echo "WEB_URL=$WEB"
-  [ -n "$DOM" ] && echo "REMITENTE=El Club del Constructor <hola@$DOM>"
+  # Mientras el dominio del club no esté verificado en Resend, sale desde el dominio ya verificado.
+  if [ -n "$DOM" ]; then echo "REMITENTE=El Club del Constructor <hola@$DOM>"; else echo "REMITENTE=El Club del Constructor <club@proyectosygestion360.com>"; fi
 } > functions/.env
 
 npm ci --prefix functions || npm i --prefix functions
