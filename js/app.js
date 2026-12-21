@@ -6,8 +6,8 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startHero, stopHero } from './hero.js';
-import { startEscenas, stopEscenas, seleccion, volar } from './escenas.js';
+import { startObra, stopObra, irA } from './obra.js';
+import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
@@ -128,7 +128,7 @@ function pintar(route, html, shell) {
   if (route.anchor) requestAnimationFrame(() => document.getElementById(route.anchor)?.scrollIntoView({ behavior: 'instant' }));
   else window.scrollTo(0, changed ? 0 : y);
   if (route.name === 'chat') scrollChat();
-  if (route.name === 'inicio') { startHero(); startEscenas(); } else { stopHero(); stopEscenas(); }
+  if (route.name === 'inicio') startObra(); else stopObra();
   if (route.name === 'panel') startPanel(); else stopPanel();
   document.title = titleFor(route);
   if (foco && !changed) {
@@ -329,7 +329,8 @@ const actions = {
   scroll(el) {
     const to = el.dataset.to;
     if (parse().name !== 'inicio') return go(to);
-    document.getElementById(to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.closest('.nav')?.classList.remove('open');
+    irA(document.getElementById(to));
   },
 
   'demo-login'(el) {
@@ -512,6 +513,7 @@ const forms = {
   async entrar(form, d) {
     const email = d.get('email').trim();
     if (!/^\S+@\S+\.\S+$/.test(email) || !d.get('pass')) return fail('en-err', 'Escribe tu correo y tu contraseña.');
+    try { if (d.get('recordar')) localStorage.setItem('club-correo', email); else localStorage.removeItem('club-correo'); } catch { /* sin almacenamiento */ }
     await servidor(() => acc.entrar(email, d.get('pass')), { el: form, err: 'en-err' });
   },
 

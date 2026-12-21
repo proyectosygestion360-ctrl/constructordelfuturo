@@ -99,20 +99,33 @@ export function alta() {
 
 /* ---------- entrar ---------- */
 export function entrar() {
-  return pagina(porque('Bienvenido <em>de vuelta</em>', 'Entra en tu plataforma: tu ficha, la bolsa de trabajo, la comunidad y tus mensajes.'),
-    `<form class="neo block form" data-form="entrar" novalidate>
-      <h2>Entrar</h2>
-      <div class="f"><label for="en-email">Tu correo</label><input id="en-email" name="email" type="email" maxlength="120" autocomplete="email" required></div>
+  let guardado = '';
+  try { guardado = localStorage.getItem('club-correo') || ''; } catch { /* sin almacenamiento */ }
+  return `<section class="acceso">
+    <div class="ac-foto" aria-hidden="true"><img src="img/web/acceso.webp" alt="" width="1248" height="832" fetchpriority="high"></div>
+    <i class="ac-velo" aria-hidden="true"></i>
+    <div class="ac-txt">
+      <p class="ac-k">El Club del Constructor · Mallorca</p>
+      <h1>Bienvenido<br><em>de vuelta.</em></h1>
+      <ul class="ac-dots" aria-label="Los valores del club">${VALORES.map((v) => `<li>${v.name}</li>`).join('')}</ul>
+    </div>
+    <form class="ac-card" data-form="entrar" novalidate>
+      <a class="ac-logo" href="#inicio" aria-label="Volver a la portada"><img src="img/emblema-128.png" alt="" width="44" height="44"></a>
+      <h2>Entra en tu plataforma</h2>
+      <p class="ac-sub">Tu ficha, la bolsa de trabajo, la comunidad y tus mensajes.</p>
+      <div class="f"><label for="en-email">Correo</label><input id="en-email" name="email" type="email" maxlength="120" autocomplete="email" required value="${esc(guardado)}" placeholder="tu@empresa.com"></div>
       ${pass('en-pass', 'Contraseña', 'current-password')}
+      <div class="ac-row">
+        <label class="ac-check"><input type="checkbox" name="recordar" ${guardado ? 'checked' : ''}><i aria-hidden="true">${icon('check', 12)}</i><span>Recordar mi correo</span></label>
+        <button type="button" class="ac-link" data-act="recuperar">¿Olvidaste la contraseña?</button>
+      </div>
       <p class="err" id="en-err" role="alert" hidden></p>
       <p class="ok" id="en-ok" role="status" hidden></p>
-      <div class="actions">${btn('Entrar', 'type="submit"', 'lg block')}</div>
-      <div class="row center">
-        <button type="button" class="textlink" data-act="recuperar">He olvidado la contraseña</button>
-      </div>
-      <p class="or"><span>o</span></p>
-      <a class="btn line block" href="#alta"><span>Todavía no soy socio: darme de alta</span></a>
-    </form>`);
+      <button class="ac-go" type="submit"><span>Entrar</span><i>${icon('arrow', 17)}</i></button>
+      <p class="ac-or"><span>o</span></p>
+      <p class="ac-new">¿Todavía no eres socio? <a href="#alta">Únete gratis</a></p>
+    </form>
+  </section>`;
 }
 
 /* ---------- cuenta en pausa o rechazada ---------- */

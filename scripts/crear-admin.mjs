@@ -30,13 +30,13 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 const html = (enlace) => `<!doctype html><html lang="es"><body style="margin:0;background:#0B0C0E;padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" style="max-width:560px" cellpadding="0" cellspacing="0">
-<tr><td style="padding:0 8px 20px;font:20px Georgia,'Times New Roman',serif;color:#FBFBF9">El Club del Constructor</td></tr>
-<tr><td style="background:#E4D8CC;border-radius:22px;padding:36px 32px">
-<h1 style="margin:0 0 18px;font:400 30px/1.15 Georgia,'Times New Roman',serif;color:#0B0C0E">Tu cuenta de administración está lista</h1>
-<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#2E231A">Con este correo entras como administrador del club: apruebas altas, cambias planes, publicas solicitudes de clientes y gestionas socios.</p>
-<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#2E231A">Pulsa el botón y elige tu contraseña. Después entra en la web con este correo y esa contraseña.</p>
+<tr><td style="padding:0 8px 20px;font:600 19px Helvetica,Arial,sans-serif;color:#FBFBF9">El Club del Constructor</td></tr>
+<tr><td style="background:#FFFFFF;border-radius:22px;padding:36px 32px">
+<h1 style="margin:0 0 18px;font:650 28px/1.15 Helvetica,Arial,sans-serif;color:#0B0C0E">Tu cuenta de administración está lista</h1>
+<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#3A3A3C">Con este correo entras como administrador del club: apruebas altas, cambias planes, publicas solicitudes de clientes y gestionas socios.</p>
+<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#3A3A3C">Pulsa el botón y elige tu contraseña. Después entra en la web con este correo y esa contraseña.</p>
 <a href="${esc(enlace)}" style="display:inline-block;margin:8px 0 4px;padding:15px 26px;border-radius:14px;background:#F3B111;color:#1A1205;font:600 15px Helvetica,Arial,sans-serif;text-decoration:none">Poner mi contraseña</a>
-<p style="margin:18px 0 0;font:13px/1.6 Helvetica,Arial,sans-serif;color:#6A5F55">El enlace caduca en una hora. Si caduca, en la web pulsa «Entrar» y luego «He olvidado la contraseña».</p>
+<p style="margin:18px 0 0;font:13px/1.6 Helvetica,Arial,sans-serif;color:#6E6E73">El enlace caduca en una hora. Si caduca, en la web pulsa «Entrar» y luego «He olvidado la contraseña».</p>
 </td></tr></table></td></tr></table></body></html>`;
 
 async function porResend(email, enlace) {

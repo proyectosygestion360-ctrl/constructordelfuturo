@@ -134,7 +134,7 @@ export const FASES = [
   { n: 2, title: 'Compartir trabajo', sub: 'Primeras obras entre compañeros', points: ['Derivaciones de obras y avisos de fechas libres', 'Colaboración entre sistemas constructivos', 'Equipos para proyectos de mayor tamaño'], plan: 'gratis' },
   { n: 3, title: 'Comprar juntos', sub: 'Primer pedido conjunto en Mallorca', points: ['Negociación con proveedores y pedidos agrupados', 'Comparación de ofertas locales y del exterior', 'Acuerdos de alquiler de maquinaria'], plan: 'premium' },
   { n: 4, title: 'Dar apoyo a las empresas', sub: 'Asesoramiento y tecnología de obra', points: ['Orientación fiscal, laboral y jurídica', 'Presupuestos por voz y control de costes con IA', 'Formación comercial, tecnología y bienestar'], plan: 'premium' },
-  { n: 5, title: 'Atraer nuevos proyectos', sub: 'Obras visibles y captación opcional', points: ['Web, redes y promociones de los socios', 'Contacto con arquitectos, técnicos e inmobiliarias', 'Solicitudes de clientes del club'], plan: 'premium' },
+  { n: 5, title: 'Atraer nuevos proyectos', sub: 'Obras visibles y captación opcional', points: ['Embudo de captación de clientes con BASIS', 'Web, redes y promociones de los socios', 'Contacto con arquitectos, técnicos e inmobiliarias', 'Solicitudes de clientes del club'], plan: 'premium' },
   { n: 6, title: 'Formar y representar al sector', sub: 'Nuevos profesionales y voz propia', points: ['Prácticas con FP, universidades y academias', 'Escuela de oficios y formación', 'Representación institucional'], plan: 'gratis' },
 ];
 
@@ -145,8 +145,8 @@ export const PLANS = [
     perks: ['Ficha de empresa con fotos, oficios y sistemas', 'Directorio y bolsa de trabajo entre socios', 'Comunidad: foro, obras y avisos', 'Valoraciones y sello del decálogo'],
   },
   {
-    id: 'premium', level: 1, name: 'Premium', tag: 'Para captar más obra', price: '39 €', per: 'al mes', year: 'o 390 € al año',
-    perks: ['Todo lo del plan Gratis', 'Solicitudes de clientes del club', 'Compras conjuntas y acuerdos con proveedores', 'Sales destacado en el directorio', 'Comisión del club: 3 % solo si firmas la obra'],
+    id: 'premium', level: 1, name: 'Premium', tag: 'Para conseguir clientes', price: '39 €', per: 'al mes', year: 'o 390 € al año',
+    perks: ['Todo lo del plan Gratis', 'Embudo de captación de clientes para tu empresa', 'BASIS, el agente de IA para la construcción', 'Solicitudes de clientes del club', 'Sales destacado en el directorio', 'Compras conjuntas y acuerdos con proveedores', 'Comisión del club: 3 % solo si firmas la obra'],
   },
   {
     id: 'vip', level: 2, name: 'VIP', tag: 'Para los que mueven el club', price: '99 €', per: 'al mes', year: 'o 990 € al año',

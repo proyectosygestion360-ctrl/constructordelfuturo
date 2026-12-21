@@ -13,21 +13,21 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 /** Plantilla de marca: negro, arena y el amarillo del logo, titular en serif. */
 export function plantilla({ titulo, parrafos = [], boton, pie }) {
   const web = WEB_URL.value();
-  const ps = parrafos.map((p) => `<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#2E231A">${p}</p>`).join('');
+  const ps = parrafos.map((p) => `<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#3A3A3C">${p}</p>`).join('');
   const cta = boton
     ? `<a href="${esc(boton.url)}" style="display:inline-block;margin:8px 0 4px;padding:15px 26px;border-radius:14px;background:#F3B111;color:#1A1205;font:600 15px Helvetica,Arial,sans-serif;text-decoration:none">${esc(boton.texto)}</a>`
     : '';
   return `<!doctype html><html lang="es"><body style="margin:0;background:#0B0C0E;padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
-<tr><td style="padding:0 8px 20px;font:20px Georgia,'Times New Roman',serif;color:#FBFBF9">El Club del Constructor</td></tr>
-<tr><td style="background:#E4D8CC;border-radius:22px;padding:36px 32px">
-<h1 style="margin:0 0 18px;font:400 30px/1.15 Georgia,'Times New Roman',serif;color:#0B0C0E">${titulo}</h1>
+<tr><td style="padding:0 8px 20px;font:600 19px Helvetica,Arial,sans-serif;color:#FBFBF9">El Club del Constructor</td></tr>
+<tr><td style="background:#FFFFFF;border-radius:22px;padding:36px 32px">
+<h1 style="margin:0 0 18px;font:650 28px/1.15 Helvetica,Arial,sans-serif;color:#0B0C0E">${titulo}</h1>
 ${ps}${cta}
 </td></tr>
 <tr><td style="padding:20px 8px;font:12px/1.6 Helvetica,Arial,sans-serif;color:rgba(255,255,255,.6)">
 ${pie || 'Recibes este correo porque tienes relación con El Club del Constructor.'}<br>
-<a href="${esc(web)}/#privacidad" style="color:#E4D8CC">Privacidad</a> · <a href="${esc(web)}" style="color:#E4D8CC">${esc(web.replace(/^https?:\/\//, ''))}</a>
+<a href="${esc(web)}/#privacidad" style="color:#FFFFFF">Privacidad</a> · <a href="${esc(web)}" style="color:#FFFFFF">${esc(web.replace(/^https?:\/\//, ''))}</a>
 </td></tr></table></td></tr></table></body></html>`;
 }
 
