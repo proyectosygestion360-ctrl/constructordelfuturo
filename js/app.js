@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startObra, stopObra, irA } from './obra.js';
+import { startInicio, stopInicio, irA } from './inicio.js';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
@@ -128,7 +128,7 @@ function pintar(route, html, shell) {
   if (route.anchor) requestAnimationFrame(() => document.getElementById(route.anchor)?.scrollIntoView({ behavior: 'instant' }));
   else window.scrollTo(0, changed ? 0 : y);
   if (route.name === 'chat') scrollChat();
-  if (route.name === 'inicio') startObra(); else stopObra();
+  if (route.name === 'inicio') startInicio(); else stopInicio();
   if (route.name === 'panel') startPanel(); else stopPanel();
   document.title = titleFor(route);
   if (foco && !changed) {

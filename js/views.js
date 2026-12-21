@@ -365,74 +365,82 @@ const decalogoList = () => `<ol class="deca">${DECALOGO.map(([t, x], i) => `<li>
 // Cambia a true cuando esté subido video/alex.mp4 (con su póster video/alex.jpg).
 export const VIDEO_ALEX = false;
 
-const GALERIA = [
-  { t: ['Directorio', 'del club'], v: 'Gratis', img: 'img/obras/socios.webp', p: 'Busca por oficio, municipio y sistema constructivo. Cada ficha con sus obras, sus estrellas y si tiene hueco.' },
-  { t: ['Bolsa de', 'trabajo'], v: 'Gratis', img: 'img/web/club-unidos.webp', p: 'La obra que no puedes asumir no se pierde: se la pasas a un compañero con comisión o la hacéis juntos.' },
-  { t: ['Comunidad', 'del oficio'], v: 'Gratis', img: 'img/web/club-cuadrilla.webp', p: 'El foro del club: obras terminadas, dudas del oficio, huecos de agenda y compras conjuntas.' },
-  { t: ['Captación', 'de clientes'], v: 'Premium y VIP', img: 'img/web/slide-cocina.webp', p: 'Tu embudo de captación con BASIS, el agente de IA para la construcción, y las solicitudes que llegan al club: máximo tres empresas por obra.' },
-];
-
-const PASOS = [
-  { n: '01', k: 'Firma', t: ['Empieza por', 'el decálogo.'], img: 'img/web/fase-2.webp', cap: 'Cimientos · <b>el compromiso</b>',
-    p: 'Diez compromisos de honestidad, buen hacer y transparencia. Es lo único que pedimos para entrar.', li: ['Entrada gratuita', 'Sin permanencia', 'Lo firma cada socio'] },
-  { n: '02', k: 'Ficha', t: ['Tu empresa,', 'a la vista.'], img: 'img/web/fase-3.webp', cap: 'Estructura · <b>tu ficha</b>',
-    p: 'Oficios, municipio, sistemas constructivos y fotos de tus obras, para que los compañeros sepan a quién llamar.', li: ['Oficios y zona', 'Fotos de tus obras', 'Disponibilidad al día'] },
-  { n: '03', k: 'Obra', t: ['La obra que no llegas,', 'se queda en casa.'], img: 'img/web/fase-4.webp', cap: 'Fachada · <b>obra compartida</b>',
-    p: 'Pasas un trabajo con comisión o sumas a un socio estratégico a tu equipo. El cliente queda bien atendido.', li: ['Comisión acordada antes', 'Socio estratégico', 'Bolsa de trabajo'] },
-  { n: '04', k: 'Estrellas', t: ['Terminas', 'y os valoráis.'], img: 'img/web/fase-5.webp', cap: 'Llaves · <b>la valoración</b>',
-    p: 'Al acabar cada obra os puntuáis con estrellas. La confianza del club se construye trabajo a trabajo.', li: ['Valoración con estrellas', 'Sello del decálogo', 'Reputación que se ve'] },
-];
-
-const lineas = (t, cls = '') => `<span class="l1 ${cls}">${t[0]}</span><span class="l2 ${cls}">${t[1]}</span>`;
+// Portada: una grúa coloca la primera piedra del club, un camión se la lleva
+// y la mitad de abajo cuenta el club de lado a lado. La anima js/inicio.js.
+const OX_ICON = {
+  directorio: '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="5"/><circle cx="18" cy="21" r="4.5"/><path d="M11 34c1.6-4.4 4-6.4 7-6.4s5.4 2 7 6.4M28 18h8M28 24h8M28 30h5"/></svg>',
+  bolsa: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 30h11l5-6h10l5 6h5"/><path d="M14 30l-5 9M38 30l3 9"/><path d="M17 24l7-11 7 11"/><circle cx="24" cy="11" r="2.5"/></svg>',
+  basis: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h32l-12 14v12l-8 4V24z"/><path d="M30 16h6"/></svg>',
+};
+const oxStat = (k, n, suf, lab) => `<div class="ox-stat s${k}"><b class="onum" data-n="${n}" aria-label="${n}${suf ? ' ' + suf : ''}">${String(n).split('').map(() => '<span class="dg"><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>').join('')}${suf ? `<em>${suf}</em>` : ''}</b><span>${lab}</span></div>`;
 
 export function landing() {
   const u = me();
   const alta = u ? '#panel' : '#alta';
   const altaTxt = u ? 'Ir a mi plataforma' : 'Únete gratis';
-  const flecha = icon('arrow', 16);
-
-  const slides = GALERIA.map((g, i) => `<article class="slide" data-i="${i}">
-      <div class="txt">
-        <span class="gnum">0${i + 1}<i>/0${GALERIA.length}</i></span>
-        <h3>${g.t[0]}<br>${g.t[1]}</h3>
-        <p>${g.p}</p>
-        <div class="vbox"><small>Incluido en</small><b class="val">${g.v}</b></div>
-      </div>
-      <div class="gcard"><img src="${g.img}" alt="" loading="lazy" width="1360" height="768"></div>
-    </article>`).join('');
-
-  const pasos = PASOS.map((s) => `<article class="stage" data-img="${s.img}" data-cap="${esc(s.cap)}">
-      <p class="lab"><b>${s.n}</b><span>${s.k}</span></p>
-      <h3 class="rv">${s.t[0]}<br><em>${s.t[1]}</em></h3>
-      <p class="rv">${s.p}</p>
-      <ul class="rv">${s.li.map((x) => `<li>${icon('check', 15)}${x}</li>`).join('')}</ul>
-      <img class="m-img" src="${s.img}" alt="" loading="lazy" width="1360" height="768">
-    </article>`).join('');
-
-  return `<div class="lx">
-  <section class="lx-hero" aria-labelledby="hero-h">
-    <div class="pin">
-      <div class="hcam" aria-hidden="true">
-        <picture><source media="(max-width: 820px), (orientation: portrait)" srcset="img/web/obra/f0-m.webp"><img class="hf on" id="heroPlate" src="img/web/obra/f0.webp" alt="" fetchpriority="high" width="1920" height="1084"></picture>
-        <img class="hf" alt="" width="1920" height="1078"><img class="hf" alt="" width="1920" height="1078"><img class="hf" alt="" width="1920" height="1078">
-      </div>
-      <i class="scrimL" aria-hidden="true"></i>
-      <i class="scrimD" aria-hidden="true"></i>
-      <div class="copy split" id="copyA">
-        <p class="eyebrow fadeup">El Club del Constructor · Mallorca</p>
-        <h1 id="hero-h" aria-label="Las mejores empresas de Mallorca para construir tu proyecto">${lineas(['Las mejores empresas', 'de Mallorca —'])}</h1>
-        <p class="lx-lede fadeup">El club de las empresas y autónomos de la construcción de Mallorca. Un mismo compromiso: <b>honestidad, buen hacer y transparencia.</b></p>
-      </div>
-      <div class="copy split dark" id="copyB" aria-hidden="true">
-        <p class="h" aria-hidden="true">${lineas(['— para construir', 'tu proyecto.'])}</p>
-        <p class="lx-lede fadeup">Del plano a las llaves, compañeros que firman el mismo decálogo y <b>se pasan la obra que no llegan a hacer.</b></p>
-        <div class="ctas fadeup">
-          <a class="lx-btn amber" href="${alta}"><span>${altaTxt}</span><i>${flecha}</i></a>
-          <button class="lx-btn ghost" type="button" data-act="client-form"><span>Soy cliente: pedir presupuesto</span></button>
+  const mq = Array.from({ length: 6 }, () => VALORES.map((v) => `${v.name}<i>O</i>`).join('')).join('');
+  const linea = (t) => `<span class="ln"><span>${t}</span></span>`;
+  return `<div class="ox">
+  <section class="ox-story" aria-labelledby="ox-h">
+    <i class="ox-anchor" id="club" data-s="2380"></i>
+    <i class="ox-anchor" id="dentro" data-s="3900"></i>
+    <i class="ox-anchor" id="como-funciona" data-s="5110"></i>
+    <div class="ox-stage">
+      <div class="ox-sky" aria-hidden="true"></div>
+      <div class="ox-crane" aria-hidden="true"><img src="img/web/club/grua.webp" alt="" fetchpriority="high"><i class="ox-mast"></i></div>
+      <div class="ox-frame">
+        <div class="ox-word">
+          <p class="ox-big" aria-hidden="true">CLUB</p>
+          <p class="ox-tag">Del Constructor · Mallorca</p>
+          <h1 class="ox-copy" id="ox-h">Las <b>mejores empresas</b><br>de Mallorca para<br>construir tu proyecto.</h1>
         </div>
       </div>
-      <p class="lx-hint" aria-hidden="true"><i></i>Desliza y mira cómo se levanta</p>
-      <canvas id="cells" aria-hidden="true"></canvas>
+      <svg class="ox-rig" aria-hidden="true"><path class="c1"/><path class="c2"/><path class="s3"/><path class="s4"/><path class="s1"/><path class="s2"/></svg>
+      <div class="ox-block" aria-hidden="true"><img src="img/web/club/piedra.webp" alt=""></div>
+      <div class="ox-hook" aria-hidden="true"><img src="img/web/club/gancho.webp" alt=""></div>
+      <div class="ox-truck" aria-hidden="true"><img class="t0" src="img/web/club/camion-0.webp" alt=""><img class="t1" src="img/web/club/camion-1.webp" alt="" loading="lazy"><img class="t2" src="img/web/club/camion-2.webp" alt="" loading="lazy"></div>
+      <div class="ox-panel">
+        <div class="ox-track">
+          <svg class="ox-draw" viewBox="0 0 340 160" aria-hidden="true">
+            <path pathLength="1" d="M10 22h308v106H10z"/><path pathLength="1" d="M10 22l12-10h308l-12 10M318 128l12-10V12"/>
+            <path class="vein" pathLength="1" d="M40 58c40-8 70 10 112 2s80-14 140 4"/><path class="vein" pathLength="1" d="M26 92c52 6 90-12 150-4s96 10 128-2"/><path class="vein" pathLength="1" d="M70 116c40-6 110 2 170-6"/>
+            <path class="dim" pathLength="1" d="M10 142v10M318 142v10M10 147h308"/><path class="dim" pathLength="1" d="M340 12h8M340 118h8M344 12v106"/><path class="dim" pathLength="1" d="M326 140l12-10"/>
+            <text x="120" y="174">Honestidad</text><text x="356" y="70">Buen hacer</text><text x="300" y="178" transform="rotate(-38 330 172)">Transparencia</text>
+          </svg>
+          <h2 class="ox-h2 a">${linea('Empresas que firman')}${linea('el mismo <em>decálogo</em>')}${linea('y dan la cara.')}</h2>
+          <p class="ox-p a">El club une a empresas pequeñas y autónomos de Mallorca para pasarse obra, cubrir huecos y atender bien a cada cliente.</p>
+          <div class="ox-links a"><a href="#decalogo">El decálogo<i>→</i></a><a href="#razones">30 razones<i>→</i></a><button type="button" data-act="scroll" data-to="planes-club">Planes<i>→</i></button></div>
+          <div class="ox-mq" aria-hidden="true"><div class="ox-mq-in">${mq}</div></div>
+
+          <h2 class="ox-h2 b">Entrar es gratis. <em>Crecer, también.</em></h2>
+          <div class="ox-cards">
+            <article class="ox-card light">${OX_ICON.directorio}<div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
+            <article class="ox-card line">${OX_ICON.bolsa}<div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
+            <article class="ox-card amber">${OX_ICON.basis}<div><h3>Clientes con BASIS</h3><p>Premium: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
+          </div>
+
+          <i class="ox-rule"></i>
+          <h2 class="ox-h2 c">Solos no damos abasto.<br><em>Juntos, sí.</em></h2>
+          <i class="ox-vd v1"></i>
+          <div class="ox-chart">
+            <p>Tu camino en el club</p>
+            <div class="bars"><i style="--h:.3"></i><i style="--h:.5"></i><i style="--h:.72"></i><i class="hi" style="--h:1"></i></div>
+            <div class="yrs"><span>Firma</span><span>Ficha</span><span>Obra</span><b>Estrellas</b></div>
+          </div>
+          <div class="ox-route">
+            <b class="r-a">Tu cliente</b>
+            <p class="r-n"><b>Máx. 3</b><span>empresas por obra</span></p>
+            <span class="r-b">Socios del club</span>
+            <svg viewBox="0 0 388 168" aria-hidden="true"><path pathLength="1" d="M88 50C110 52 118 64 132 74S158 110 182 116 206 118 220 120"/><circle cx="88" cy="50" r="5"/><circle cx="220" cy="120" r="5"/></svg>
+          </div>
+          ${oxStat(1, 0, '€', 'Entrar al club')}${oxStat(2, 10, '', 'Compromisos del decálogo')}${oxStat(3, 30, '', 'Razones para estar dentro')}
+          <i class="ox-vd v2"></i><i class="ox-vd v3"></i><i class="ox-vd v4"></i>
+          <div class="ox-cta">
+            <h2 class="ox-h2">¿Construyes en<br><em>Mallorca</em>?</h2>
+            <a class="ox-go" href="${alta}"><span>${altaTxt}</span><i><b></b></i></a>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -445,54 +453,6 @@ export function landing() {
       </div>
     </div>
   </section>` : ''}
-
-  <section class="lx-sec lx-proof" id="club" aria-labelledby="proof-h">
-    <div class="box">
-      <p class="eyebrow rv">Por qué existe el club</p>
-      <h2 id="proof-h" class="rv">Solos no damos abasto.<br><em>Juntos, sí.</em></h2>
-      <p class="lx-sub rv">El club une a empresas pequeñas y autónomos de Mallorca para pasarse obra, cubrir huecos y atender bien a cada cliente, en vez de competir entre nosotros.</p>
-      <ul class="stats">
-        <li class="rv"><b>0 €</b><span>Entrar al club</span></li>
-        <li class="rv"><b>10</b><span>Compromisos del decálogo</span></li>
-        <li class="rv"><b>30</b><span>Razones para estar dentro</span></li>
-        <li class="rv"><b>3</b><span>Empresas por cada cliente</span></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="lx-gal" id="dentro" aria-labelledby="gal-h">
-    <div class="pin">
-      <header class="gh">
-        <p class="eyebrow">Dentro de la plataforma</p>
-        <h2 id="gal-h">Lo que tienes <em>al entrar.</em></h2>
-      </header>
-      <div class="gtrack">${slides}</div>
-      <div class="gnav">
-        <button type="button" data-gal="-1" aria-label="Anterior">${icon('arrow', 18)}</button>
-        <span class="prog" aria-hidden="true"><i></i></span>
-        <button type="button" data-gal="1" aria-label="Siguiente">${icon('arrow', 18)}</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="lx-sec lx-pasos" id="como-funciona" aria-labelledby="pasos-h">
-    <div class="box">
-      <header class="intro">
-        <p class="eyebrow rv">Cómo funciona</p>
-        <h2 id="pasos-h" class="rv">Una obra se levanta<br><em>paso a paso.</em></h2>
-        <p class="rv">Entrar en el club es gratis y se hace en cuatro pasos. Lo demás lo construimos juntos.</p>
-      </header>
-      <div class="cols">
-        <div class="stages">${pasos}</div>
-        <div class="stick" aria-hidden="true">
-          <div class="pcard">
-            <div class="lay" style="background-image:url('${PASOS[0].img}')"></div>
-            <p class="pcap">${PASOS[0].cap}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <div class="lx-planes">${plansSection(true)}</div>
 
