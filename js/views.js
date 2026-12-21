@@ -363,7 +363,7 @@ const valoresCards = (cls = '') => `<div class="valores ${cls}">${VALORES.map((v
 const decalogoList = () => `<ol class="deca">${DECALOGO.map(([t, x], i) => `<li><b class="n">${String(i + 1).padStart(2, '0')}</b><div><h3>${t}</h3><p>${x}</p></div></li>`).join('')}</ol>`;
 
 // Cambia a true cuando esté subido video/alex.mp4 (con su póster video/alex.jpg).
-export const VIDEO_ALEX = false;
+export const VIDEO_ALEX = true;
 
 // Portada: una grúa coloca la primera piedra del club, un camión se la lleva
 // y la mitad de abajo cuenta el club de lado a lado. La anima js/inicio.js.
@@ -444,6 +444,7 @@ export function landing() {
     </div>
   </section>
 
+  <div class="lx">
   ${VIDEO_ALEX ? `<section class="lx-sec lx-video" id="video" aria-labelledby="video-h">
     <div class="box">
       <p class="eyebrow rv">Alex Castells · fundador del club</p>
@@ -457,6 +458,7 @@ export function landing() {
   <div class="lx-planes">${plansSection(true)}</div>
 
   ${footer(true)}
+  </div>
   </div>`;
 }
 

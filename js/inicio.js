@@ -45,6 +45,12 @@ export function startInicio() {
     stats: [...root.querySelectorAll('.ox-stat .onum')], nav: document.getElementById('nav'),
   });
   S.pOn = S.cOn = null;
+  // las secciones de después (vídeo, planes, pie) aparecen al entrar en pantalla
+  const rv = [...root.querySelectorAll('.lx .rv')];
+  if ('IntersectionObserver' in window) {
+    S.io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); S.io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    rv.forEach((el) => S.io.observe(el));
+  } else rv.forEach((el) => el.classList.add('in'));
   S.ultimo = -1;
   medir();
   suave();
@@ -69,6 +75,8 @@ export function stopInicio() {
   cancelAnimationFrame(S.raf);
   try { S.lenis?.destroy(); } catch { /* nada */ }
   S.lenis = null;
+  S.io?.disconnect();
+  S.io = null;
   S.timers.forEach(clearTimeout);
   S.timers = [];
   removeEventListener('resize', medir);
