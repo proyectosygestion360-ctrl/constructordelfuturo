@@ -45,6 +45,7 @@ export function startInicio() {
     stats: [...root.querySelectorAll('.ox-stat .onum')], nav: document.getElementById('nav'),
   });
   S.pOn = S.cOn = null;
+  S.ys = null;
   S.top = null;
   // las secciones de después (vídeo, planes, pie) aparecen al entrar en pantalla
   const rv = [...root.querySelectorAll('.lx .rv')];
@@ -64,7 +65,8 @@ export function startInicio() {
     if (!S.on) return;
     const dt = clamp((now - last) / 1000, 0, 0.05);
     last = now;
-    try { S.lenis?.raf(now); } catch { /* sigue */ }
+    // red de seguridad: sin pantalla de carga ni menú abierto, el scroll nunca queda bloqueado
+    if (document.documentElement.style.overflow === 'hidden' && !document.querySelector('.ox-load')) { document.documentElement.style.overflow = ''; L.cargando = false; }
     try { frame(dt); } catch (e) { console.error(e); }
     S.raf = requestAnimationFrame(loop);
   };
@@ -107,6 +109,9 @@ export function irA(el) {
 }
 
 function suave() {
+  // Scroll nativo del navegador: la capa de scroll suave llegó a dejarlo bloqueado.
+  return;
+  // eslint-disable-next-line no-unreachable
   if (reduce()) return;
   const crear = () => {
     if (!S.on || S.lenis || !window.Lenis) return;
@@ -192,7 +197,10 @@ function colocarMarca() {
 function frame(dt) {
   const { C, u, ox, oy, vh, FH } = L;
   if (!C) return;
-  const y = Math.max(0, scrollY - L.story.offsetTop);
+  // la animación sigue al scroll con un pelín de inercia, para que la rueda del ratón no vaya a saltos
+  const yReal = Math.max(0, scrollY - L.story.offsetTop);
+  S.ys = S.ys == null || reduce() || Math.abs(yReal - S.ys) < 0.4 ? yReal : S.ys + (yReal - S.ys) * (1 - Math.exp(-dt * 14));
+  const y = S.ys;
   const Sv = y / (vh / 900);
   marquesina(dt);
   navArriba(y);
