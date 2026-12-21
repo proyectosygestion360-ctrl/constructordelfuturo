@@ -109,6 +109,13 @@ test('Gratis no puede tomarla; Premium espera 48 h; VIP sí, y como mucho 3 empr
   assert.equal(r.contacto.email, 'clienta@x.es');
   await falla(socios.vip1.call('tomarSolicitud', { id: solicitud }), 'already-exists');
   await socios.vip2.call('tomarSolicitud', { id: solicitud });
+  const vista = await socios.premium.call('verSolicitudes');
+  assert.equal(vista.lista[0].bloqueada, true);
+  assert.equal(vista.lista[0].descripcion, undefined, 'Premium no ve el detalle antes de 48 h');
+  const vistaVip = await socios.vip1.call('verSolicitudes');
+  assert.equal(vistaVip.lista[0].contacto.email, 'clienta@x.es');
+  assert.equal((await socios.vip3.call('verSolicitudes')).lista[0].contacto, undefined);
+  assert.equal((await socios.gratis.call('verSolicitudes')).lista.length, 0);
   // Pasadas 48 h, Premium entra y completa el cupo.
   await D.doc(`solicitudes/${solicitud}`).update({ publicadaEn: Timestamp.fromMillis(Date.now() - 49 * 36e5) });
   await socios.premium.call('tomarSolicitud', { id: solicitud });
@@ -120,7 +127,7 @@ test('Gratis no puede tomarla; Premium espera 48 h; VIP sí, y como mucho 3 empr
 
 test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async () => {
   const ref = await D.collection('trabajos').add({ autor: socios.vip3.uid, estado: 'abierto', titulo: 'Alicatar baño', detalle: '', modalidad: 'comision' });
-  await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ mensaje: 'Lo hago', cuando: 'lunes' });
+  await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ de: socios.vip4.uid, autorTrabajo: socios.vip3.uid, mensaje: 'Lo hago', cuando: 'lunes' });
   await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
   await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
   await socios.vip3.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid });

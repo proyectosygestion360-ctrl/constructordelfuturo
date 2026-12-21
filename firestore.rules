@@ -84,7 +84,7 @@ service cloud.firestore {
         && request.resource.data.modalidad in ['comision', 'socio']
         && text(request.resource.data.titulo, 120)
         && text(request.resource.data.detalle, 3000)
-        && request.resource.data.keys().hasOnly(['autor', 'titulo', 'detalle', 'gremio', 'zona', 'modalidad',
+        && request.resource.data.keys().hasOnly(['autor', 'tipo', 'titulo', 'detalle', 'gremio', 'zona', 'modalidad',
              'porcentaje', 'fecha', 'importe', 'estado', 'creado'])
         && request.resource.data.creado == request.time;
       allow update: if (isSocio() && resource.data.autor == request.auth.uid
@@ -97,8 +97,9 @@ service cloud.firestore {
         function owner() { return get(/databases/$(database)/documents/trabajos/$(id)).data.autor; }
         allow read: if isMe(uid) || (signedIn() && owner() == request.auth.uid) || isStaff();
         allow create, update: if isSocio() && isMe(uid) && uid != owner()
+          && request.resource.data.de == uid && request.resource.data.autorTrabajo == owner()
           && text(request.resource.data.mensaje, 1500)
-          && request.resource.data.keys().hasOnly(['mensaje', 'cuando', 'creado']);
+          && request.resource.data.keys().hasOnly(['de', 'autorTrabajo', 'trabajo', 'mensaje', 'cuando', 'creado']);
         allow delete: if isMe(uid) || isStaff();
       }
     }
@@ -121,13 +122,15 @@ service cloud.firestore {
       // Un "me gusta" por persona; el contador lo suma el servidor.
       match /likes/{uid} {
         allow read: if isSocio();
-        allow create, delete: if isSocio() && isMe(uid);
+        allow create: if isSocio() && isMe(uid) && request.resource.data.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'post']);
+        allow delete: if isSocio() && isMe(uid);
       }
       match /comentarios/{c} {
         allow read: if isSocio() || isStaff();
         allow create: if isSocio() && request.resource.data.autor == request.auth.uid
-          && text(request.resource.data.texto, 1500)
-          && request.resource.data.keys().hasOnly(['autor', 'texto', 'creado'])
+          && text(request.resource.data.texto, 1500) && request.resource.data.post == id
+          && request.resource.data.keys().hasOnly(['autor', 'post', 'texto', 'creado'])
           && request.resource.data.creado == request.time;
         allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
       }
@@ -160,6 +163,20 @@ service cloud.firestore {
     match /auditoria/{id} {
       allow read: if isAdmin();
       allow write: if false;
+    }
+
+    // ── Lecturas en bloque (la plataforma carga todo de una vez) ────────
+    match /{path=**}/valoraciones/{id} {
+      allow read: if true;
+    }
+    match /{path=**}/likes/{uid} {
+      allow read: if isSocio() && resource.data.uid == request.auth.uid;
+    }
+    match /{path=**}/comentarios/{c} {
+      allow read: if isSocio() || isStaff();
+    }
+    match /{path=**}/ofertas/{uid} {
+      allow read: if signedIn() && (resource.data.de == request.auth.uid || resource.data.autorTrabajo == request.auth.uid || isStaff());
     }
 
     // Todo lo demás, cerrado.

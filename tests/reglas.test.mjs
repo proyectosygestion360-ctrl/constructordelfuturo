@@ -3,7 +3,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collectionGroup, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 let env;
 const horas = (h) => Timestamp.fromMillis(Date.now() - h * 36e5);
@@ -98,9 +98,26 @@ test('trabajos: solo el autor edita y nadie se autoasigna', async () => {
   await assertSucceeds(updateDoc(doc(persona('ana'), 'trabajos/t1'), { titulo: 'Pintar piso grande' }));
   await assertFails(updateDoc(doc(persona('luis'), 'trabajos/t1'), { titulo: 'mío' }));
   await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { estado: 'cerrado', asignadoA: 'ana' }));
-  await assertSucceeds(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { mensaje: 'Lo hago', cuando: 'lunes', creado: serverTimestamp() }));
-  await assertFails(setDoc(doc(persona('ana'), 'trabajos/t1/ofertas/ana'), { mensaje: 'yo', cuando: '', creado: serverTimestamp() }));
+  const of = (de) => ({ de, autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago', cuando: 'lunes', creado: serverTimestamp() });
+  await assertSucceeds(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), of('luis')));
+  await assertFails(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { ...of('luis'), autorTrabajo: 'luis' }));
+  await assertFails(setDoc(doc(persona('ana'), 'trabajos/t1/ofertas/ana'), of('ana')));
   await assertFails(getDoc(doc(persona('otro'), 'trabajos/t1/ofertas/luis')));
+  await assertSucceeds(getDocs(query(collectionGroup(persona('ana'), 'ofertas'), where('autorTrabajo', '==', 'ana'))));
+  await assertSucceeds(getDocs(query(collectionGroup(persona('luis'), 'ofertas'), where('de', '==', 'luis'))));
+  await assertFails(getDocs(collectionGroup(persona('luis'), 'ofertas')));
+});
+
+test('me gusta y comentarios en bloque', async () => {
+  const ana = persona('ana');
+  await assertSucceeds(setDoc(doc(ana, 'foro/p1/likes/ana'), { uid: 'ana', post: 'p1' }));
+  await assertFails(setDoc(doc(ana, 'foro/p1/likes/luis'), { uid: 'luis', post: 'p1' }));
+  await assertSucceeds(getDocs(query(collectionGroup(ana, 'likes'), where('uid', '==', 'ana'))));
+  await assertFails(getDocs(collectionGroup(ana, 'likes')));
+  await assertSucceeds(addDoc(collection(ana, 'foro/p1/comentarios'), { autor: 'ana', post: 'p1', texto: 'Bien', creado: serverTimestamp() }));
+  await assertSucceeds(getDocs(collectionGroup(ana, 'comentarios')));
+  await assertFails(getDocs(collectionGroup(anonimo(), 'comentarios')));
+  await assertSucceeds(getDocs(collectionGroup(anonimo(), 'valoraciones')));
 });
 
 test('las valoraciones no se escriben desde el navegador', async () => {

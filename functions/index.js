@@ -340,6 +340,40 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
   return { ok: true, avisados: correos.length };
 });
 
+/**
+ * Solicitudes que este socio puede ver según su plan.
+ * VIP: todas las publicadas. Premium: las que llevan más de 48 h (y un aviso de las que vienen).
+ * Gratis: solo cuántas hay. Quien ya tomó una recibe además el contacto.
+ */
+export const verSolicitudes = onCall(async (req) => {
+  const a = verificada(req);
+  const plan = a.token.plan || 'gratis';
+  const snap = await db.collection('solicitudes').where('estado', 'in', ['publicada', 'completa'])
+    .orderBy('publicadaEn', 'desc').limit(60).get();
+  const ahoraMs = Date.now();
+  const lista = [];
+  let bloqueadas = 0;
+  for (const d of snap.docs) {
+    const s = d.data();
+    const horas = (ahoraMs - s.publicadaEn.toMillis()) / 36e5;
+    const visible = plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
+    const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
+      plazas: s.maxEmpresas - s.tomadaPor.length, tomadas: s.tomadaPor.length, completa: s.estado === 'completa' };
+    if (!visible) {
+      bloqueadas++;
+      if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
+      continue;
+    }
+    const item = { ...base, ...s.obra, mia: s.tomadaPor.includes(a.uid) };
+    if (item.mia) {
+      const c = (await d.ref.collection('privado').doc('contacto').get()).data();
+      item.contacto = { nombre: c.nombre, email: c.email, telefono: c.telefono };
+    }
+    lista.push(item);
+  }
+  return { plan, lista, bloqueadas };
+});
+
 /** Un socio Premium o VIP toma una solicitud y recibe el contacto del cliente. */
 export const tomarSolicitud = onCall(conCorreo, async (req) => {
   const a = verificada(req);
@@ -372,7 +406,7 @@ export const tomarSolicitud = onCall(conCorreo, async (req) => {
     html: plantilla({
       titulo: 'Una empresa del club se pone en contacto',
       parrafos: [`<b>${esc(nombre)}</b> ha aceptado tu solicitud y te escribirá o llamará en breve.`, 'Ha firmado el decálogo del club.'],
-      boton: { texto: 'Ver su ficha', url: `${WEB_URL.value()}/#socio/${a.uid}` },
+      boton: { texto: 'Ver su ficha', url: `${WEB_URL.value()}/#socio-${a.uid}` },
     }),
   });
   await auditar(a.uid, 'tomar-solicitud', { id: ref.id });
@@ -392,7 +426,7 @@ export const asignarTrabajo = onCall(conCorreo, async (req) => {
   if (!(await ref.collection('ofertas').doc(para).get()).exists) throw new HttpsError('failed-precondition', 'Ese socio no ha ofertado.');
   await ref.update({ estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
   const [email] = await correosDe([para]);
-  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(s.data().titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo/${ref.id}` } }) });
+  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(s.data().titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${ref.id}` } }) });
   return { ok: true };
 });
 
