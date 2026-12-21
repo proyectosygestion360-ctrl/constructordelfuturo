@@ -13,7 +13,9 @@ correr() {
   cat /tmp/salida.log
 }
 P="$PROJECT"
-FB="npx -y firebase-tools@15"
+# firebase-tools desde el lockfile de tests/: versiones fijas, sin depender de lo que se publique hoy en npm
+npm ci --prefix tests --no-audit --no-fund >/dev/null 2>&1 || npm i --prefix tests --no-audit --no-fund >/dev/null
+FB="npx --prefix tests firebase"
 WEB="https://$P.web.app"
 DOMINIO_FILE=config/dominio.txt
 [ -f "$DOMINIO_FILE" ] && DOM=$(tr -d '[:space:]' < "$DOMINIO_FILE") || DOM=""
