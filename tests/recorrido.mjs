@@ -148,7 +148,7 @@ try {
 
   paso('El socio VIP la toma');
   await s1.reload();
-  await esperarTexto(s1, 'Nivelia Reformas');
+  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
   await s1.goto(WEB + '#clientes');
   await esperarTexto(s1, 'Reforma integral de un piso');
   await s1.captura('08-clientes-vip');
@@ -231,7 +231,7 @@ try {
   await m.fill('#en-email', 'nivelia@x.test');
   await m.fill('#en-pass', 'clave-segura-123');
   await m.click('form[data-form=entrar] [type=submit]');
-  await esperarTexto(m, 'Trabajos que he publicado');
+  await m.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
   ok(true, 'entra desde el móvil');
   await m.captura('15-movil-panel');
 

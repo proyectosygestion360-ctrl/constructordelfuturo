@@ -8,6 +8,7 @@ import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
 import { startHero, stopHero } from './hero.js';
 import { startEscenas, stopEscenas, seleccion, volar } from './escenas.js';
+import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
 
@@ -128,6 +129,7 @@ function pintar(route, html, shell) {
   else window.scrollTo(0, changed ? 0 : y);
   if (route.name === 'chat') scrollChat();
   if (route.name === 'inicio') { startHero(); startEscenas(); } else { stopHero(); stopEscenas(); }
+  if (route.name === 'panel') startPanel(); else stopPanel();
   document.title = titleFor(route);
   if (foco && !changed) {
     const el = document.getElementById(foco.id);
@@ -481,6 +483,11 @@ const actions = {
 
 /* ---------- formularios ---------- */
 const forms = {
+  'buscar-app'(form, fd) {
+    filters.socios.q = String(fd.get('q') || '').trim();
+    go('socios');
+  },
+
   buscar() {
     abrirCliente(seleccion());
   },

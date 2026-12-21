@@ -15,7 +15,7 @@ export function plantilla({ titulo, parrafos = [], boton, pie }) {
   const web = WEB_URL.value();
   const ps = parrafos.map((p) => `<p style="margin:0 0 16px;font:16px/1.6 Helvetica,Arial,sans-serif;color:#2E231A">${p}</p>`).join('');
   const cta = boton
-    ? `<a href="${esc(boton.url)}" style="display:inline-block;margin:8px 0 4px;padding:15px 26px;border-radius:14px;background:#C72D39;color:#FFE3E4;font:600 15px Helvetica,Arial,sans-serif;text-decoration:none">${esc(boton.texto)}</a>`
+    ? `<a href="${esc(boton.url)}" style="display:inline-block;margin:8px 0 4px;padding:15px 26px;border-radius:14px;background:#F3B111;color:#1A1205;font:600 15px Helvetica,Arial,sans-serif;text-decoration:none">${esc(boton.texto)}</a>`
     : '';
   return `<!doctype html><html lang="es"><body style="margin:0;background:#0B0C0E;padding:32px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
