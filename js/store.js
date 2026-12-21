@@ -1,18 +1,34 @@
 // Estado de la demo. Se guarda en el navegador de quien la usa (localStorage).
 // Cuando haya base de datos real, este es el único archivo que cambia.
-import { seed } from './data.js';
+import { seed, PLANS } from './data.js';
 
-const KEY = 'cdc:v1';
+const KEY = 'cdc:v2';
+const valid = (s) => s && s.v === 2 && Array.isArray(s.companies) && Array.isArray(s.posts) && Array.isArray(s.clientReqs);
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return null;
-    const s = JSON.parse(raw);
-    return s && s.v === 1 && Array.isArray(s.companies) ? s : null;
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (valid(s)) return s;
+    }
+    return migrate();
   } catch {
     return null;
   }
+}
+
+/** Quien creó su ficha en la primera versión de la demo la conserva. */
+function migrate() {
+  const old = JSON.parse(localStorage.getItem('cdc:v1') || 'null');
+  const mine = old?.companies?.find((c) => c.id === old.me);
+  if (!mine) return null;
+  const s = seed();
+  if (s.companies.some((c) => c.id === mine.id)) return null;
+  const { ciudad, provincia, ...rest } = mine;
+  s.companies.push({ ...rest, zona: 'Palma', sistemas: ['tradicional'], signed: mine.joined, signedBy: '' });
+  s.me = mine.id;
+  return s;
 }
 
 export let state = load() || seed();
@@ -28,7 +44,7 @@ export function save() {
 }
 
 export function adopt(data) {
-  if (data && data.v === 1 && Array.isArray(data.companies)) state = data;
+  if (valid(data)) state = data;
 }
 
 export function reset() {
@@ -40,7 +56,18 @@ export function reset() {
 export const me = () => state.companies.find((c) => c.id === state.me) || null;
 export const company = (id) => state.companies.find((c) => c.id === id) || null;
 export const job = (id) => state.jobs.find((j) => j.id === id) || null;
+export const post = (id) => state.posts.find((p) => p.id === id) || null;
+export const clientReq = (id) => state.clientReqs.find((r) => r.id === id) || null;
 export const reviewsOf = (id) => state.reviews.filter((r) => r.to === id).sort((a, b) => b.date.localeCompare(a.date));
+
+/** 0 = Gratis, 1 = Premium, 2 = VIP. */
+export const level = (c = me()) => PLANS.find((p) => p.id === c?.plan)?.level ?? 0;
+
+/** Cada solicitud de cliente admite como mucho tres empresas. */
+export const MAX_TAKERS = 3;
+/** Horas que una solicitud nueva es solo para VIP. */
+export const EARLY_HOURS = 48;
+export const earlyLeft = (r) => (r.early ? Math.ceil(EARLY_HOURS - (Date.now() - new Date(r.date).getTime()) / 36e5) : 0);
 
 export function rating(id) {
   const rs = state.reviews.filter((r) => r.to === id);

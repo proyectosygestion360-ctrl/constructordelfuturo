@@ -1,36 +1,32 @@
-# Club del Constructor · MVP
+# El Club del Constructor · Mallorca
 
-Demostración navegable del Club del Constructor: una web de presentación y una plataforma donde empresas y autónomos de la construcción se pasan trabajos, se contratan entre ellos y se valoran con estrellas.
+Demostración navegable (MVP) del club de empresas y autónomos de la construcción de Mallorca.
 
 ## Qué incluye
 
-- **Web de presentación**: qué es el club, cómo funciona, las dos formas de pasar un trabajo (comisión o socio estratégico), los tres pilares y los planes.
-- **Alta gratuita** con compromiso con los tres pilares, y una cuenta de ejemplo para enseñar la plataforma llena.
-- **Directorio de socios** con buscador y filtros por gremio, provincia, tipo y disponibilidad.
-- **Ficha de empresa** con portada, logo, fotos de obras, servicios, web y valoraciones de 1 a 5 estrellas.
-- **Tablón de trabajos**: publicar, apuntarse, asignar, cerrar la obra y valorar.
-- **Mensajes** entre socios y **panel** con el estado de cada trabajo.
-- **Planes** Gratis, Premium y VIP.
+- **Web pública** para el cliente final: «Las mejores empresas de Mallorca para construir tu proyecto», galería de obras en arco, petición de presupuesto, valores, decálogo, 30 razones, hoja de ruta y planes.
+- **Alta con firma del decálogo**: al darse de alta, el constructor pasa a su plataforma.
+- **Plataforma privada**: inicio, comunidad (foro), directorio de socios con estrellas, bolsa de trabajo entre socios (comisión o socio estratégico), solicitudes de clientes (Premium y VIP), mensajes, ficha de empresa y plan.
+- **Tres planes**: Gratis, Premium y VIP.
 
-## Qué es de ejemplo
+Los datos son de ejemplo y se guardan solo en el navegador de quien lo prueba. Las fotos de obras son imágenes generadas con IA a modo de muestra.
 
-- Las empresas, los trabajos y las valoraciones son ficticios (`js/data.js`).
-- No hay base de datos ni cuentas reales: lo que hace cada persona se guarda solo en su navegador.
-- Al publicar un trabajo llegan dos solicitudes simuladas para poder enseñar el recorrido completo.
-- Los beneficios de Premium y VIP son una propuesta, y los precios están por definir.
+## Diseño
 
-## Cómo está hecho
+Negro con trama de puntos, arena y rojo; titulares con serif (Tinos) y el resto en Inter Tight. El emblema dorado es el del logo del club.
 
-Web estática, sin instalación ni compilación. Se puede subir tal cual a cualquier alojamiento.
+## Archivos
 
 | Archivo | Para qué sirve |
 | --- | --- |
-| `index.html` | Página única |
+| `index.html` | Página base |
 | `css/styles.css` | Todo el diseño |
-| `js/data.js` | Gremios, provincias, planes y datos de ejemplo |
-| `js/store.js` | Dónde se guardan los datos (el archivo que cambia al conectar una base de datos real) |
+| `js/data.js` | Textos y datos de ejemplo (oficios, municipios, decálogo, 30 razones, planes) |
+| `js/store.js` | Guardado en el navegador |
+| `js/ui.js` | Piezas pequeñas: iconos, sello, estrellas |
 | `js/views.js` | Las pantallas |
+| `js/hero.js` | Movimiento de la portada |
 | `js/app.js` | Navegación y acciones |
-| `fonts/` | Tipografía Geist (licencia abierta OFL) |
+| `img/`, `fonts/` | Fotos, emblema y tipografías |
 
-Para verlo en local hay que servir la carpeta, por ejemplo con `python3 -m http.server`.
+No necesita instalación: se abre con cualquier servidor de archivos estáticos.

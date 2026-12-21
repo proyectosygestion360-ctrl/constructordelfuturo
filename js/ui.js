@@ -19,7 +19,18 @@ const P = {
   key: '<circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8.5-8.5M16 7.5l2.5 2.5M13.5 10l2 2"/>',
   window: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>',
   crane: '<path d="M7 21V4.5M7 4.5 20 8H7M7 4.5 3.5 8H7M16.5 8v4"/><path d="M4 21h7"/><rect x="15" y="12" width="3" height="3" rx=".6"/>',
+  pool: '<path d="M3 15.5c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2M3 19.8c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2"/><path d="M8 12.5V5.8a2.3 2.3 0 0 1 4.5-.6M15 12.5V5.8a2.3 2.3 0 0 1 4.5-.6M8 9h7"/>',
   // interfaz
+  box: '<path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9L12 3Z"/><path d="m3.5 7.5 8.5 4.5 8.5-4.5M12 12v9"/>',
+  megaphone: '<path d="M4 10v4a1 1 0 0 0 1 1h2.5L15 19V5L7.5 9H5a1 1 0 0 0-1 1Z"/><path d="M18.5 9.5a4 4 0 0 1 0 5M8 15v3.5a1.5 1.5 0 0 0 3 0V17"/>',
+  handshake: '<path d="m3 8 4-2.5 4 1.5 2-1 4-1 4 3v6.5l-3 .5"/><path d="m3 8v7l3 .5 4.5 4a1.6 1.6 0 0 0 2.300-2.200M11 7l-3 3.500a1.700 1.700 0 0 0 2.500 2.200L13 10.500l5 5.500a1.500 1.500 0 0 1-2.200 2.100"/>',
+  book: '<path d="M4 5.5A1.500 1.500 0 0 1 5.500 4H11a2 2 0 0 1 1 .300A2 2 0 0 1 13 4h5.500A1.500 1.500 0 0 1 20 5.500v12a1 1 0 0 1-1 1h-5.500a2 2 0 0 0-1.500.700 2 2 0 0 0-1.500-.700H5a1 1 0 0 1-1-1v-12Z"/><path d="M12 4.300v14.900"/>',
+  lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/><circle cx="12" cy="15.500" r="1.200"/>',
+  thumb: '<path d="M7.500 10.500 11 4a2.300 2.300 0 0 1 2.800 2.800L13 10h5a2 2 0 0 1 2 2.400l-1.200 5.600a2.500 2.500 0 0 1-2.400 2H7.500"/><rect x="3.500" y="10.500" width="4" height="9.500" rx="1.200"/>',
+  flag: '<path d="M5 21V4M5 4.500c5-2.500 8 2.500 14 0v9c-6 2.500-9-2.500-14 0"/>',
+  spark: '<path d="M12 3.500 13.800 9l5.700 1.800-5.700 1.800L12 18.100l-1.800-5.500L4.500 10.800 10.200 9 12 3.500Z"/><path d="M18.500 16.500v4M16.500 18.500h4"/>',
+  image: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="m4.500 17.500 4.500-4 3.500 3 2.500-2 4.500 4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -60,8 +71,17 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 export const gremio = (id) => GREMIOS.find((g) => g.id === id) || { id, name: id, icon: 'hammer' };
 
-export const logoMark = (size = 34) =>
-  `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="var(--amber)"/><path d="M21.5 10.2h-6.8a5.8 5.8 0 0 0 0 11.6h6.8" fill="none" stroke="var(--ink)" stroke-width="3.6" stroke-linecap="round"/><rect x="17.2" y="13.5" width="5.6" height="5" rx="1.5" fill="var(--ink)"/></svg>`;
+/** El emblema dorado del club, suelto. */
+export const emblem = (size = 34, cls = '') =>
+  `<img class="emblem ${cls}" src="img/emblema-128.png" width="${size}" height="${size}" alt="">`;
+
+/** El sello completo: emblema y nombre del club, con la tipografía de la web. */
+export const seal = (cls = '') =>
+  `<span class="seal ${cls}" role="img" aria-label="El Club del Constructor. Juntos somos más fuertes. Construimos confianza.">
+    <img src="img/emblema.png" alt=""><span class="l1">El club del</span><span class="l2">Constructor</span><span class="l3">Juntos somos más fuertes</span><span class="l4">Construimos confianza</span></span>`;
+
+export const brand = (href, size = 34) =>
+  `<a class="brand" href="${href}" aria-label="El Club del Constructor">${emblem(size)}<span>El Club del Constructor</span></a>`;
 
 export function stars(value, size = '') {
   return `<span class="stars ${size}" style="--v:${Number(value).toFixed(2)}" aria-hidden="true">★★★★★</span>`;
@@ -129,11 +149,11 @@ export function toast(text, link) {
 /* ---------- ventanas ---------- */
 let lastFocus = null;
 
-export function openModal(html, { wide = false } = {}) {
+export function openModal(html, { wide = false, mid = false } = {}) {
   const root = document.getElementById('modal-root');
   lastFocus = document.activeElement;
   root.innerHTML = `<div class="scrim" data-act="close-modal"></div>
-    <div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
+    <div class="modal ${wide ? 'wide' : mid ? 'mid' : ''}" role="dialog" aria-modal="true">
       <button class="x" data-act="close-modal" aria-label="Cerrar">${icon('x', 18)}</button>${html}</div>`;
   root.classList.add('open');
   document.documentElement.classList.add('locked');

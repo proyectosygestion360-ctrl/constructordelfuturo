@@ -1,23 +1,28 @@
 // Arranque, rutas y acciones.
-import { state, save, adopt, reset, me, company, job, threadWith, slug, uniqueId } from './store.js';
+import { PLANS } from './data.js';
+import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId } from './store.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
+import { startHero, stopHero } from './hero.js';
 import * as V from './views.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
 
 const fresh = () => ({
-  socios: { q: '', gremio: '', prov: '', tipo: '', sort: 'reco', avail: false },
-  jobs: { q: '', kind: '', gremio: '', prov: '', mode: '' },
+  socios: { q: '', gremio: '', zona: '', sistema: '', tipo: '', sort: 'reco', avail: false },
+  jobs: { q: '', kind: '', gremio: '', zona: '', mode: '' },
+  posts: { cat: '' },
 });
 let filters = fresh();
 let drafts = {};        // lo que se está escribiendo en un formulario, por id de campo
 let invite = null;      // socio al que se le está pasando un trabajo
 let after = null;       // a dónde ir después de darse de alta
+let postPhoto = null;   // foto que se va a publicar en la comunidad
 let lastRoute = '';
 
-const PRIVATE = ['panel', 'mensajes', 'chat', 'publicar', 'mi-ficha'];
-const SIMPLE = ['inicio', 'socios', 'trabajos', 'publicar', 'panel', 'mensajes', 'planes', 'mi-ficha', 'alta'];
+// La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
+const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta'];
+const SIMPLE = [...PUBLIC, 'panel', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
 
 function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
@@ -37,9 +42,9 @@ function persist() {
 /* ---------- pintar ---------- */
 function render() {
   const route = parse();
-  if (PRIVATE.includes(route.name) && !me()) {
+  if (!PUBLIC.includes(route.name) && !me()) {
     after = location.hash.slice(1);
-    toast('Crea tu ficha gratis para continuar.');
+    toast('Firma el decálogo para entrar en la plataforma. Es gratis.');
     return go('alta');
   }
   if (route.name === 'alta' && me()) return go('panel');
@@ -51,27 +56,34 @@ function render() {
 
   const html = {
     inicio: () => V.landing(),
+    decalogo: () => V.decalogo(),
+    razones: () => V.razones(),
+    planes: () => V.planes(),
+    alta: () => V.alta(),
+    panel: () => V.panel(),
+    comunidad: () => V.comunidad(filters.posts, postPhoto),
     socios: () => V.socios(filters.socios),
     socio: () => V.socio(route.id),
     trabajos: () => V.trabajos(filters.jobs),
     trabajo: () => V.trabajo(route.id),
     publicar: () => V.publicar(invite),
-    panel: () => V.panel(),
+    clientes: () => V.clientes(),
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
-    planes: () => V.planes(),
     'mi-ficha': () => V.miFicha(),
-    alta: () => V.alta(),
   }[route.name]();
 
+  // Dentro de la plataforma manda el menú lateral; en la web, la barra de arriba.
+  const shell = me() && route.name !== 'inicio' ? 'app' : 'web';
   const key = route.name + (route.id || '');
   const changed = key !== lastRoute;
   const y = window.scrollY;
   view.innerHTML = html;
   view.dataset.route = route.name;
   document.body.dataset.route = route.name;
-  $('#nav').innerHTML = V.nav(route);
-  $('#tabbar').innerHTML = V.tabbar(route);
+  document.body.dataset.shell = shell;
+  $('#nav').innerHTML = V.nav(route, shell);
+  $('#tabbar').innerHTML = V.tabbar(route, shell);
   applyDrafts();
   syncJobForm();
 
@@ -82,22 +94,34 @@ function render() {
   if (route.anchor) requestAnimationFrame(() => document.getElementById(route.anchor)?.scrollIntoView({ behavior: 'instant' }));
   else window.scrollTo(0, changed ? 0 : y);
   if (route.name === 'chat') scrollChat();
+  if (route.name === 'inicio') startHero(); else stopHero();
   document.title = titleFor(route);
 }
 
 function titleFor(r) {
-  const base = 'Club del Constructor';
-  const t = { socios: 'Socios', trabajos: 'Trabajos', publicar: 'Publicar un trabajo', panel: 'Mi panel', mensajes: 'Mensajes', chat: 'Mensajes', planes: 'Planes', 'mi-ficha': 'Mi ficha', alta: 'Entrar al club' }[r.name];
+  const base = 'El Club del Constructor';
+  const t = {
+    decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', comunidad: 'Comunidad', socios: 'Socios',
+    trabajos: 'Bolsa de trabajo', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
+  }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
   if (r.name === 'trabajo') return `${job(r.id)?.title || 'Trabajo'} · ${base}`;
-  return t ? `${t} · ${base}` : base;
+  return t ? `${t} · ${base}` : `${base} · Mallorca`;
 }
 
 function refreshResults(scope) {
   const el = $('#results');
-  if (el) el.innerHTML = scope === 'socios' ? V.sociosResults(filters.socios) : V.jobsResults(filters.jobs);
+  if (el) el.innerHTML = scope === 'socios' ? V.sociosResults(filters.socios) : scope === 'jobs' ? V.jobsResults(filters.jobs) : V.feed(filters.posts);
   const count = $('#count');
   if (count && scope === 'socios') count.innerHTML = V.sociosCount(filters.socios);
+  if (scope === 'posts') applyDrafts();
+}
+
+/** Repinta una sola publicación, para no mover la pantalla ni perder lo que se escribe en otra. */
+function refreshPost(id) {
+  const el = document.getElementById('post-' + id);
+  const p = post(id);
+  if (el && p) { el.outerHTML = V.postCard(p); applyDrafts(); }
 }
 
 function scrollChat() {
@@ -137,7 +161,7 @@ function fail(id, text) {
 function requireMe(backTo) {
   if (me()) return true;
   after = backTo || location.hash.slice(1);
-  toast('Crea tu ficha gratis para continuar.');
+  toast('Firma el decálogo para entrar en la plataforma. Es gratis.');
   go('alta');
   return false;
 }
@@ -146,17 +170,25 @@ function requireMe(backTo) {
 const actions = {
   'close-modal': () => closeModal(),
 
+  menu(el) {
+    const nav = el.closest('.nav');
+    const open = nav.classList.toggle('open');
+    el.setAttribute('aria-expanded', open);
+    el.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+  },
+
   scroll(el) {
     const to = el.dataset.to;
     if (parse().name !== 'inicio') return go(to);
     document.getElementById(to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   },
 
-  'demo-login'() {
+  'demo-login'(el) {
+    closeModal();
     state.me = 'nivelia';
     persist();
-    toast('Estás dentro como Nivelia Reformas, una cuenta de ejemplo.');
-    go(after || 'panel');
+    toast('Estás dentro como Nivelia Reformas, una cuenta de ejemplo con plan VIP.');
+    go(el.dataset.go || after || 'panel');
     after = null;
   },
 
@@ -170,6 +202,7 @@ const actions = {
     reset();
     filters = fresh();
     drafts = {};
+    postPhoto = null;
     toast('Demo reiniciada.');
     go('inicio');
   },
@@ -185,11 +218,44 @@ const actions = {
     refreshResults('jobs');
   },
 
-  'notify-plan'(el) {
-    state.notifyPlan = el.dataset.plan;
+  'post-cat'(el) {
+    filters.posts.cat = el.dataset.cat;
+    el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    refreshResults('posts');
+  },
+
+  /** En la demo se cambia de plan sin pagar, para enseñar qué abre cada uno. */
+  'set-plan'(el) {
+    const p = PLANS.find((x) => x.id === el.dataset.plan);
+    if (!p || !me()) return;
+    me().plan = p.id;
     persist();
-    toast('Hecho. Te avisaremos cuando salga ese plan.');
+    toast(`Ahora ves la plataforma con el plan ${p.name}. Es una demo: no se cobra nada.`, p.level ? { href: '#clientes', label: 'Ver clientes' } : undefined);
     render();
+  },
+
+  like(el) {
+    const p = post(el.dataset.id);
+    if (!p) return;
+    const i = p.likes.indexOf(state.me);
+    if (i < 0) p.likes.push(state.me); else p.likes.splice(i, 1);
+    persist();
+    refreshPost(p.id);
+  },
+
+  'drop-post-photo'() {
+    postPhoto = null;
+    render();
+  },
+
+  'client-form'() {
+    openModal(V.clientModal(), { mid: true });
+  },
+
+  'take-client'(el) {
+    const r = clientReq(el.dataset.id);
+    if (!r || level() < 1 || (earlyLeft(r) > 0 && level() < 2)) return;
+    openModal(V.takeModal(r));
   },
 
   message(el) {
@@ -249,23 +315,26 @@ const forms = {
   alta(form, d) {
     const name = d.get('name').trim();
     const email = d.get('email').trim();
+    const signer = d.get('signer').trim();
     if (name.length < 2) return fail('al-err', 'Escribe el nombre de tu empresa.');
-    if (!d.get('gremio')) return fail('al-err', 'Elige tu gremio principal.');
-    if (!d.get('provincia')) return fail('al-err', 'Elige tu provincia.');
+    if (!d.get('gremio')) return fail('al-err', 'Elige tu oficio principal.');
+    if (!d.get('zona')) return fail('al-err', 'Elige tu municipio.');
     if (!/^\S+@\S+\.\S+$/.test(email)) return fail('al-err', 'Revisa el correo: le falta algo.');
-    if (!d.get('ok')) return fail('al-err', 'Para entrar hay que comprometerse con los tres pilares.');
+    if (signer.length < 5) return fail('al-err', 'Escribe el nombre y los apellidos de quien firma el decálogo.');
+    if (!d.get('ok')) return fail('al-err', 'Para entrar hay que firmar el decálogo: marca la casilla.');
     const id = uniqueId(slug(name), state.companies);
+    const now = new Date().toISOString();
     state.companies.push({
-      id, name, type: d.get('type'), gremios: [d.get('gremio')], provincia: d.get('provincia'), ciudad: d.get('provincia'),
+      id, name, type: d.get('type'), gremios: [d.get('gremio')], sistemas: ['tradicional'], zona: d.get('zona'),
       size: d.get('type') === 'autonomo' ? '1' : '2-5', years: 1, plan: 'gratis', verified: false, available: true, status: 'Disponible',
-      hue: Math.floor(Math.random() * 360), joined: new Date().toISOString(), web: '', phone: '', email, about: '', services: [],
+      hue: 120 + Math.floor(Math.random() * 90), joined: now, signed: now, signedBy: signer, web: '', phone: '', email, about: '', services: [],
       logo: null, cover: null, gallery: [],
     });
     state.me = id;
     persist();
     clearDrafts(form);
-    toast('Ya estás dentro. Completa tu ficha para recibir trabajo.');
-    go(after || 'mi-ficha');
+    toast('Decálogo firmado. Ya estás dentro del club.', { href: '#mi-ficha', label: 'Completar mi ficha' });
+    go(after || 'panel');
     after = null;
   },
 
@@ -274,11 +343,11 @@ const forms = {
     const name = d.get('name').trim();
     const gremios = d.getAll('gremios');
     if (name.length < 2) return fail('mf-err', 'El nombre no puede quedar vacío.');
-    if (!gremios.length) return fail('mf-err', 'Marca al menos un gremio.');
+    if (!gremios.length) return fail('mf-err', 'Marca al menos un oficio.');
     Object.assign(u, {
-      name, about: d.get('about').trim(), gremios,
+      name, about: d.get('about').trim(), gremios, sistemas: d.getAll('sistemas'),
       services: d.get('services').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 8),
-      provincia: d.get('provincia'), ciudad: d.get('ciudad').trim() || d.get('provincia'),
+      zona: d.get('zona'),
       size: d.get('size'), years: Math.max(0, Math.min(80, Number(d.get('years')) || 0)),
       web: d.get('web').trim().replace(/^https?:\/\//, ''), phone: d.get('phone').trim(),
       status: d.get('status').trim(), available: !!d.get('available'),
@@ -293,26 +362,26 @@ const forms = {
     const title = d.get('title').trim();
     const desc = d.get('desc').trim();
     if (title.length < 6) return fail('pj-err', 'Ponle un título que se entienda, por ejemplo «Reforma de baño en piso».');
-    if (!d.get('gremio') || !d.get('provincia')) return fail('pj-err', 'Elige el gremio y la provincia.');
+    if (!d.get('gremio') || !d.get('zona')) return fail('pj-err', 'Elige el oficio y el municipio.');
     if (!d.get('start').trim() || !d.get('budget').trim()) return fail('pj-err', 'Indica cuándo empieza y un presupuesto aproximado.');
     if (desc.length < 20) return fail('pj-err', 'Cuenta el trabajo con un poco más de detalle.');
     const mode = d.get('mode');
     const id = uniqueId(slug(title), state.jobs);
     const j = {
-      id, kind: d.get('kind'), title, gremio: d.get('gremio'), provincia: d.get('provincia'), ciudad: d.get('ciudad').trim() || d.get('provincia'),
+      id, kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'),
       budget: d.get('budget').trim(), start: d.get('start').trim(), mode,
       commission: mode === 'comision' ? Math.max(1, Math.min(30, Number(d.get('commission')) || 0)) || null : null,
       by: state.me, status: 'abierto', date: new Date().toISOString(), desc, applicants: [], assignedTo: null, rated: false,
     };
     state.jobs.push(j);
     if (invite && company(invite)) {
-      threadWith(invite, true).msgs.push({ from: state.me, text: `Te propongo este trabajo: «${title}» (${j.budget}, ${j.ciudad}). Está en el tablón con todos los detalles.`, date: new Date().toISOString() });
+      threadWith(invite, true).msgs.push({ from: state.me, text: `Te propongo este trabajo: «${title}» (${j.budget}, ${j.zona}). Está en la bolsa con todos los detalles.`, date: new Date().toISOString() });
     }
     const invited = invite;
     invite = null;
     persist();
     clearDrafts(form);
-    toast(invited ? `Enviado a ${company(invited).name} y publicado en el tablón.` : 'Trabajo publicado en el tablón.');
+    toast(invited ? `Enviado a ${company(invited).name} y publicado en la bolsa.` : 'Trabajo publicado en la bolsa.');
     go('trabajo-' + id);
     demoApplicants(id, invited);
   },
@@ -355,9 +424,65 @@ const forms = {
     toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + j.assignedTo, label: 'Verla' });
     render();
   },
+
+  post(form, d) {
+    const text = d.get('text').trim();
+    if (text.length < 10) return fail('co-err', 'Cuéntalo con un poco más de detalle para que los socios puedan responder.');
+    const p = { id: 'p' + Date.now().toString(36), by: state.me, cat: d.get('cat') || 'obras', date: new Date().toISOString(), likes: [], comments: [], text, photo: postPhoto };
+    state.posts.push(p);
+    if (!save()) {
+      state.posts.pop();
+      return fail('co-err', 'La foto no cabe en este navegador. Prueba con una más pequeña.');
+    }
+    postPhoto = null;
+    filters.posts.cat = '';
+    clearDrafts(form);
+    toast('Publicado en la comunidad.');
+    render();
+    demoReply(p.id);
+  },
+
+  comment(form, d) {
+    const p = post(form.dataset.id);
+    const text = d.get('text').trim();
+    if (!p || !text) return;
+    p.comments.push({ by: state.me, text, date: new Date().toISOString() });
+    persist();
+    clearDrafts(form);
+    refreshPost(p.id);
+  },
+
+  /** Lo que rellena un cliente en la portada entra como solicitud en la plataforma. */
+  client(form, d) {
+    const what = d.get('what').trim();
+    if (what.length < 15) return fail('cf-err', 'Cuéntanos un poco más de la obra: qué es y de qué tamaño.');
+    if (!d.get('gremio') || !d.get('zona')) return fail('cf-err', 'Elige el tipo de obra y el municipio.');
+    if (d.get('name').trim().length < 2 || d.get('contact').trim().length < 6) return fail('cf-err', 'Déjanos tu nombre y un teléfono o correo para presentarte a las empresas.');
+    const first = what.split(/[.\n]/)[0].trim();
+    const r = {
+      id: 'c' + Date.now().toString(36), title: first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first, gremio: d.get('gremio'), zona: d.get('zona'),
+      budget: d.get('budget'), when: d.get('when').trim() || 'Sin fecha cerrada', origin: 'Web del club', date: new Date().toISOString(), early: true, takers: [], desc: what,
+      contact: { name: d.get('name').trim(), via: d.get('contact').trim() },
+    };
+    state.clientReqs.push(r);
+    persist();
+    clearDrafts(form);
+    openModal(V.clientDone(r));
+    if (parse().name === 'clientes') render();
+  },
+
+  take(form) {
+    const r = clientReq(form.dataset.id);
+    if (!r || r.takers.includes(state.me) || r.takers.length >= MAX_TAKERS) return closeModal();
+    r.takers.push(state.me);
+    persist();
+    closeModal();
+    toast('Apuntado. El club te pasa el contacto del cliente.');
+    render();
+  },
 };
 
-/** En la demo no hay más gente conectada: simulamos que dos socios del gremio se apuntan. */
+/** En la demo no hay más gente conectada: simulamos que dos socios del oficio se apuntan. */
 function demoApplicants(jobId, invitedId) {
   const j = job(jobId);
   if (!j) return;
@@ -368,9 +493,9 @@ function demoApplicants(jobId, invitedId) {
   const pool = state.companies.filter((c) => c.id !== state.me && c.id !== 'rapidex');
   const pick = [
     ...(invitedId ? [company(invitedId)] : []),
-    ...pool.filter((c) => c.gremios.includes(j.gremio) && c.provincia === j.provincia),
+    ...pool.filter((c) => c.gremios.includes(j.gremio) && c.zona === j.zona),
     ...pool.filter((c) => c.gremios.includes(j.gremio)),
-    ...pool.filter((c) => c.provincia === j.provincia),
+    ...pool.filter((c) => c.zona === j.zona),
     ...pool,
   ].filter((c, i, a) => c && a.indexOf(c) === i).slice(0, 2);
   pick.forEach((c, i) => {
@@ -385,6 +510,19 @@ function demoApplicants(jobId, invitedId) {
   });
 }
 
+/** Igual en la comunidad: un socio responde a lo que publiques, para que se vea el foro vivo. */
+function demoReply(postId) {
+  setTimeout(() => {
+    const p = post(postId);
+    const c = company(state.me === 'tubex' ? 'brava' : 'tubex');
+    if (!p || !c || p.comments.some((m) => m.by === c.id)) return;
+    p.comments.push({ by: c.id, text: 'Buena aportación. Si te hace falta una mano con eso, escríbeme por mensajes.', date: new Date().toISOString() });
+    persist();
+    toast(`${c.name} ha respondido a tu publicación (respuesta de ejemplo).`);
+    if (parse().name === 'comunidad') refreshPost(postId);
+  }, 4200);
+}
+
 /* ---------- fotos ---------- */
 async function upload(input) {
   const u = me();
@@ -393,6 +531,10 @@ async function upload(input) {
   input.value = '';
   if (!u || !files.length) return;
   try {
+    if (kind === 'post') {
+      postPhoto = await readImage(files[0], 1100, 0.78);
+      return render();
+    }
     if (kind === 'logo') u.logo = await readImage(files[0], 320, 0.85);
     else if (kind === 'cover') u.cover = await readImage(files[0], 1400, 0.8);
     else {
@@ -411,7 +553,18 @@ async function upload(input) {
 }
 
 /* ---------- eventos ---------- */
+const closeMenu = () => {
+  const nav = $('.nav.open');
+  if (!nav) return;
+  nav.classList.remove('open');
+  const b = nav.querySelector('.menu-b');
+  b?.setAttribute('aria-expanded', 'false');
+  b?.setAttribute('aria-label', 'Abrir el menú');
+};
+
 document.addEventListener('click', (e) => {
+  // el menú de móvil se cierra al elegir un enlace o al tocar fuera
+  if (!e.target.closest('.menu-b') && (e.target.closest('.links a, .links button') || !e.target.closest('.nav'))) closeMenu();
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const fn = actions[el.dataset.act];
@@ -445,7 +598,9 @@ document.addEventListener('change', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && $('#modal-root').classList.contains('open')) closeModal();
+  if (e.key !== 'Escape') return;
+  if ($('#modal-root').classList.contains('open')) closeModal();
+  else closeMenu();
 });
 
 addEventListener('hashchange', () => { closeModal(); render(); });
@@ -453,7 +608,7 @@ addEventListener('hashchange', () => { closeModal(); render(); });
 // Exportar la página como texto: que salgan todos los socios y no solo los filtrados.
 addEventListener('claude:export', (e) => {
   if (parse().name !== 'socios') return;
-  e.detail?.setRows?.('#results', state.companies.map((c) => ({ Socio: c.name, Tipo: c.type, Provincia: c.provincia, Gremios: c.gremios.join(', '), Web: c.web })));
+  e.detail?.setRows?.('#results', state.companies.map((c) => ({ Socio: c.name, Tipo: c.type, Municipio: c.zona, Oficios: c.gremios.join(', '), Plan: c.plan, Web: c.web })));
 });
 
 /* ---------- arranque ---------- */
@@ -468,4 +623,3 @@ const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ state, drafts, filters }));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data ?? {});
-

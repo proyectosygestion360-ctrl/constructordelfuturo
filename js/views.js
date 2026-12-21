@@ -1,7 +1,7 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
-import { GREMIOS, PROVINCIAS, SIZES, PLANS } from './data.js';
-import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness } from './store.js';
-import { icon, esc, gremio, logoMark, stars, ratingLine, avatar, cover, planBadge, trustBadges, ago } from './ui.js';
+import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
+import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS } from './store.js';
+import { icon, esc, gremio, emblem, seal, brand, stars, ratingLine, avatar, cover, planBadge, trustBadges, ago } from './ui.js';
 
 const opt = (list, sel, first) =>
   (first ? `<option value="">${first}</option>` : '') +
@@ -15,7 +15,10 @@ const btn = (label, attrs = '', cls = '') =>
 const linkBtn = (label, href, cls = '') =>
   `<a class="btn ${cls}" href="${href}"><span>${label}</span><i class="chip">${icon('arrow', 16)}</i></a>`;
 
-const place = (x) => `${esc(x.ciudad)}${x.ciudad && x.ciudad !== x.provincia ? `, ${esc(x.provincia)}` : ''}`;
+const place = (x) => esc(x.zona);
+const sistema = (id) => SISTEMAS.find((s) => s.id === id)?.name || id;
+const planName = (id) => PLANS.find((p) => p.id === id)?.name || 'Gratis';
+const fecha = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 const modeChip = (j) =>
   j.mode === 'comision'
     ? `<span class="mode com">${icon('percent', 14)}Comisión${j.commission ? ` ${j.commission} %` : ''}</span>`
@@ -26,54 +29,97 @@ const kindChip = (j) =>
     : `<span class="kind pers">${icon('users', 14)}Busco personal</span>`;
 const statusChip = (j) =>
   ({ abierto: '<span class="st open">Abierto</span>', asignado: '<span class="st busy">Asignado</span>', terminado: '<span class="st done">Terminado</span>' }[j.status]);
+const planTag = (id) => (id === 'gratis' ? '<span class="ptag free">Gratis</span>' : `<span class="ptag paid">${icon('crown', 12)}${planName(id)}</span>`);
+
+/** Solicitudes de clientes que el socio puede ver ahora mismo con su plan. */
+const openReqs = () => state.clientReqs.filter((r) => r.takers.length < MAX_TAKERS);
 
 /* =========================================================
    Navegación
    ========================================================= */
-export function nav(route) {
+export function nav(route, shell) {
   const u = me();
   const is = (...names) => (names.includes(route.name) ? 'aria-current="page"' : '');
-  const unread = u ? myThreads().filter((t) => t.unread).length : 0;
-  const links = u
-    ? `<a href="#socios" ${is('socios', 'socio')}>Socios</a>
-       <a href="#trabajos" ${is('trabajos', 'trabajo')}>Trabajos</a>
-       <a href="#mensajes" ${is('mensajes', 'chat')}>Mensajes${unread ? `<em class="dot">${unread}</em>` : ''}</a>
-       <a href="#panel" ${is('panel', 'mi-ficha')}>Mi panel</a>`
-    : `<a href="#socios" ${is('socios', 'socio')}>Socios</a>
-       <a href="#trabajos" ${is('trabajos', 'trabajo')}>Trabajos</a>
-       <button type="button" data-act="scroll" data-to="como-funciona">Cómo funciona</button>
-       <a href="#planes" ${is('planes')}>Planes</a>`;
-  const right = u
-    ? `<a class="btn sm" href="#publicar"><span>Publicar trabajo</span><i class="chip">${icon('plus', 15)}</i></a>
-       <a class="me" href="#panel" aria-label="Mi panel">${avatar(u, 'sm')}</a>`
-    : `<button class="ghost" type="button" data-act="demo-login">Ver demo</button>
-       <a class="btn sm" href="#alta"><span>Entrar gratis</span><i class="chip">${icon('arrow', 15)}</i></a>`;
-  return `<div class="nav glass">
-      <a class="brand" href="#inicio" aria-label="Club del Constructor, inicio">${logoMark(34)}<span>Club del <b>Constructor</b></span></a>
-      <nav class="links" aria-label="Principal">${links}</nav>
-      <div class="right">${right}</div>
+  if (shell === 'web') {
+    const right = u
+      ? `<a class="btn sm" href="#panel"><span>Ir a mi plataforma</span></a>`
+      : `<button class="btn sm white" type="button" data-act="demo-login">Ver demo</button>
+         <a class="btn sm" href="#alta">Soy constructor</a>`;
+    return `<div class="nav">
+      ${brand('#inicio', 30)}
+      <nav class="links" id="nav-links" aria-label="Principal">
+        <button type="button" data-act="scroll" data-to="valores">Valores</button>
+        <button type="button" data-act="scroll" data-to="como-funciona">Cómo funciona</button>
+        <a href="#razones" ${is('razones')}>30 razones</a>
+        <button type="button" data-act="scroll" data-to="planes-club">Planes</button>
+        <a href="#decalogo" ${is('decalogo')}>Decálogo</a>
+      </nav>
+      <div class="right">${right}
+        <button class="menu-b" type="button" data-act="menu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="nav-links">${icon('menu', 20)}</button>
+      </div>
+    </div>`;
+  }
+
+  const unread = myThreads().filter((t) => t.unread).length;
+  const lvl = level(u);
+  const item = (href, ic, label, names, extra = '') => `<a href="${href}" ${is(...names)}>${icon(ic, 19)}<span>${label}</span>${extra}</a>`;
+  return `<aside class="side" aria-label="Plataforma">
+      ${brand('#panel', 34)}
+      <a class="btn block" href="#publicar"><span>Publicar trabajo</span><i class="chip">${icon('plus', 16)}</i></a>
+      <nav aria-label="Secciones">
+        ${item('#panel', 'home', 'Inicio', ['panel'])}
+        ${item('#comunidad', 'users', 'Comunidad', ['comunidad'])}
+        ${item('#socios', 'grid', 'Socios', ['socios', 'socio'])}
+        ${item('#trabajos', 'briefcase', 'Bolsa de trabajo', ['trabajos', 'trabajo', 'publicar'])}
+        ${item('#clientes', 'megaphone', 'Clientes', ['clientes'], lvl < 1 ? `<em class="lk">${icon('lock', 13)}</em>` : `<em class="dot">${openReqs().length}</em>`)}
+        ${item('#mensajes', 'chat', 'Mensajes', ['mensajes', 'chat'], unread ? `<em class="dot">${unread}</em>` : '')}
+        <hr>
+        ${item('#mi-ficha', 'user', 'Mi ficha', ['mi-ficha'])}
+        ${item('#planes', 'crown', 'Mi plan', ['planes'])}
+        ${item('#decalogo', 'shield', 'Decálogo', ['decalogo'])}
+        ${item('#razones', 'book', '30 razones', ['razones'])}
+      </nav>
+      <div class="side-me">
+        <a href="#socio-${u.id}" class="who">${avatar(u, 'sm')}<span><b>${esc(u.name)}</b><small>Plan ${planName(u.plan)}</small></span></a>
+        <button type="button" data-act="logout" aria-label="Salir de la cuenta" title="Salir">${icon('logout', 18)}</button>
+      </div>
+    </aside>
+    <div class="topbar glass">
+      ${brand('#panel', 30)}
+      <div class="right">
+        <a class="icon-b" href="#mensajes" aria-label="Mensajes">${icon('chat', 20)}${unread ? `<em class="dot">${unread}</em>` : ''}</a>
+        <a class="me" href="#panel" aria-label="Inicio de la plataforma">${avatar(u, 'sm')}</a>
+      </div>
     </div>`;
 }
 
-export function tabbar(route) {
-  const u = me();
+export function tabbar(route, shell) {
+  if (shell !== 'app') return '';
   const is = (...names) => (names.includes(route.name) ? 'aria-current="page"' : '');
-  const items = u
-    ? [['#socios', 'grid', 'Socios', is('socios', 'socio')], ['#trabajos', 'briefcase', 'Trabajos', is('trabajos', 'trabajo')],
-       ['#publicar', 'plus', 'Publicar', is('publicar'), 'main'], ['#mensajes', 'chat', 'Mensajes', is('mensajes', 'chat')], ['#panel', 'user', 'Panel', is('panel', 'mi-ficha')]]
-    : [['#inicio', 'home', 'Inicio', is('inicio')], ['#socios', 'grid', 'Socios', is('socios', 'socio')],
-       ['#trabajos', 'briefcase', 'Trabajos', is('trabajos', 'trabajo')], ['#planes', 'crown', 'Planes', is('planes')], ['#alta', 'user', 'Entrar', is('alta')]];
+  const items = [['#panel', 'home', 'Inicio', is('panel', 'mi-ficha', 'planes', 'clientes')], ['#comunidad', 'users', 'Comunidad', is('comunidad')],
+    ['#publicar', 'plus', 'Publicar', is('publicar'), 'main'], ['#trabajos', 'briefcase', 'Trabajos', is('trabajos', 'trabajo')], ['#socios', 'grid', 'Socios', is('socios', 'socio')]];
   return `<div class="tabbar glass">${items.map(([h, ic, t, cur, cls]) => `<a href="${h}" class="${cls || ''}" ${cur}>${icon(ic, 21)}<span>${t}</span></a>`).join('')}</div>`;
 }
 
 const footer = () => `<footer class="site-foot">
     <div class="wrap">
-      <a class="brand" href="#inicio">${logoMark(30)}<span>Club del <b>Constructor</b></span></a>
-      <p>Empresas y autónomos de la construcción que se pasan trabajo, se contratan entre ellos y se valoran.</p>
-      <p class="demo">Versión de demostración. Las empresas, los trabajos y las valoraciones que ves son ejemplos, y lo que hagas se guarda solo en este navegador.
+      <div class="foot-top">
+        ${seal('sm')}
+        <div>
+          <p class="foot-claim">Juntos somos <b>más fuertes</b>.</p>
+          <p>El club de las empresas y autónomos de la construcción de Mallorca que firman un compromiso: honestidad, buen hacer y transparencia.</p>
+          <nav class="foot-links" aria-label="Pie">
+            <a href="#decalogo">Decálogo</a><a href="#razones">30 razones</a><a href="#planes">Planes</a><a href="#alta">Entrar al club</a>
+          </nav>
+        </div>
+      </div>
+      <p class="demo">Versión de demostración. Las empresas, los trabajos, las solicitudes y las valoraciones son ejemplos; las fotos están generadas con IA como muestra. Lo que hagas se guarda solo en este navegador.
         <button type="button" class="textlink" data-act="reset">Reiniciar la demo</button></p>
     </div>
   </footer>`;
+
+/** Pie para las páginas que se ven tanto en la web como dentro de la plataforma. */
+const foot = () => (me() ? '' : footer());
 
 /* =========================================================
    Tarjetas
@@ -115,138 +161,152 @@ export function jobCard(j) {
 /* =========================================================
    Web de presentación
    ========================================================= */
+const BOW = {
+  l: [['villa', 'Casa terminada'], ['bano', 'Baño reformado'], ['tejado', 'Tejado de teja árabe'], ['interior', 'Casa de pueblo en rehabilitación'], ['madera', 'Ampliación en madera'], ['socios', 'Dos socios en obra']],
+  r: [['piscina', 'Piscina en finca'], ['cocina', 'Cocina recién montada'], ['estructura', 'Estructura de hormigón'], ['carpinteria', 'Persianas mallorquinas'], ['alicatado', 'Solado'], ['fachada', 'Fachada en restauración']],
+};
+
+const valoresCards = (cls = '') => `<div class="valores ${cls}">${VALORES.map((v, i) => `<article>
+    <span class="vn">0${i + 1}</span><span class="ic">${icon(v.icon, 26)}</span>
+    <h3>${v.name}</h3><p>${v.text}</p></article>`).join('')}</div>`;
+
+const decalogoList = () => `<ol class="deca">${DECALOGO.map(([t, x], i) => `<li><b class="n">${String(i + 1).padStart(2, '0')}</b><div><h3>${t}</h3><p>${x}</p></div></li>`).join('')}</ol>`;
+
 export function landing() {
-  const top = [...state.companies].filter((c) => !underReview(c.id)).sort((a, b) => rating(b.id).avg - rating(a.id).avg || rating(b.id).n - rating(a.id).n).slice(0, 4);
-  const chips = GREMIOS.map((g) => `<span class="gchip">${icon(g.icon, 17)}${g.name}</span>`).join('');
+  const u = me();
+  const logos = GREMIOS.map((g, i) => `<span class="${i % 3 === 1 ? 'sf' : ''}">${g.name}</span>`).join('');
+  const cards = (wall) => Array.from({ length: 11 }, (_, j) => `<div class="bcard" data-wall="${wall}" data-j="${j}"></div>`).join('');
+  let n = 0;
+  const groups = RAZONES.map((g) => `<article class="rgroup neo">
+      <header><span class="ic">${icon(g.icon, 22)}</span><h3>${g.group}</h3></header>
+      <ol>${g.items.map(([t, , tag]) => `<li><b>${String(++n).padStart(2, '0')}</b><span>${t}${tag ? ` ${planTag('premium')}` : ''}</span></li>`).join('')}</ol>
+    </article>`).join('');
+  const road = FASES.map((f) => `<li class="neo ${f.now ? 'now' : ''}">
+      <div class="r-head"><b class="n">${f.n}</b>${f.now ? '<span class="live"><i></i>En marcha</span>' : ''}${planTag(f.plan)}</div>
+      <h3>${f.title}</h3><p class="sub">${f.sub}</p>
+      <ul>${f.points.map((p) => `<li>${icon('check', 15)}${p}</li>`).join('')}</ul>
+    </li>`).join('');
+
   return `
-  <section class="hero">
-    <div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="wrap hero-grid">
-      <div class="pitch">
-        <p class="eyebrow"><i></i>Entrada gratuita para empresas y autónomos</p>
-        <h1>El trabajo que no puedes coger, <em>pásalo</em>. El que te falta, <em>encuéntralo</em>.</h1>
-        <p class="lead">El club donde las empresas de construcción se pasan obras, se contratan entre ellas y se valoran con estrellas.</p>
-        <div class="cta">
-          ${linkBtn('Entrar al club gratis', '#alta', 'lg')}
-          <a class="btn glassy lg" href="#socios"><span>Ver los socios</span></a>
-        </div>
-        <ul class="proof">
-          <li>${icon('swap', 17)}Comisión o socio estratégico</li>
-          <li>${icon('star', 17)}Valoraciones de 5 estrellas</li>
-          <li>${icon('hammer', 17)}Todos los gremios</li>
-        </ul>
+  <section class="hero2" id="hero" data-mode="stack">
+    <div class="board">
+      <h1 aria-label="Las mejores empresas de Mallorca para construir tu ${HERO_WORDS.slice(0, -1).join(', ')} o ${HERO_WORDS.at(-1)}">
+        <span aria-hidden="true">Las mejores empresas de Mallorca <span class="line2">para construir tu <span class="slot" id="hero-word">${HERO_WORDS[0]}</span></span></span>
+      </h1>
+      <div class="bow" id="bow" role="img" aria-label="Obras de ejemplo en Mallorca: ${[...BOW.l, ...BOW.r].map(([, t]) => t.toLowerCase()).join(', ')}.">
+        ${cards('l')}${cards('r')}
+        <div class="slab"></div>
       </div>
-      <div class="pass" aria-label="Ejemplo de cómo se pasa un trabajo dentro del club">
-        <div class="p-card glass-d s1">
-          <span class="step">1 · No llego</span>
-          <div class="who"><span class="avatar" style="--h:212">NR</span><div><b>Nivelia Reformas</b><small>Agenda 2027 completa</small></div></div>
-        </div>
-        <div class="p-card ticket s2">
-          <span class="step">2 · La paso al club</span>
-          <h4>Reforma completa de baño</h4>
-          <p>${icon('pin', 14)}Valencia · 6.500 – 8.000 €</p>
-          <span class="mode com">${icon('percent', 14)}Comisión 8 %</span>
-        </div>
-        <div class="p-card glass-d s3">
-          <span class="step">3 · La hace un socio</span>
-          <div class="who"><span class="avatar" style="--h:18">IR</span><div><b>Iván Roca · Albañil</b><small>${stars(5)} Disponible ya</small></div></div>
-          <span class="take">${icon('check', 14)}La cojo</span>
-        </div>
-      </div>
+      <p class="lede"><span>El club de constructores de Mallorca.</span> <span>Empresas que han firmado el mismo compromiso: honestidad, buen hacer</span> <span>y transparencia. Cuéntanos tu obra y te presentamos hasta tres.</span></p>
+      <button class="prompt" type="button" data-act="client-form" aria-label="Pedir presupuesto: cuéntanos tu obra">
+        <span class="typed" id="hero-typed">Cuéntanos tu obra</span><i class="chip">${icon('arrow', 22)}</i>
+      </button>
     </div>
-    <div class="marquee" aria-label="Gremios del club"><div class="track">${chips}${chips}</div></div>
+    <div class="mq" aria-label="Oficios del club">
+      <p>Un club con todos los oficios</p>
+      <div class="mq-win"><div class="mq-track">${logos}${logos}</div></div>
+    </div>
+    <i class="rule" aria-hidden="true"></i>
+  </section>
+
+  <section class="sec slim" id="clientes-web">
+    <div class="wrap">
+      <ol class="cstrip neo">
+        <li><b>1</b><div><h3>Cuéntanos tu obra</h3><p>Una reforma, una casa, una piscina. Dos minutos.</p></div></li>
+        <li><b>2</b><div><h3>Te presentamos hasta tres empresas</h3><p>Del oficio y de la zona que necesitas, con sus obras y sus estrellas.</p></div></li>
+        <li><b>3</b><div><h3>Tú eliges</h3><p>Cada una te hace su presupuesto. Hablas claro con quien firma.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="valores">
+    <div class="wrap">
+      <header class="sec-h">
+        <p class="kicker">Lo primero, los valores</p>
+        <h2>Tres valores. Se firman al entrar y <mark>se demuestran en cada obra</mark>.</h2>
+      </header>
+      ${valoresCards()}
+    </div>
+  </section>
+
+  <section class="sec dark" id="decalogo-club">
+    <div class="wrap">
+      <header class="sec-h">
+        <p class="kicker">El Decálogo del Constructor</p>
+        <h2>El club que nos une para <em>ser mejores</em></h2>
+        <p class="sec-sub">Diez compromisos que firma cada socio. No son un adorno: son la condición para estar dentro.</p>
+      </header>
+      ${decalogoList()}
+      <blockquote class="pledge">
+        <p>Que cada cliente pueda decir: <em>«Volvería a construir con ellos»</em>.</p>
+        <div class="row">${linkBtn(u ? 'Ver mi firma' : 'Firmar el decálogo y entrar', u ? '#decalogo' : '#alta', 'lg')}</div>
+      </blockquote>
+    </div>
   </section>
 
   <section class="sec" id="como-funciona">
     <div class="wrap">
       <header class="sec-h">
-        <p class="kicker">Cómo funciona</p>
-        <h2>Así se mueve una obra <mark>dentro del club</mark></h2>
+        <p class="kicker">Para constructores · Cómo funciona</p>
+        <h2>Firmas, entras en la plataforma y <mark>empiezas a compartir obra</mark></h2>
       </header>
       <ol class="steps">
-        <li class="neo"><b class="num">1</b><h3>Te das de alta gratis</h3><p>Montas la ficha de tu empresa: qué haces, dónde trabajas, fotos de tus obras y tu web.</p></li>
-        <li class="neo"><b class="num">2</b><h3>Pasas un trabajo o coges uno</h3><p>¿Te entra una reforma de baño y no llegas? La publicas. ¿Tienes hueco? Te apuntas a las de otros socios.</p></li>
-        <li class="neo"><b class="num">3</b><h3>Os valoráis con estrellas</h3><p>Al terminar, quien contrata puntúa de 1 a 5. Las buenas empresas suben y las malas se quedan fuera.</p></li>
+        <li class="neo"><b class="num">1</b><h3>Firmas el decálogo</h3><p>La entrada es gratuita. Solo pedimos tu compromiso con la honestidad, el buen hacer y la transparencia.</p></li>
+        <li class="neo"><b class="num">2</b><h3>Entras en la plataforma</h3><p>Tu ficha con oficio, zona y obras. El directorio, la bolsa de trabajo y la comunidad, desde el primer día.</p></li>
+        <li class="neo"><b class="num">3</b><h3>Compartís obra y os valoráis</h3><p>Recomiendas la obra que no puedes asumir, cubres tus huecos y, al terminar, os puntuáis con estrellas.</p></li>
       </ol>
-    </div>
-  </section>
-
-  <section class="sec dark" id="formas">
-    <div class="wrap">
-      <header class="sec-h">
-        <p class="kicker">Dos formas de pasar un trabajo</p>
-        <h2>Tú decides si cobras una <em>comisión</em> o lo haces con un <em>socio</em></h2>
-      </header>
-      <div class="duo">
-        <article class="glass-d">
+      <div class="duo light">
+        <article class="neo">
           <span class="ic">${icon('percent', 26)}</span>
-          <h3>Comisión</h3>
-          <p>Le pasas el cliente a un compañero. Él hace la obra y la factura. Tú cobras la comisión que hayáis acordado.</p>
-          <p class="eg"><b>Ejemplo.</b> Un baño de 7.000 € con una comisión del 8 % te deja 560 € por un trabajo que ibas a rechazar.</p>
+          <h3>Recomendar con comisión</h3>
+          <p>Tienes la agenda llena. Presentas al cliente a uno o varios socios, cada uno hace su presupuesto y el cliente elige. Si se firma la obra, cobras la comisión que hayáis acordado antes.</p>
+          <p class="eg"><b>Ejemplo.</b> Un baño de 7.000 € con una comisión del 8 % te deja 560 € por una obra que ibas a rechazar.</p>
         </article>
-        <article class="glass-d">
+        <article class="neo">
           <span class="ic">${icon('users', 26)}</span>
           <h3>Socio estratégico</h3>
-          <p>El cliente sigue siendo tuyo. Contratas a un compañero del club y hace la obra contigo, como parte de tu equipo.</p>
-          <p class="eg"><b>Ejemplo.</b> Te sale un chalet y tienes el año completo. Lo firmas tú y lo ejecuta una constructora del club.</p>
+          <p>El cliente sigue siendo tuyo. Contratas a un compañero del club y ejecuta contigo, como parte de tu equipo. Vale igual para un oficial suelto que para un chalet entero.</p>
+          <p class="eg"><b>Ejemplo.</b> Te piden un hotel completo y no llegas: tres socios estudian juntos los baños y acordáis quién coordina y cómo se cobra.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="sec" id="para-quien">
-    <div class="wrap">
-      <header class="sec-h">
-        <p class="kicker">Para quién es</p>
-        <h2>De la constructora de <mark>6 millones</mark> al <mark>autónomo</mark> que trabaja solo</h2>
-      </header>
-      <div class="trio">
-        <article class="neo"><span class="ic">${icon('crane', 24)}</span><h3>Empresas con más obra que manos</h3><p>Te falta personal y no quieres decir que no. Publicas lo que necesitas y lo encuentras dentro, con referencias.</p></article>
-        <article class="neo"><span class="ic">${icon('home', 24)}</span><h3>Empresas pequeñas</h3><p>Coges la obra que otras no pueden absorber y pasas la que no es lo tuyo, sin perder al cliente.</p></article>
-        <article class="neo"><span class="ic">${icon('hammer', 24)}</span><h3>Autónomos</h3><p>Te sumas a obras y cuadrillas de empresas del club. Tus estrellas hablan por ti antes de la primera llamada.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec dark" id="pilares">
-    <div class="wrap">
-      <header class="sec-h">
-        <p class="kicker">Las reglas del club</p>
-        <h2>Tres pilares. <em>Quien no los cumple, sale.</em></h2>
-      </header>
-      <div class="trio pillars">
-        <article class="glass-d"><span class="ic">${icon('eye', 26)}</span><h3>Transparencia</h3><p>Presupuesto, plazos y condiciones claros desde el primer mensaje.</p></article>
-        <article class="glass-d"><span class="ic">${icon('truth', 26)}</span><h3>Honestidad</h3><p>Se dice siempre la verdad, también cuando hay un retraso o un fallo.</p></article>
-        <article class="glass-d"><span class="ic">${icon('shield', 26)}</span><h3>Trabajar bien</h3><p>La obra se termina y se termina bien. Las estrellas lo dejan por escrito.</p></article>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="socios-top">
+  <section class="sec tight" id="plataforma">
     <div class="wrap">
       <header class="sec-h row">
-        <div><p class="kicker">El directorio</p><h2>Empresas con <mark>cara, obras y estrellas</mark></h2></div>
-        <a class="btn dark" href="#socios"><span>Ver todos los socios</span><i class="chip">${icon('arrow', 16)}</i></a>
+        <div><p class="kicker">Dentro de la plataforma</p><h2>Un sitio <mark>solo para socios</mark></h2></div>
+        <button class="btn dark" type="button" data-act="demo-login"><span>Verla por dentro</span><i class="chip">${icon('arrow', 16)}</i></button>
       </header>
-      <div class="grid socios">${top.map(socioCard).join('')}</div>
-      <p class="note">Fichas de ejemplo para enseñar cómo se ve el directorio.</p>
+      <div class="bento">
+        <article class="b-photo"><img src="img/obras/socios.webp" alt="Dos constructores revisan un plano en una obra" loading="lazy" width="720" height="969">
+          <div><span class="ptag free">Entrada gratuita</span><h3>Te das de alta en la web y pasas a tu plataforma</h3><p>Con tu ficha, tus obras y el control de lo que publicas.</p></div></article>
+        <article class="neo"><span class="ic">${icon('grid', 22)}</span><h3>Directorio</h3><p>Por oficio, municipio y sistema constructivo. Con obras, estrellas y disponibilidad.</p></article>
+        <article class="neo"><span class="ic">${icon('briefcase', 22)}</span><h3>Bolsa de trabajo</h3><p>Obras que un socio no puede asumir y empresas que buscan personal.</p></article>
+        <article class="neo"><span class="ic">${icon('users', 22)}</span><h3>Comunidad</h3><p>El foro del club: obras terminadas, dudas del oficio, huecos de agenda y compras conjuntas.</p></article>
+        <article class="neo gold"><span class="ic">${icon('megaphone', 22)}</span><h3>Solicitudes de clientes ${planTag('premium')}</h3><p>Presupuestos que piden clientes al club. Máximo tres empresas por solicitud.</p></article>
+      </div>
     </div>
   </section>
 
-  <section class="sec tight" id="razones">
+  <section class="sec" id="treinta">
+    <div class="wrap">
+      <header class="sec-h row">
+        <div><p class="kicker">Por qué estar dentro</p><h2><mark>30 razones</mark> para sumarte al club</h2></div>
+        <a class="btn line" href="#razones"><span>Leer las 30 explicadas</span><i class="chip">${icon('arrow', 16)}</i></a>
+      </header>
+      <div class="rgroups">${groups}</div>
+    </div>
+  </section>
+
+  <section class="sec tight" id="hoja-de-ruta">
     <div class="wrap">
       <header class="sec-h">
-        <p class="kicker">Por qué estar dentro</p>
-        <h2>Lo que cambia <mark>desde el primer día</mark></h2>
+        <p class="kicker">Hoja de ruta</p>
+        <h2>Seis fases. Empezamos por <mark>reunir a los primeros socios</mark>.</h2>
+        <p class="sec-sub">Cada fase abre servicios nuevos. Unas son gratuitas para todos y otras llegan con Premium o VIP.</p>
       </header>
-      <ul class="reasons">
-        <li class="neo">${icon('swap', 22)}<div><b>No pierdes clientes por falta de tiempo</b><span>La obra que no puedes hacer se queda en buenas manos.</span></div></li>
-        <li class="neo">${icon('users', 22)}<div><b>Encuentras personal con referencias</b><span>Oficiales, cuadrillas y subcontratas valorados por otros socios.</span></div></li>
-        <li class="neo">${icon('calendar', 22)}<div><b>Llenas los huecos de tu agenda</b><span>Te apuntas a trabajos de tu gremio y de tu zona.</span></div></li>
-        <li class="neo">${icon('euro', 22)}<div><b>Cobras por trabajos que ibas a rechazar</b><span>Una comisión acordada en cada obra que pasas.</span></div></li>
-        <li class="neo">${icon('camera', 22)}<div><b>Presentas tu empresa como se merece</b><span>Ficha con fotos, servicios y tu página web.</span></div></li>
-        <li class="neo">${icon('star', 22)}<div><b>Sabes con quién trabajas</b><span>Estrellas puestas solo por socios que han contratado.</span></div></li>
-      </ul>
+      <ol class="road">${road}</ol>
     </div>
   </section>
 
@@ -256,9 +316,11 @@ export function landing() {
     <div class="wrap">
       <div class="final">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
-        <h2>Entrar es <em>gratis</em>. Perder un cliente, no.</h2>
-        <p>Crea la ficha de tu empresa y pasa tu primer trabajo hoy.</p>
-        ${linkBtn('Entrar al club gratis', '#alta', 'lg')}
+        ${seal('md')}
+        <h2>Juntos somos <em>más fuertes</em></h2>
+        <p>De momento, la entrada es gratuita. Para sumarte, firma el decálogo.</p>
+        <div class="row center">${linkBtn(u ? 'Ir a mi plataforma' : 'Entrar al club gratis', u ? '#panel' : '#alta', 'lg')}
+          <button class="btn glassy lg" type="button" data-act="client-form"><span>Soy cliente: pedir presupuesto</span></button></div>
       </div>
     </div>
   </section>
@@ -270,13 +332,13 @@ function plansSection(onLanding) {
   const cards = PLANS.map((p) => {
     const current = u && u.plan === p.id;
     let cta;
-    if (p.id === 'gratis') cta = u ? `<span class="current">${icon('check', 16)}${current ? 'Tu plan actual' : 'Incluido'}</span>` : linkBtn('Entrar gratis', '#alta', 'block');
-    else if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
-    else if (state.notifyPlan === p.id) cta = `<span class="current">${icon('bell', 16)}Te avisaremos</span>`;
-    else cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" type="button" data-act="notify-plan" data-plan="${p.id}"><span>Avisarme cuando salga</span><i class="chip">${icon('bell', 15)}</i></button>`;
+    if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
+    else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? '' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
+    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" href="#alta"><span>Empezar gratis y subir después</span><i class="chip">${icon('arrow', 15)}</i></a>`;
     return `<article class="plan ${p.id} ${p.id === 'vip' ? '' : 'neo'}">
+        ${p.id === 'premium' ? '<span class="reco">El más elegido</span>' : ''}
         <header><h3>${p.name}${p.id === 'vip' ? icon('crown', 20) : ''}</h3><p>${p.tag}</p></header>
-        <p class="price"><b>${p.price}</b><span>${p.priceNote}</span></p>
+        <p class="price"><span class="amount"><b>${p.price}</b>${p.per ? `<i>${p.per}</i>` : ''}</span><span>${p.year}</span></p>
         <ul>${p.perks.map((x) => `<li>${icon('check', 16)}${x}</li>`).join('')}</ul>
         ${cta}
       </article>`;
@@ -284,15 +346,69 @@ function plansSection(onLanding) {
   return `<section class="sec ${onLanding ? '' : 'first'}" id="planes-club">
     <div class="wrap">
       <header class="sec-h">
-        <p class="kicker">Planes</p>
-        <h2>Empieza <mark>gratis</mark>. Sube cuando quieras <mark>más obra</mark>.</h2>
+        <p class="kicker">Planes del club</p>
+        <h2>Entrar es <mark>gratis</mark>. Premium y VIP, para quien quiere <mark>más obra</mark>.</h2>
       </header>
       <div class="plans">${cards}</div>
+      <p class="note">Precios de lanzamiento, sin IVA. La comisión del club solo se paga si firmas una obra que te llegó por una solicitud de cliente.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
 
-export const planes = () => plansSection(false) + footer();
+export function planes() {
+  const cell = (ok) => (ok ? `<td class="yes">${icon('check', 17)}<span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<span class="sr">No incluido</span></td>`);
+  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${f.points.join(' · ')}</small></span></th>${cell(true && f.plan === 'gratis')}${cell(true)}${cell(true)}</tr>`).join('');
+  return `${plansSection(false)}
+  <section class="sec tight">
+    <div class="wrap">
+      <header class="sec-h"><p class="kicker">Qué abre cada plan</p><h2>Las seis fases, <mark>plan por plan</mark></h2></header>
+      <div class="neo matrix-box"><table class="matrix">
+        <thead><tr><th scope="col">Fase de la hoja de ruta</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="note">Los VIP ven además cada solicitud de cliente 48 horas antes y pagan la mitad de comisión.</p>
+    </div>
+  </section>${foot()}`;
+}
+
+/* =========================================================
+   Decálogo y 30 razones
+   ========================================================= */
+export function decalogo() {
+  const u = me();
+  const firma = u
+    ? `<div class="firma ok">${icon('shield', 26)}<div><b>Firmado por ${esc(u.signedBy || u.name)}</b><span>${fecha(u.signed || u.joined)} · ${esc(u.name)}</span></div></div>`
+    : `<div class="firma"><div><b>¿Lo firmas?</b><span>Es lo único que pedimos para entrar. La inscripción es gratuita.</span></div>${linkBtn('Firmar y entrar al club', '#alta')}</div>`;
+  return `<section class="page docpage">
+    <div class="wrap">
+      <header class="doc-h">
+        <div class="glow" aria-hidden="true"><i></i><i></i></div>
+        ${seal('md')}
+        <div><p class="kicker">El compromiso de cada socio</p><h1>Decálogo del <em>Constructor</em></h1><p class="lead">El club que nos une para ser mejores.</p></div>
+      </header>
+      ${valoresCards('compact')}
+      <div class="neo block deca-box">${decalogoList()}</div>
+      <blockquote class="pledge light"><p>Que cada cliente pueda decir: <em>«Volvería a construir con ellos»</em>.</p></blockquote>
+      ${firma}
+    </div>
+  </section>${foot()}`;
+}
+
+export function razones() {
+  let n = 0;
+  const blocks = RAZONES.map((g) => `<section class="rblock">
+      <header><span class="ic">${icon(g.icon, 24)}</span><div><h2>${g.group}</h2><p>${g.note}</p></div></header>
+      <ol class="rlist">${g.items.map(([t, x, tag]) => `<li class="neo"><b class="n">${String(++n).padStart(2, '0')}</b><h3>${t}${tag ? ` ${planTag('premium')}` : ''}</h3><p>${x}</p></li>`).join('')}</ol>
+    </section>`).join('');
+  return `<section class="page docpage">
+    <div class="wrap">
+      <header class="page-h"><div><p class="kicker">Por qué estar dentro</p><h1>30 razones para sumarte al club</h1>
+        <p class="sub">Compartir oportunidades, ahorrar en compras, encontrar profesionales y dar visibilidad a las obras bien hechas. El club funciona con lo que aportan sus socios.</p></div>
+        ${me() ? '' : linkBtn('Entrar al club gratis', '#alta')}</header>
+      ${blocks}
+    </div>
+  </section>${foot()}`;
+}
 
 /* =========================================================
    Directorio de socios
@@ -301,11 +417,12 @@ export function filterSocios(f) {
   const q = f.q.trim().toLowerCase();
   const list = state.companies.filter((c) => {
     if (f.gremio && !c.gremios.includes(f.gremio)) return false;
-    if (f.prov && c.provincia !== f.prov) return false;
+    if (f.zona && c.zona !== f.zona) return false;
+    if (f.sistema && !(c.sistemas || []).includes(f.sistema)) return false;
     if (f.tipo && c.type !== f.tipo) return false;
     if (f.avail && !c.available) return false;
     if (q) {
-      const hay = [c.name, c.ciudad, c.provincia, c.about, ...c.services, ...c.gremios.map((g) => gremio(g).name)].join(' ').toLowerCase();
+      const hay = [c.name, c.zona, c.about, ...(c.sistemas || []).map(sistema), ...c.services, ...c.gremios.map((g) => gremio(g).name)].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -321,7 +438,7 @@ export function filterSocios(f) {
 export function sociosResults(f) {
   const list = filterSocios(f);
   if (!list.length)
-    return `<div class="empty neo">${icon('search', 28)}<h3>No hay socios con esos filtros</h3><p>Prueba con otro gremio o quita la provincia.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="socios"><span>Quitar filtros</span></button></div>`;
+    return `<div class="empty neo">${icon('search', 28)}<h3>No hay socios con esos filtros</h3><p>Prueba con otro oficio o quita el municipio.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="socios"><span>Quitar filtros</span></button></div>`;
   return `<div class="grid socios">${list.map(socioCard).join('')}</div>`;
 }
 
@@ -334,14 +451,16 @@ export function socios(f) {
   return `<section class="page">
     <div class="wrap">
       <header class="page-h">
-        <div><p class="kicker">Directorio</p><h1>Socios del club</h1><p class="sub">Encuentra a quién pasarle una obra o a quién contratar. Ordenados por plan y por estrellas.</p></div>
+        <div><p class="kicker">Directorio</p><h1>Socios del club</h1><p class="sub">Encuentra a quién recomendarle una obra o a quién contratar, por oficio, municipio y sistema constructivo.</p></div>
       </header>
       <div class="filters glass" role="search">
-        <label class="field search" for="f-q">${icon('search', 18)}<input id="f-q" type="search" placeholder="Oficio, empresa o ciudad" value="${esc(f.q)}" data-filter="socios" data-key="q" autocomplete="off"></label>
-        <label class="sr" for="f-gremio">Gremio</label>
-        <select id="f-gremio" data-filter="socios" data-key="gremio">${opt(GREMIOS, f.gremio, 'Todos los gremios')}</select>
-        <label class="sr" for="f-prov">Provincia</label>
-        <select id="f-prov" data-filter="socios" data-key="prov">${opt(PROVINCIAS, f.prov, 'Toda España')}</select>
+        <label class="field search" for="f-q">${icon('search', 18)}<input id="f-q" type="search" placeholder="Oficio, empresa o municipio" value="${esc(f.q)}" data-filter="socios" data-key="q" autocomplete="off"></label>
+        <label class="sr" for="f-gremio">Oficio</label>
+        <select id="f-gremio" data-filter="socios" data-key="gremio">${opt(GREMIOS, f.gremio, 'Todos los oficios')}</select>
+        <label class="sr" for="f-zona">Municipio</label>
+        <select id="f-zona" data-filter="socios" data-key="zona">${opt(ZONAS, f.zona, 'Toda Mallorca')}</select>
+        <label class="sr" for="f-sistema">Sistema constructivo</label>
+        <select id="f-sistema" data-filter="socios" data-key="sistema">${opt(SISTEMAS, f.sistema, 'Cualquier sistema')}</select>
         <label class="sr" for="f-tipo">Tipo</label>
         <select id="f-tipo" data-filter="socios" data-key="tipo">${opt([{ id: 'empresa', name: 'Empresas' }, { id: 'autonomo', name: 'Autónomos' }], f.tipo, 'Empresas y autónomos')}</select>
         <label class="switch" for="f-avail"><input id="f-avail" type="checkbox" ${f.avail ? 'checked' : ''} data-filter="socios" data-key="avail"><i></i>Con hueco ahora</label>
@@ -353,7 +472,7 @@ export function socios(f) {
       </div>
       <div id="results">${sociosResults(f)}</div>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
@@ -394,7 +513,7 @@ export function socio(id) {
           <div class="p-actions">${actions}</div>
         </div>
       </div>
-      ${underReview(c.id) ? `<p class="alert">${icon('shield', 18)}Este socio está en revisión: su media no llega a 3 estrellas. Si no mejora, sale del club.</p>` : ''}
+      ${underReview(c.id) ? `<p class="alert">${icon('shield', 18)}Este socio está en revisión: su media no llega a 3 estrellas. El club revisa si cumple el decálogo.</p>` : ''}
       <div class="p-grid">
         <div class="p-main">
           <article class="neo block"><h2>Qué hacemos</h2><p class="about">${esc(c.about) || 'Sin descripción todavía.'}</p>
@@ -413,21 +532,23 @@ export function socio(id) {
             <dl>
               <div><dt>Estado</dt><dd><span class="avail ${c.available ? 'on' : 'off'}">${esc(c.status || (c.available ? 'Disponible' : 'Sin hueco'))}</span></dd></div>
               <div><dt>Equipo</dt><dd>${esc(SIZES.find((s) => s.id === c.size)?.name || '')}</dd></div>
-              <div><dt>Zona</dt><dd>${esc(c.provincia)}</dd></div>
+              <div><dt>Zona</dt><dd>${esc(c.zona)}</dd></div>
               <div><dt>En el club</dt><dd>${ago(c.joined)}</dd></div>
+              <div><dt>Decálogo</dt><dd class="okk">${icon('shield', 15)}Firmado</dd></div>
               ${c.web ? `<div><dt>Web</dt><dd><a href="https://${esc(c.web.replace(/^https?:\/\//, ''))}" rel="noopener">${esc(c.web.replace(/^https?:\/\//, ''))}</a></dd></div>` : ''}
               ${c.phone ? `<div><dt>Teléfono</dt><dd>${esc(c.phone)}</dd></div>` : ''}
             </dl>
             <div class="tags">${c.gremios.map((g) => `<span class="tag">${icon(gremio(g).icon, 14)}${esc(gremio(g).name)}</span>`).join('')}</div>
+            ${(c.sistemas || []).length ? `<h3 class="mini-h">Sistemas constructivos</h3><div class="tags">${c.sistemas.map((x) => `<span class="tag sys">${esc(sistema(x))}</span>`).join('')}</div>` : ''}
           </div>
         </aside>
       </div>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
-   Tablón de trabajos
+   Bolsa de trabajo
    ========================================================= */
 export function filterJobs(f) {
   const q = f.q.trim().toLowerCase();
@@ -436,9 +557,9 @@ export function filterJobs(f) {
       if (j.status !== 'abierto') return false;
       if (f.kind && j.kind !== f.kind) return false;
       if (f.gremio && j.gremio !== f.gremio) return false;
-      if (f.prov && j.provincia !== f.prov) return false;
+      if (f.zona && j.zona !== f.zona) return false;
       if (f.mode && j.mode !== f.mode) return false;
-      if (q && ![j.title, j.desc, j.ciudad, j.provincia, gremio(j.gremio).name].join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![j.title, j.desc, j.zona, gremio(j.gremio).name].join(' ').toLowerCase().includes(q)) return false;
       return true;
     })
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -457,22 +578,22 @@ export function trabajos(f) {
   return `<section class="page">
     <div class="wrap">
       <header class="page-h">
-        <div><p class="kicker">Tablón</p><h1>Trabajos del club</h1><p class="sub">Obras que otros socios no pueden absorber y empresas que buscan personal.</p></div>
+        <div><p class="kicker">Bolsa de trabajo</p><h1>Trabajos entre socios</h1><p class="sub">Obras que otros socios no pueden absorber y empresas que buscan personal.</p></div>
         ${linkBtn('Publicar un trabajo', '#publicar')}
       </header>
       <div class="filters glass" role="search">
         <div class="seg" role="group" aria-label="Tipo de trabajo">${seg}</div>
         <label class="field search" for="j-q">${icon('search', 18)}<input id="j-q" type="search" placeholder="Baño, chalet, oficiales…" value="${esc(f.q)}" data-filter="jobs" data-key="q" autocomplete="off"></label>
-        <label class="sr" for="j-gremio">Gremio</label>
-        <select id="j-gremio" data-filter="jobs" data-key="gremio">${opt(GREMIOS, f.gremio, 'Todos los gremios')}</select>
-        <label class="sr" for="j-prov">Provincia</label>
-        <select id="j-prov" data-filter="jobs" data-key="prov">${opt(PROVINCIAS, f.prov, 'Toda España')}</select>
+        <label class="sr" for="j-gremio">Oficio</label>
+        <select id="j-gremio" data-filter="jobs" data-key="gremio">${opt(GREMIOS, f.gremio, 'Todos los oficios')}</select>
+        <label class="sr" for="j-zona">Municipio</label>
+        <select id="j-zona" data-filter="jobs" data-key="zona">${opt(ZONAS, f.zona, 'Toda Mallorca')}</select>
         <label class="sr" for="j-mode">Forma de colaborar</label>
         <select id="j-mode" data-filter="jobs" data-key="mode">${opt([{ id: 'comision', name: 'Con comisión' }, { id: 'socio', name: 'Socio estratégico' }], f.mode, 'Comisión o socio')}</select>
       </div>
       <div id="results">${jobsResults(f)}</div>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
@@ -480,7 +601,7 @@ export function trabajos(f) {
    ========================================================= */
 export function trabajo(id) {
   const j = job(id);
-  if (!j) return notFound('Ese trabajo ya no está en el tablón', '#trabajos', 'Ver los trabajos');
+  if (!j) return notFound('Ese trabajo ya no está en la bolsa', '#trabajos', 'Ver los trabajos');
   const u = me();
   const c = company(j.by);
   const mine = u && u.id === j.by;
@@ -509,7 +630,7 @@ export function trabajo(id) {
         ${j.rated ? `<p class="hint ok">${icon('check', 16)}Ya has valorado esta obra.</p>` : btn('Valorar a ' + esc(assigned.name), `type="button" data-act="rate" data-job="${j.id}"`, 'block')}`;
     }
   } else if (j.status !== 'abierto') {
-    side = `<h2>${j.status === 'asignado' ? 'Ya está asignado' : 'Trabajo terminado'}</h2><p class="hint">Este trabajo ya tiene socio. Mira el resto del tablón.</p>${linkBtn('Ver trabajos abiertos', '#trabajos', 'block')}`;
+    side = `<h2>${j.status === 'asignado' ? 'Ya está asignado' : 'Trabajo terminado'}</h2><p class="hint">Este trabajo ya tiene socio. Mira el resto de la bolsa.</p>${linkBtn('Ver trabajos abiertos', '#trabajos', 'block')}`;
   } else if (applied) {
     side = `<h2>Solicitud enviada</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya tiene tu solicitud. Te responderá por mensajes.</p>
       <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Escribir a ${esc(c.name)}</span></button>`;
@@ -525,7 +646,7 @@ export function trabajo(id) {
 
   return `<section class="page jobview">
     <div class="wrap">
-      <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
+      <a class="backlink" href="#trabajos">${icon('back', 16)}Bolsa de trabajo</a>
       <div class="j-grid">
         <article class="neo block j-main">
           <div class="top">${kindChip(j)}${statusChip(j)}<span class="when">Publicado ${ago(j.date)}</span></div>
@@ -534,7 +655,7 @@ export function trabajo(id) {
             <li>${icon('pin', 18)}<span>Dónde</span><b>${place(j)}</b></li>
             <li>${icon('calendar', 18)}<span>Empieza</span><b>${esc(j.start)}</b></li>
             <li>${icon('euro', 18)}<span>Presupuesto</span><b>${esc(j.budget)}</b></li>
-            <li>${icon(gremio(j.gremio).icon, 18)}<span>Gremio</span><b>${esc(gremio(j.gremio).name)}</b></li>
+            <li>${icon(gremio(j.gremio).icon, 18)}<span>Oficio</span><b>${esc(gremio(j.gremio).name)}</b></li>
           </ul>
           <h2>El trabajo</h2>
           <p class="about">${esc(j.desc)}</p>
@@ -548,7 +669,7 @@ export function trabajo(id) {
         <aside class="neo block j-side">${side}</aside>
       </div>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
@@ -559,9 +680,9 @@ export function publicar(inviteId) {
   const inv = inviteId ? company(inviteId) : null;
   return `<section class="page narrow">
     <div class="wrap">
-      <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
+      <a class="backlink" href="#trabajos">${icon('back', 16)}Bolsa de trabajo</a>
       <header class="page-h"><div><p class="kicker">Publicar</p><h1>${inv ? `Pasarle un trabajo a ${esc(inv.name)}` : 'Publica un trabajo'}</h1>
-        <p class="sub">${inv ? 'Le llegará por mensaje y quedará también en el tablón.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
+        <p class="sub">${inv ? 'Le llegará por mensaje y quedará también en la bolsa.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
@@ -570,14 +691,13 @@ export function publicar(inviteId) {
         </fieldset>
         <div class="f"><label for="pj-title">Título</label><input id="pj-title" name="title" type="text" maxlength="80" placeholder="Reforma completa de baño en piso" required></div>
         <div class="f2">
-          <div class="f"><label for="pj-gremio">Gremio</label><select id="pj-gremio" name="gremio" required>${opt(GREMIOS, inv?.gremios[0] || u?.gremios[0] || '', 'Elige un gremio')}</select></div>
-          <div class="f"><label for="pj-prov">Provincia</label><select id="pj-prov" name="provincia" required>${opt(PROVINCIAS, u?.provincia || '', 'Elige provincia')}</select></div>
+          <div class="f"><label for="pj-gremio">Oficio</label><select id="pj-gremio" name="gremio" required>${opt(GREMIOS, inv?.gremios[0] || u?.gremios[0] || '', 'Elige un oficio')}</select></div>
+          <div class="f"><label for="pj-zona">Municipio</label><select id="pj-zona" name="zona" required>${opt(ZONAS, u?.zona || '', 'Elige municipio')}</select></div>
         </div>
         <div class="f2">
-          <div class="f"><label for="pj-city">Localidad</label><input id="pj-city" name="ciudad" type="text" maxlength="40" value="${esc(u?.ciudad || '')}" placeholder="Valencia"></div>
           <div class="f"><label for="pj-start">¿Cuándo empieza?</label><input id="pj-start" name="start" type="text" maxlength="30" placeholder="Enero de 2027" required></div>
+          <div class="f"><label for="pj-budget">Presupuesto aproximado</label><input id="pj-budget" name="budget" type="text" maxlength="40" placeholder="6.500 – 8.000 €" required></div>
         </div>
-        <div class="f"><label for="pj-budget">Presupuesto aproximado</label><input id="pj-budget" name="budget" type="text" maxlength="40" placeholder="6.500 – 8.000 €" required></div>
         <fieldset class="segf">
           <legend>¿Cómo lo quieres hacer?</legend>
           <label for="pj-mode-com"><input type="radio" id="pj-mode-com" name="mode" value="comision" checked><span>${icon('percent', 18)}<b>Con comisión</b><small>Le paso el cliente y cobro un porcentaje</small></span></label>
@@ -589,20 +709,25 @@ export function publicar(inviteId) {
         <div class="actions">${btn(inv ? 'Enviar y publicar' : 'Publicar trabajo', 'type="submit"', 'lg')}</div>
       </form>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
-   Mi panel
+   Inicio de la plataforma
    ========================================================= */
 export function panel() {
   const u = me();
   const r = rating(u.id);
+  const lvl = level(u);
   const comp = completeness(u);
   const mineJobs = state.jobs.filter((j) => j.by === u.id).sort((a, b) => b.date.localeCompare(a.date));
   const applied = state.jobs.filter((j) => j.applicants.some((a) => a.by === u.id) && j.by !== u.id);
   const pending = mineJobs.reduce((s, j) => s + (j.status === 'abierto' ? j.applicants.length : 0), 0);
   const toRate = mineJobs.filter((j) => j.status === 'asignado' || (j.status === 'terminado' && !j.rated));
+  const openJobs = state.jobs.filter((j) => j.status === 'abierto' && j.by !== u.id).length;
+  const reqs = openReqs().length;
+  const lastPost = [...state.posts].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const lastBy = lastPost ? author(lastPost.by) : null;
 
   const mineRows = mineJobs.length
     ? mineJobs.map((j) => {
@@ -621,15 +746,27 @@ export function panel() {
         const st = j.assignedTo === u.id ? '<span class="st done">Te lo han asignado</span>' : j.status === 'abierto' ? '<span class="st open">Esperando respuesta</span>' : '<span class="st busy">Asignado a otro socio</span>';
         return `<li><a class="t" href="#trabajo-${j.id}"><b>${esc(j.title)}</b><small>${st} ${esc(company(j.by)?.name || '')}</small></a><a class="btn line sm" href="#trabajo-${j.id}"><span>Ver</span></a></li>`;
       }).join('')
-    : `<li class="none"><p>No te has apuntado a ningún trabajo todavía.</p>${linkBtn('Ver el tablón', '#trabajos', 'sm')}</li>`;
+    : `<li class="none"><p>No te has apuntado a ningún trabajo todavía.</p>${linkBtn('Ver la bolsa', '#trabajos', 'sm')}</li>`;
 
   const rs = reviewsOf(u.id).slice(0, 3);
   return `<section class="page">
     <div class="wrap">
       <header class="page-h">
-        <div class="hello">${avatar(u, 'lg')}<div><p class="kicker">Mi panel</p><h1>Hola, ${esc(u.name)}</h1></div></div>
+        <div class="hello">${avatar(u, 'lg')}<div><p class="kicker">Tu plataforma</p><h1>Hola, ${esc(u.name)}</h1></div></div>
         ${linkBtn('Publicar un trabajo', '#publicar')}
       </header>
+
+      <div class="hub">
+        <a class="neo" href="#comunidad"><span class="ic">${icon('users', 22)}</span><b>Comunidad</b>
+          <p>${lastPost ? `${esc(lastBy.name)}: «${esc(lastPost.text.slice(0, 62))}…»` : 'El foro del club.'}</p><i class="go">${icon('arrow', 16)}</i></a>
+        <a class="neo ${lvl < 1 ? 'locked' : 'gold'}" href="#clientes"><span class="ic">${icon(lvl < 1 ? 'lock' : 'megaphone', 22)}</span><b>Solicitudes de clientes</b>
+          <p>${lvl < 1 ? `${reqs} presupuestos esperando. Se abren con Premium.` : `${reqs} ${reqs === 1 ? 'solicitud abierta' : 'solicitudes abiertas'} para presupuestar.`}</p><i class="go">${icon('arrow', 16)}</i></a>
+        <a class="neo" href="#trabajos"><span class="ic">${icon('briefcase', 22)}</span><b>Bolsa de trabajo</b>
+          <p>${openJobs} ${openJobs === 1 ? 'trabajo abierto' : 'trabajos abiertos'} de otros socios.</p><i class="go">${icon('arrow', 16)}</i></a>
+        <a class="neo" href="#socios"><span class="ic">${icon('grid', 22)}</span><b>Socios</b>
+          <p>${state.companies.length} empresas y autónomos por oficio y zona.</p><i class="go">${icon('arrow', 16)}</i></a>
+      </div>
+
       <ul class="tiles">
         <li class="neo"><span>Solicitudes por revisar</span><b>${pending}</b></li>
         <li class="neo"><span>Trabajos publicados</span><b>${mineJobs.length}</b></li>
@@ -651,17 +788,25 @@ export function panel() {
           </article>
           <article class="neo block">
             <h2>Mi plan ${planBadge(u) || '<span class="badge">Gratis</span>'}</h2>
-            <p class="hint">${u.plan === 'gratis' ? 'Con Premium y VIP sales antes en el directorio.' : 'Sales destacado en el directorio de socios.'}</p>
+            <p class="hint">${lvl === 0 ? 'Con Premium recibes solicitudes de clientes y sales destacado.' : lvl === 1 ? 'Recibes solicitudes de clientes. Con VIP las ves 48 horas antes.' : 'Ves cada solicitud de cliente 48 horas antes que el resto.'}</p>
             <a class="btn line sm" href="#planes"><span>Ver planes</span></a>
+          </article>
+          <article class="neo block signed">
+            <h2>${icon('shield', 19)}Decálogo firmado</h2>
+            <p class="hint">${esc(u.signedBy || u.name)} · ${fecha(u.signed || u.joined)}</p>
+            <a class="btn line sm" href="#decalogo"><span>Releerlo</span></a>
           </article>
           <article class="neo block"><h2>Lo que dicen de mí</h2>
             ${rs.length ? `<ul class="reviews mini">${rs.map((x) => `<li><div class="r-top">${stars(x.stars)}<small>${esc(company(x.from)?.name || '')}</small></div><p>${esc(x.text)}</p></li>`).join('')}</ul>` : `<p class="hint">Aquí verás las estrellas que te pongan los socios que te contraten.</p>`}
           </article>
-          <button type="button" class="textlink out" data-act="logout">${icon('logout', 16)}Salir de la cuenta</button>
+          <div class="row center muted-actions">
+            <button type="button" class="textlink out" data-act="logout">${icon('logout', 16)}Salir de la cuenta</button>
+            <button type="button" class="textlink out" data-act="reset">Reiniciar la demo</button>
+          </div>
         </div>
       </div>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
@@ -713,13 +858,12 @@ export function alta() {
     <div class="wrap alta-grid">
       <div class="why">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
-        <p class="kicker">Entrada gratuita</p>
-        <h1>Entra al club en <em>un minuto</em></h1>
-        <p class="lead">Solo pedimos lo justo para montar tu ficha. El resto lo completas cuando quieras.</p>
+        ${seal('md')}
+        <p class="kicker">De momento, la entrada es gratuita</p>
+        <h1>Firma el decálogo y <em>entra al club</em></h1>
+        <p class="lead">Te das de alta aquí y pasas directamente a tu plataforma: tu ficha, el directorio, la bolsa de trabajo y la comunidad.</p>
         <ul class="pill-list">
-          <li>${icon('eye', 20)}<div><b>Transparencia</b><span>Condiciones claras desde el primer mensaje.</span></div></li>
-          <li>${icon('truth', 20)}<div><b>Honestidad</b><span>Se dice siempre la verdad.</span></div></li>
-          <li>${icon('shield', 20)}<div><b>Trabajar bien</b><span>Las estrellas lo dejan por escrito.</span></div></li>
+          ${VALORES.map((v) => `<li>${icon(v.icon, 20)}<div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
         </ul>
       </div>
       <form class="neo block form" data-form="alta" novalidate>
@@ -731,13 +875,17 @@ export function alta() {
           <label for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
         </fieldset>
         <div class="f2">
-          <div class="f"><label for="al-gremio">Tu gremio principal</label><select id="al-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige un gremio')}</select></div>
-          <div class="f"><label for="al-prov">Provincia</label><select id="al-prov" name="provincia" required>${opt(PROVINCIAS, '', 'Elige provincia')}</select></div>
+          <div class="f"><label for="al-gremio">Tu oficio principal</label><select id="al-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige un oficio')}</select></div>
+          <div class="f"><label for="al-zona">Municipio</label><select id="al-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
         </div>
         <div class="f"><label for="al-email">Correo de contacto</label><input id="al-email" name="email" type="email" maxlength="80" placeholder="hola@tuempresa.es" autocomplete="email" required></div>
-        <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Me comprometo con los tres pilares del club: <b>transparencia</b>, <b>honestidad</b> y <b>trabajar bien</b>.</span></label>
+        <fieldset class="sign">
+          <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
+          <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="60" placeholder="Marta García Pons" autocomplete="name" required></div>
+          <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>.</span></label>
+        </fieldset>
         <p class="err" id="al-err" role="alert" hidden></p>
-        <div class="actions">${btn('Crear mi ficha gratis', 'type="submit"', 'lg block')}</div>
+        <div class="actions">${btn('Firmar y entrar gratis', 'type="submit"', 'lg block')}</div>
         <p class="or"><span>o</span></p>
         <button class="btn line block" type="button" data-act="demo-login"><span>Entrar con una cuenta de ejemplo</span></button>
         <p class="hint center">Demo: tu ficha se guarda solo en este navegador.</p>
@@ -752,9 +900,10 @@ export function alta() {
 export function miFicha() {
   const u = me();
   const gchecks = GREMIOS.map((g) => `<label class="pick" for="mf-g-${g.id}"><input type="checkbox" id="mf-g-${g.id}" name="gremios" value="${g.id}" ${u.gremios.includes(g.id) ? 'checked' : ''}><span>${icon(g.icon, 15)}${g.name}</span></label>`).join('');
+  const schecks = SISTEMAS.map((x) => `<label class="pick" for="mf-s-${x.id}"><input type="checkbox" id="mf-s-${x.id}" name="sistemas" value="${x.id}" ${(u.sistemas || []).includes(x.id) ? 'checked' : ''}><span>${x.name}</span></label>`).join('');
   return `<section class="page narrow">
     <div class="wrap">
-      <a class="backlink" href="#panel">${icon('back', 16)}Mi panel</a>
+      <a class="backlink" href="#panel">${icon('back', 16)}Inicio</a>
       <header class="page-h"><div><p class="kicker">Mi ficha</p><h1>Así te ven los socios</h1><p class="sub">Una ficha con fotos y servicios claros recibe más trabajo.</p></div>
         <a class="btn line" href="#socio-${u.id}"><span>Ver mi ficha</span></a></header>
 
@@ -776,11 +925,9 @@ export function miFicha() {
         <div class="f"><label for="mf-name">Nombre</label><input id="mf-name" name="name" type="text" maxlength="50" value="${esc(u.name)}" required></div>
         <div class="f"><label for="mf-about">Qué haces</label><textarea id="mf-about" name="about" rows="4" maxlength="600" placeholder="A qué te dedicas, dónde trabajas y qué te diferencia.">${esc(u.about)}</textarea></div>
         <div class="f"><label for="mf-services">Servicios <small>uno por línea</small></label><textarea id="mf-services" name="services" rows="4" placeholder="Baños y cocinas&#10;Alicatados">${esc(u.services.join('\n'))}</textarea></div>
-        <fieldset class="picks"><legend>Gremios</legend>${gchecks}</fieldset>
-        <div class="f2">
-          <div class="f"><label for="mf-prov">Provincia</label><select id="mf-prov" name="provincia" required>${opt(PROVINCIAS, u.provincia)}</select></div>
-          <div class="f"><label for="mf-city">Localidad</label><input id="mf-city" name="ciudad" type="text" maxlength="40" value="${esc(u.ciudad)}"></div>
-        </div>
+        <fieldset class="picks"><legend>Oficios</legend>${gchecks}</fieldset>
+        <fieldset class="picks"><legend>Sistemas constructivos <small>con los que tienes experiencia</small></legend>${schecks}</fieldset>
+        <div class="f"><label for="mf-zona">Municipio</label><select id="mf-zona" name="zona" required>${opt(ZONAS, u.zona)}</select></div>
         <div class="f2">
           <div class="f"><label for="mf-size">Equipo</label><select id="mf-size" name="size">${opt(SIZES, u.size)}</select></div>
           <div class="f"><label for="mf-years">Años en el sector</label><input id="mf-years" name="years" type="number" min="0" max="80" inputmode="numeric" value="${esc(u.years)}"></div>
@@ -797,7 +944,7 @@ export function miFicha() {
         <div class="actions">${btn('Guardar ficha', 'type="submit"', 'lg')}</div>
       </form>
     </div>
-  </section>${footer()}`;
+  </section>`;
 }
 
 /* =========================================================
@@ -823,4 +970,186 @@ export function zoomModal(c, i) {
 
 function notFound(title, href, label) {
   return `<section class="page"><div class="wrap"><div class="empty neo">${icon('search', 28)}<h3>${title}</h3>${linkBtn(label, href)}</div></div></section>`;
+}
+
+/* =========================================================
+   Comunidad
+   ========================================================= */
+const author = (id) => (id === 'club' ? { id: 'club', name: 'El Club del Constructor', club: true } : company(id) || { id, name: 'Socio del club' });
+const authorAvatar = (a, cls = 'sm') => (a.club ? `<span class="avatar ${cls} club">${emblem(24)}</span>` : avatar(a, cls));
+const cat = (id) => CATS.find((c) => c.id === id) || CATS[0];
+
+export function postCard(p) {
+  const u = me();
+  const a = author(p.by);
+  const c = cat(p.cat);
+  const liked = p.likes.includes(u.id);
+  const name = a.club ? `<b>${a.name}</b>` : `<a href="#socio-${a.id}"><b>${esc(a.name)}</b></a>`;
+  return `<article class="post neo" id="post-${p.id}">
+      <header>${authorAvatar(a, 'md')}<div>${name}<small>${a.club ? 'Equipo del club' : esc(a.zona || '')} · ${ago(p.date)}</small></div><span class="tag">${icon(c.icon, 14)}${c.name}</span></header>
+      <p class="about">${esc(p.text)}</p>
+      ${p.photo ? `<img class="p-photo" src="${p.photo}" alt="Foto de la publicación de ${esc(a.name)}" loading="lazy">` : ''}
+      <footer>
+        <button type="button" class="like" data-act="like" data-id="${p.id}" aria-pressed="${liked}">${icon('thumb', 17)}<span>Buen trabajo</span><b>${p.likes.length}</b></button>
+        <span class="cc">${icon('chat', 16)}${p.comments.length} ${p.comments.length === 1 ? 'respuesta' : 'respuestas'}</span>
+      </footer>
+      ${p.comments.length ? `<ul class="comments">${p.comments.map((m) => { const ma = author(m.by); return `<li>${authorAvatar(ma, 'xs')}<div><b>${esc(ma.name)}</b><small>${ago(m.date)}</small><p>${esc(m.text)}</p></div></li>`; }).join('')}</ul>` : ''}
+      <form class="reply" data-form="comment" data-id="${p.id}" novalidate>
+        <label class="sr" for="cm-${p.id}">Responder a ${esc(a.name)}</label>
+        <input id="cm-${p.id}" name="text" type="text" maxlength="400" placeholder="Responder…" autocomplete="off" required>
+        <button class="send sm" type="submit" aria-label="Enviar respuesta">${icon('send', 16)}</button>
+      </form>
+    </article>`;
+}
+
+export function feed(f) {
+  const list = state.posts.filter((p) => !f.cat || p.cat === f.cat).sort((a, b) => b.date.localeCompare(a.date));
+  if (!list.length) return `<div class="empty neo">${icon('chat', 28)}<h3>Nadie ha publicado aquí todavía</h3><p>Estrena tú la categoría.</p></div>`;
+  return list.map(postCard).join('');
+}
+
+export function comunidad(f, photo) {
+  const u = me();
+  const chips = [{ id: '', name: 'Todo', icon: 'grid' }, ...CATS]
+    .map((c) => `<button type="button" data-act="post-cat" data-cat="${c.id}" aria-pressed="${f.cat === c.id}">${icon(c.icon, 15)}${c.name}</button>`).join('');
+  const norms = [4, 5, 8].map((i) => `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${DECALOGO[i][0]}</span></li>`).join('');
+  return `<section class="page">
+    <div class="wrap">
+      <header class="page-h"><div><p class="kicker">Comunidad</p><h1>El foro del club</h1><p class="sub">Enseña una obra terminada, pregunta una duda del oficio, avisa de un hueco en tu agenda o junta un pedido con otros socios.</p></div></header>
+      <div class="feed-grid">
+        <div class="feed-main">
+          <form class="neo block composer" data-form="post" novalidate>
+            <div class="c-top">${avatar(u, 'md')}
+              <div class="f"><label class="sr" for="co-text">Escribe a la comunidad</label><textarea id="co-text" name="text" rows="3" maxlength="900" placeholder="¿Qué quieres compartir con los socios?" required></textarea></div></div>
+            ${photo ? `<div class="c-photo"><img src="${photo}" alt="Foto que vas a publicar"><button type="button" data-act="drop-post-photo" aria-label="Quitar la foto">${icon('x', 14)}</button></div>` : ''}
+            <p class="err" id="co-err" role="alert" hidden></p>
+            <div class="c-bar">
+              <label class="sr" for="co-cat">Categoría</label>
+              <select id="co-cat" name="cat">${opt(CATS.filter((c) => c.id !== 'avisos'), 'obras')}</select>
+              <label class="up" for="co-photo">${icon('image', 16)}Foto<input id="co-photo" type="file" accept="image/*" data-upload="post"></label>
+              ${btn('Publicar', 'type="submit"', 'sm')}
+            </div>
+          </form>
+          <div class="catbar" role="group" aria-label="Categorías">${chips}</div>
+          <div id="results" class="feed">${feed(f)}</div>
+        </div>
+        <aside class="feed-side">
+          <div class="neo block norms">
+            <h2>${icon('shield', 19)}Aquí se viene a sumar</h2>
+            <ol>${norms}</ol>
+            <a class="btn line sm" href="#decalogo"><span>Ver el decálogo</span></a>
+          </div>
+          <div class="neo block">
+            <h2>De qué se habla</h2>
+            <ul class="catcount">${CATS.map((c) => `<li>${icon(c.icon, 16)}<span>${c.name}</span><b>${state.posts.filter((p) => p.cat === c.id).length}</b></li>`).join('')}</ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* =========================================================
+   Solicitudes de clientes
+   ========================================================= */
+function reqCard(r) {
+  const u = me();
+  const lvl = level(u);
+  const g = gremio(r.gremio);
+  const mine = r.takers.includes(u.id);
+  const full = r.takers.length >= MAX_TAKERS;
+  const left = earlyLeft(r);
+  const early = left > 0;
+  const locked = lvl < 1 || (early && lvl < 2);
+  const slots = `<span class="slots" aria-label="${r.takers.length} de ${MAX_TAKERS} empresas">${[0, 1, 2].map((i) => `<i class="${i < r.takers.length ? 'on' : ''}"></i>`).join('')}<span>${r.takers.length} de ${MAX_TAKERS} empresas</span></span>`;
+  let cta;
+  if (lvl < 1) cta = `<a class="btn sm" href="#planes"><span>Abrir con Premium</span><i class="chip">${icon('lock', 14)}</i></a>`;
+  else if (early && lvl < 2) cta = `<span class="hint">${icon('clock', 15)} Para Premium en ${left} h</span>`;
+  else if (mine) cta = `<span class="hint ok">${icon('check', 16)}La estás presupuestando</span>`;
+  else if (full) cta = `<span class="st done">Completa</span>`;
+  else cta = `<button class="btn sm" type="button" data-act="take-client" data-id="${r.id}"><span>Quiero presupuestarla</span><i class="chip">${icon('arrow', 14)}</i></button>`;
+  return `<article class="creq neo ${locked ? 'locked' : ''} ${early ? 'early' : ''}">
+      <div class="top"><span class="tag">${icon(g.icon, 14)}${esc(g.name)}</span>${early ? `<span class="badge vip">${icon('crown', 13)}VIP primero</span>` : ''}<span class="when">${esc(r.origin)} · ${ago(r.date)}</span></div>
+      <h3>${esc(r.title)}</h3>
+      <ul class="facts"><li>${icon('pin', 15)}${esc(r.zona)}</li><li>${icon('calendar', 15)}${esc(r.when)}</li><li>${icon('euro', 15)}${esc(r.budget)}</li></ul>
+      <p class="about ${locked ? 'veil' : ''}" ${locked ? 'aria-hidden="true"' : ''}>${locked ? 'Los detalles de la obra y el contacto del cliente se abren con el plan que corresponde a esta solicitud.' : esc(r.desc)}</p>
+      <div class="foot">${slots}${cta}</div>
+    </article>`;
+}
+
+export function clientes() {
+  const u = me();
+  const lvl = level(u);
+  const list = [...state.clientReqs].sort((a, b) => b.date.localeCompare(a.date));
+  const mine = list.filter((r) => r.takers.includes(u.id)).length;
+  const gate = lvl < 1
+    ? `<div class="gate">
+        <div class="glow" aria-hidden="true"><i></i><i></i></div>
+        <span class="ic">${icon('lock', 26)}</span>
+        <div><h2>Las solicitudes de clientes son del plan <em>Premium</em></h2>
+          <p>Son presupuestos que los clientes piden al club. Cada una se reparte como mucho entre tres empresas, así no compites contra veinte.</p></div>
+        ${linkBtn('Ver planes', '#planes', 'lg')}
+      </div>`
+    : `<ul class="tiles three">
+        <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>
+        <li class="neo"><span>Las que estoy presupuestando</span><b>${mine}</b></li>
+        <li class="neo"><span>Comisión del club si firmas</span><b>${lvl === 2 ? '1,5 %' : '3 %'}</b><small>${lvl === 2 ? 'Tarifa VIP' : 'Con VIP baja al 1,5 %'}</small></li>
+      </ul>`;
+  return `<section class="page">
+    <div class="wrap">
+      <header class="page-h"><div><p class="kicker">Clientes</p><h1>Solicitudes de clientes</h1>
+        <p class="sub">Presupuestos que llegan al club por la web, las campañas y los colaboradores. El equipo del club los revisa y los publica aquí.</p></div>
+        ${planTag(lvl === 2 ? 'vip' : 'premium')}</header>
+      ${gate}
+      <div class="grid reqs">${list.map(reqCard).join('')}</div>
+      <p class="note">Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.</p>
+    </div>
+  </section>`;
+}
+
+export function takeModal(r) {
+  const lvl = level();
+  const left = MAX_TAKERS - r.takers.length;
+  return `<form data-form="take" data-id="${r.id}" class="ratef" novalidate>
+      <div class="who solo"><span class="avatar md club">${emblem(30)}</span><span><small>${esc(r.zona)} · ${esc(r.budget)}</small><b>${esc(r.title)}</b></span></div>
+      <ul class="terms">
+        <li>${icon('users', 17)}<span>Como mucho <b>tres empresas</b> por solicitud. ${left === 1 ? 'Queda <b>1 plaza</b>.' : `Quedan <b>${left} plazas</b>.`}</span></li>
+        <li>${icon('phone', 17)}<span>El club te pasa el <b>contacto del cliente</b> y tú le haces tu presupuesto.</span></li>
+        <li>${icon('percent', 17)}<span>Comisión del club: <b>${lvl === 2 ? '1,5 %' : '3 %'}</b>, solo si firmas la obra.</span></li>
+      </ul>
+      ${btn('Confirmar: quiero presupuestarla', 'type="submit"', 'block')}
+    </form>`;
+}
+
+/** Formulario que rellena un cliente desde la portada. */
+export function clientModal(text = '') {
+  return `<form data-form="client" class="form cform" novalidate>
+      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club te presenta hasta tres empresas que han firmado el decálogo. Tú eliges.</p></header>
+      <div class="f"><label for="cf-what">¿Qué quieres construir o reformar?</label><textarea id="cf-what" name="what" rows="3" maxlength="600" placeholder="Reforma integral de un piso de 90 m² en Palma…" required>${esc(text)}</textarea></div>
+      <div class="f2">
+        <div class="f"><label for="cf-gremio">Tipo de obra</label><select id="cf-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige una')}</select></div>
+        <div class="f"><label for="cf-zona">Municipio</label><select id="cf-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
+      </div>
+      <div class="f2">
+        <div class="f"><label for="cf-budget">Presupuesto aproximado</label><select id="cf-budget" name="budget">${opt(['Menos de 10.000 €', '10.000 – 30.000 €', '30.000 – 80.000 €', '80.000 – 200.000 €', 'Más de 200.000 €', 'Todavía no lo sé'], '30.000 – 80.000 €')}</select></div>
+        <div class="f"><label for="cf-when">¿Para cuándo?</label><input id="cf-when" name="when" type="text" maxlength="30" placeholder="Primavera de 2027"></div>
+      </div>
+      <div class="f2">
+        <div class="f"><label for="cf-name">Tu nombre</label><input id="cf-name" name="name" type="text" maxlength="50" autocomplete="name" required></div>
+        <div class="f"><label for="cf-contact">Teléfono o correo</label><input id="cf-contact" name="contact" type="text" maxlength="80" autocomplete="off" required></div>
+      </div>
+      <p class="err" id="cf-err" role="alert" hidden></p>
+      ${btn('Pedir mis presupuestos', 'type="submit"', 'lg block')}
+      <p class="hint center">Demo: no se envía a nadie. La solicitud aparece dentro de la plataforma, en «Clientes».</p>
+    </form>`;
+}
+
+export function clientDone(r) {
+  return `<div class="cdone">
+      <span class="ic">${icon('check', 28)}</span>
+      <h2>Recibido. Gracias.</h2>
+      <p>El equipo del club revisa tu solicitud y te presenta hasta <b>tres empresas</b> de ${esc(gremio(r.gremio).name.toLowerCase())} que trabajan en ${esc(r.zona)}.</p>
+      <div class="row center"><button class="btn" type="button" data-act="close-modal"><span>Entendido</span></button>
+      <button class="btn line" type="button" data-act="demo-login" data-go="clientes"><span>Ver cómo la recibe un socio</span></button></div>
+    </div>`;
 }
