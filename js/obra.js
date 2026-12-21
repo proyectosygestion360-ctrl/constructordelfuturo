@@ -77,7 +77,7 @@ function suave() {
   if (reduce()) return;
   const crear = () => {
     if (!S.on || S.lenis || !window.Lenis) return;
-    S.lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 1 });
+    S.lenis = new window.Lenis({ lerp: 0.16, wheelMultiplier: 1.1 });
   };
   if (window.Lenis) return crear();
   if (!document.querySelector('script[data-lenis]')) {
@@ -140,8 +140,7 @@ function heroSetup(root) {
   const sec = root.querySelector('.lx-hero');
   if (!sec) return;
   H.sec = sec;
-  H.cv = sec.querySelector('#heroCv');
-  H.ctx = H.cv.getContext('2d');
+  H.cam = sec.querySelector('.hcam');
   H.plate = sec.querySelector('#heroPlate');
   H.scrimL = sec.querySelector('.scrimL');
   H.scrimD = sec.querySelector('.scrimD');
@@ -151,25 +150,18 @@ function heroSetup(root) {
   H.aOn = null;
   H.bOn = false;
   H.ya = S.introHecha; // al repintar la misma portada, el texto sale ya puesto
-  H.visible = false;
   H.dibujado = '';
-  H.imgs = Array.from({ length: FOTOS }, (_, i) => {
-    const im = new Image();
-    im.decoding = 'async';
-    im.src = fuente(i);
-    im.onload = () => { im.ok = true; H.dibujado = ''; };
-    return im;
-  });
-  heroTam();
+  H.tam = '';
+  // Cuatro fotos apiladas: la tarjeta gráfica solo cambia su opacidad y la cámara.
+  H.imgs = [...sec.querySelectorAll('.hf')];
+  const resto = () => H.imgs.slice(1).forEach((im, k) => { if (!im.src) { im.decoding = 'async'; im.src = fuente(k + 1); } });
+  H.plate.addEventListener('load', () => { H.dibujado = ''; H.tam = ''; });
+  if (H.plate.complete && H.plate.naturalWidth) resto();
+  else H.plate.addEventListener('load', resto, { once: true });
   cortina(sec);
 }
 
-function heroTam() {
-  if (!H.cv) return;
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  H.cv.width = Math.round(innerWidth * dpr);
-  H.cv.height = Math.round(innerHeight * dpr);
-}
+function heroTam() { H.dibujado = ''; H.alto = 0; }
 
 /** Barras verticales que destapan la portada al cargar, de arriba abajo y en escalera. */
 function cortina(sec) {
@@ -230,8 +222,7 @@ function heroFrame(now, dt) {
   const p = clamp(raw / 0.82);
   // 0 → 0,6: la obra se levanta. 0,6 → 1: la cámara se acerca a la casa terminada.
   const tgt = p < 0.42 ? (0.6 * p) / 0.42 : 0.6 + (0.4 * (p - 0.42)) / 0.58;
-  const step = (tgt - H.t) * (1 - Math.exp(-9 * dt));
-  H.t += clamp(step, -0.6 * dt, 0.6 * dt);
+  H.t += (tgt - H.t) * (1 - Math.exp(-16 * dt));
   if (Math.abs(tgt - H.t) < 0.0015) H.t = tgt;
   if (reduce()) H.t = tgt;
   heroDibuja(H.t);
@@ -262,36 +253,37 @@ function heroDibuja(t) {
   const pos = b * (FOTOS - 1);
   const k = Math.min(FOTOS - 2, Math.floor(pos));
   const mezcla = smooth(clamp((pos - k - 0.15) / 0.7));
-  const base = H.imgs[k];
-  const top = H.imgs[k + 1];
-  if (!base?.ok) return;
-  const key = `${k}|${mezcla.toFixed(3)}|${viaje.toFixed(4)}|${b.toFixed(4)}|${H.cv.width}`;
+  const key = `${k}|${mezcla.toFixed(3)}|${viaje.toFixed(4)}|${b.toFixed(4)}|${innerWidth}x${innerHeight}`;
   if (key === H.dibujado) return;
   H.dibujado = key;
-  const ctx = H.ctx;
-  const W = H.cv.width;
-  const Hh = H.cv.height;
+  // Fundido entre la fase k y la siguiente.
+  H.imgs.forEach((im, i) => {
+    const o = i === k ? 1 : i === k + 1 && im.complete && im.naturalWidth ? mezcla : 0;
+    if (im._o !== o) { im._o = o; im.style.opacity = String(o); }
+  });
+  // Cámara: acercamiento lento a la casa. En ordenador la casa vive en el tercio derecho.
   const mov = small();
-  // En ordenador la casa vive en el tercio derecho para dejar el texto limpio a la izquierda.
   const Z = mov ? 1 + 0.035 * b + 0.16 * viaje : 1.2 + 0.03 * b + 0.14 * viaje;
   const ax = mov ? 0.76 - 0.06 * viaje : 0.16 + 0.24 * viaje;
   const ay = 0.5 - 0.05 * viaje;
-  const pinta = (im, alpha) => {
-    const s = Math.max(W / im.naturalWidth, Hh / im.naturalHeight) * Z;
-    const dw = im.naturalWidth * s;
-    const dh = im.naturalHeight * s;
-    ctx.globalAlpha = alpha;
-    ctx.drawImage(im, (W - dw) * ax, (Hh - dh) * ay, dw, dh);
-  };
-  ctx.globalAlpha = 1;
-  pinta(base, 1);
-  if (mezcla > 0.001 && top?.ok) pinta(top, mezcla);
-  ctx.globalAlpha = 1;
-  if (!H.visible) {
-    H.visible = true;
-    H.cv.style.opacity = '1';
-    H.plate.style.visibility = 'hidden';
+  const W = innerWidth;
+  const Hh = H.alto || (H.alto = H.sec.querySelector('.pin').clientHeight);
+  const ref = H.plate;
+  const nw = ref.naturalWidth || 1920;
+  const nh = ref.naturalHeight || 1084;
+  const s0 = Math.max(W / nw, Hh / nh);
+  const dw = nw * s0;
+  const dh = nh * s0;
+  // cada foto ocupa su tamaño real "cover", centrada; se mueve y escala el conjunto
+  const tam = `${Math.round(dw)}x${Math.round(dh)}`;
+  if (H.tam !== tam) {
+    H.tam = tam;
+    const css = `width:${dw.toFixed(1)}px;height:${dh.toFixed(1)}px;left:${((W - dw) / 2).toFixed(1)}px;top:${((Hh - dh) / 2).toFixed(1)}px`;
+    H.imgs.forEach((im) => { im.style.cssText = `${css};opacity:${im._o ?? (im === ref ? 1 : 0)}`; });
   }
+  const tx = (W - Z * dw) * ax - Z * (W - dw) / 2;
+  const ty = (Hh - Z * dh) * ay - Z * (Hh - dh) / 2;
+  H.cam.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${Z.toFixed(4)})`;
 }
 
 // ——— Galería 3D fijada ———
@@ -318,7 +310,9 @@ function galeriaTam() {
   const mov = small();
   G.pitch = mov ? innerWidth : innerWidth * 0.8;
   G.travel = G.pitch * (G.slides.length - 1);
-  G.sec.style.height = `${(innerHeight + G.travel) * (mov ? 1.1 : 1)}px`;
+  G.slides[0].style.transform = 'none';
+  G.cardMid = G.cards[0].offsetLeft + G.cards[0].offsetWidth / 2;
+  G.sec.style.height = `${innerHeight + G.travel * (mov ? 0.85 : 0.65)}px`;
 }
 
 function galeriaFrame() {
@@ -334,8 +328,7 @@ function galeriaFrame() {
     s.style.transform = `translate3d(${sx.toFixed(1)}px,0,0)`;
     G.txts[i].style.opacity = String(clamp(1 - Math.abs(sx / G.pitch) * 1.7));
     const card = G.cards[i];
-    const cr = card.getBoundingClientRect();
-    const d = (cr.left + cr.width / 2 - rest) / innerWidth;
+    const d = (sx + G.cardMid - rest) / innerWidth;
     const rot = clamp(d < 0 ? d * 120 : d * 70, -62, 32);
     card.style.transformOrigin = d < 0 ? '100% 50%' : '0% 50%';
     card.style.transform = `perspective(${(innerWidth * 0.9).toFixed(0)}px) rotateY(${rot.toFixed(2)}deg)`;

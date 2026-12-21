@@ -38,14 +38,14 @@ body[data-route="inicio"] { background: #fff; }
 .lx-btn.amber i { background: #1A1205; color: #FFD44B; }
 .lx-btn.dark { color: #fff; background: linear-gradient(180deg, #2A2B30, #0B0C0E); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 16px 34px -16px rgba(0, 0, 0, .7); }
 .lx-btn.dark i { background: linear-gradient(180deg, #FFD44B, #F3B111); color: #1A1205; }
-.lx .lx-btn.ghost, .lxnav .lx-btn.ghost { height: 54px; padding: 0 24px; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); font-size: 15.5px; }
+.lx .lx-btn.ghost, .lxnav .lx-btn.ghost { height: 54px; padding: 0 24px; color: #fff; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); font-size: 15.5px; }
 .lx .lx-btn.ghost:hover { background: rgba(255, 255, 255, .18); }
 .lx-btn.sm { height: 40px; padding: 0 18px; font-size: 14px; }
 .lx-btn:focus-visible { outline: 3px solid var(--amber, #F3B111); outline-offset: 3px; }
 
 /* ---------- Barra de arriba: píldora oscura centrada ---------- */
 body[data-shell="web"] #nav { padding: 14px 16px 0; }
-.nav.lxnav { width: min(1180px, 100%); height: 62px; margin: 0 auto; padding: 0 8px 0 10px; gap: 10px; border-radius: 999px; background: rgba(12, 13, 16, .74); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06); }
+.nav.lxnav { width: min(1180px, 100%); height: 62px; margin: 0 auto; padding: 0 8px 0 10px; gap: 10px; border-radius: 999px; background: linear-gradient(180deg, rgba(30, 31, 36, .94), rgba(12, 13, 16, .94)); box-shadow: 0 20px 44px -22px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06); }
 .lx-logo { display: inline-flex; align-items: center; gap: 10px; padding: 0 6px; color: #fff; font-size: 12.5px; line-height: 1.05; font-weight: 680; letter-spacing: -.005em; white-space: nowrap; }
 .lx-logo .emblem { border-radius: 30%; }
 .lxnav .links { gap: 2px; }
@@ -79,11 +79,11 @@ body[data-shell="web"] #nav { padding: 14px 16px 0; }
 .lx .stats .rv:nth-child(4) { transition-delay: .24s; }
 
 /* ---------- Portada: la casa que se levanta ---------- */
-.lx-hero { position: relative; height: 330vh; background: var(--paper); }
+.lx-hero { position: relative; height: 260vh; background: var(--paper); }
 .lx-hero .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
-#heroPlate, #heroCv { position: absolute; inset: 0; width: 100%; height: 100%; }
-#heroPlate { object-fit: cover; object-position: 72% 50%; }
-#heroCv { opacity: 0; transition: opacity .4s; }
+.lx-hero .hcam { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.lx-hero .hf { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; will-change: opacity; }
+.lx-hero .hf.on { opacity: 1; }
 #cells { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 9; pointer-events: none; }
 .lx-hero .scrimL { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(248, 239, 222, .96) 0%, rgba(248, 239, 222, .82) 30%, rgba(248, 239, 222, 0) 58%); pointer-events: none; }
 .lx-hero .scrimD { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, rgba(6, 7, 9, .82) 0%, rgba(6, 7, 9, .55) 34%, rgba(6, 7, 9, 0) 66%), linear-gradient(0deg, rgba(6, 7, 9, .55), rgba(6, 7, 9, 0) 40%); pointer-events: none; }
@@ -99,7 +99,7 @@ body[data-shell="web"] #nav { padding: 14px 16px 0; }
 #copyB .lx-lede { color: rgba(255, 255, 255, .78); }
 #copyB .lx-lede b { color: #fff; }
 #copyB .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: calc(38 * var(--u)); }
-.lx-hero .lx-hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #3A342B; background: rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 30px -16px rgba(60, 40, 0, .5); z-index: 3; }
+.lx-hero .lx-hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #3A342B; background: rgba(255, 255, 255, .86); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 30px -16px rgba(60, 40, 0, .5); z-index: 3; }
 .lx-hero .lx-hint i { width: 20px; height: 30px; border-radius: 12px; border: 2px solid currentColor; position: relative; opacity: .8; }
 .lx-hero .lx-hint i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: currentColor; animation: rueda 1.6s var(--ease) infinite; }
 @keyframes rueda { 0% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(9px); opacity: 0; } 100% { opacity: 0; } }
@@ -241,7 +241,6 @@ body[data-shell="web"] #nav { padding: 14px 16px 0; }
   .lx-hero .lx-lede { font-size: 15.5px; }
   .lx-hero .scrimL { background: linear-gradient(180deg, rgba(248, 239, 222, .97) 0%, rgba(248, 239, 222, .9) 38%, rgba(248, 239, 222, 0) 62%); }
   .lx-hero .scrimD { background: linear-gradient(0deg, rgba(6, 7, 9, .9) 0%, rgba(6, 7, 9, .7) 40%, rgba(6, 7, 9, 0) 72%); }
-  #heroPlate { object-position: 76% 50%; }
   #copyB .ctas { flex-direction: column; align-items: stretch; }
   #copyB .lx-btn { justify-content: space-between; }
   #copyB .lx-btn.ghost { justify-content: center; }

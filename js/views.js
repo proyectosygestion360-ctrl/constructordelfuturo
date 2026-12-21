@@ -412,8 +412,10 @@ export function landing() {
   return `<div class="lx">
   <section class="lx-hero" aria-labelledby="hero-h">
     <div class="pin">
-      <img id="heroPlate" src="img/web/obra/f0.webp" srcset="img/web/obra/f0-m.webp 1280w, img/web/obra/f0.webp 2560w" sizes="100vw" alt="" fetchpriority="high">
-      <canvas id="heroCv" aria-hidden="true"></canvas>
+      <div class="hcam" aria-hidden="true">
+        <picture><source media="(max-width: 820px), (orientation: portrait)" srcset="img/web/obra/f0-m.webp"><img class="hf on" id="heroPlate" src="img/web/obra/f0.webp" alt="" fetchpriority="high" width="1920" height="1084"></picture>
+        <img class="hf" alt="" width="1920" height="1078"><img class="hf" alt="" width="1920" height="1078"><img class="hf" alt="" width="1920" height="1078">
+      </div>
       <i class="scrimL" aria-hidden="true"></i>
       <i class="scrimD" aria-hidden="true"></i>
       <div class="copy split" id="copyA">
