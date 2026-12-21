@@ -1,0 +1,103 @@
+// Estado de la demo. Se guarda en el navegador de quien la usa (localStorage).
+// Cuando haya base de datos real, este es el único archivo que cambia.
+import { seed } from './data.js';
+
+const KEY = 'cdc:v1';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return s && s.v === 1 && Array.isArray(s.companies) ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+export let state = load() || seed();
+
+/** Guarda. Devuelve false si el navegador no deja (por ejemplo, sin espacio). */
+export function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function adopt(data) {
+  if (data && data.v === 1 && Array.isArray(data.companies)) state = data;
+}
+
+export function reset() {
+  state = seed();
+  save();
+}
+
+/* ---------- lecturas ---------- */
+export const me = () => state.companies.find((c) => c.id === state.me) || null;
+export const company = (id) => state.companies.find((c) => c.id === id) || null;
+export const job = (id) => state.jobs.find((j) => j.id === id) || null;
+export const reviewsOf = (id) => state.reviews.filter((r) => r.to === id).sort((a, b) => b.date.localeCompare(a.date));
+
+export function rating(id) {
+  const rs = state.reviews.filter((r) => r.to === id);
+  if (!rs.length) return { avg: 0, n: 0 };
+  return { avg: rs.reduce((s, r) => s + r.stars, 0) / rs.length, n: rs.length };
+}
+
+/** Un socio entra "en revisión" si tiene 3 o más valoraciones y su media no llega a 3. */
+export function underReview(id) {
+  const r = rating(id);
+  return r.n >= 3 && r.avg < 3;
+}
+
+export function threadWith(otherId, create = false) {
+  const mine = state.me;
+  let t = state.threads.find((x) => (x.a === mine && x.b === otherId) || (x.b === mine && x.a === otherId));
+  if (!t && create) {
+    t = { id: 't' + Date.now().toString(36), a: mine, b: otherId, msgs: [] };
+    state.threads.push(t);
+  }
+  return t || null;
+}
+
+export function myThreads() {
+  const mine = state.me;
+  return state.threads
+    .filter((t) => t.a === mine || t.b === mine)
+    .map((t) => {
+      const last = t.msgs[t.msgs.length - 1] || null;
+      return { ...t, other: t.a === mine ? t.b : t.a, last, unread: !!last && last.from !== mine && (t.seen || 0) < t.msgs.length };
+    })
+    .sort((x, y) => (y.last?.date || '').localeCompare(x.last?.date || ''));
+}
+
+export function completeness(c) {
+  const checks = [
+    [!!c.about && c.about.length > 40, 'Cuenta qué haces'],
+    [c.services.length >= 2, 'Añade tus servicios'],
+    [!!c.logo, 'Sube tu logo'],
+    [!!c.cover, 'Sube una foto de portada'],
+    [c.gallery.length >= 2, 'Sube fotos de tus obras'],
+    [!!c.web, 'Pon tu página web'],
+    [!!c.phone, 'Pon un teléfono'],
+  ];
+  const done = checks.filter(([ok]) => ok).length;
+  return { pct: Math.round((done / checks.length) * 100), todo: checks.filter(([ok]) => !ok).map(([, t]) => t) };
+}
+
+/* ---------- utilidades ---------- */
+export function slug(text) {
+  return String(text)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'socio';
+}
+
+export function uniqueId(base, list) {
+  let id = base, n = 2;
+  while (list.some((x) => x.id === id)) id = `${base}-${n++}`;
+  return id;
+}
