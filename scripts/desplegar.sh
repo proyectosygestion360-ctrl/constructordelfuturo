@@ -2,11 +2,12 @@
 # Despliega reglas, índices, funciones y web. La rama main va a producción;
 # cualquier otra, al canal de pruebas de la web.
 set -uo pipefail
+export NO_COLOR=1 FORCE_COLOR=0 CI=1
 # Si algo falla, deja las últimas líneas como aviso visible en GitHub.
 correr() {
   "$@" > /tmp/salida.log 2>&1; local r=$?
   if [ $r -ne 0 ]; then
-    tail -n 25 /tmp/salida.log | grep -v '^\s*$' | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=Despliegue::$l"; done
+    sed 's/\x1b\[[0-9;]*m//g' /tmp/salida.log | grep -iE 'error|denied|fail|permission|must|invalid|not found|unable' | grep -v '^\s*$' | tail -n 9 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=Despliegue::$l"; done
     exit $r
   fi
   cat /tmp/salida.log
