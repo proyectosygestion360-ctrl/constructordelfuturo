@@ -94,10 +94,9 @@ jobs:
       - name: Guardar el estado en el repositorio
         if: env.HAY_LLAVE == 'true' && always()
         run: |
-          [ -f docs/estado-despliegue.md ] || exit 0
           git config user.name "despliegue-club"
           git config user.email "despliegue@users.noreply.github.com"
-          git add docs/estado-despliegue.md js/firebase-config.js 2>/dev/null || true
+          for f in docs/estado-despliegue.md js/firebase-config.js; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -m "Estado del despliegue (${GITHUB_SHA::7})"
           git push origin HEAD:${{ github.ref_name }} || echo "::warning::No se pudo guardar el estado"

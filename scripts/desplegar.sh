@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # Despliega reglas, índices, funciones y web. La rama main va a producción;
 # cualquier otra, al canal de pruebas de la web.
-set -euo pipefail
+set -uo pipefail
+# Si algo falla, deja las últimas líneas como aviso visible en GitHub.
+correr() {
+  "$@" > /tmp/salida.log 2>&1; local r=$?
+  if [ $r -ne 0 ]; then
+    tail -n 25 /tmp/salida.log | grep -v '^\s*$' | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=Despliegue::$l"; done
+    exit $r
+  fi
+  cat /tmp/salida.log
+}
 P="$PROJECT"
 FB="npx -y firebase-tools@15"
 WEB="https://$P.web.app"
@@ -16,14 +25,15 @@ DOMINIO_FILE=config/dominio.txt
 } > functions/.env
 
 npm ci --prefix functions || npm i --prefix functions
-$FB deploy --only firestore,storage,functions --project "$P" --force --non-interactive
+correr $FB deploy --only firestore,storage,functions --project "$P" --force --non-interactive
 echo "::notice title=Servidor::Reglas, índices y funciones desplegados"
 
 if [ "$RAMA" = "main" ]; then
-  $FB deploy --only hosting --project "$P" --non-interactive
+  correr $FB deploy --only hosting --project "$P" --non-interactive
   URL="$WEB"
 else
-  $FB hosting:channel:deploy pruebas --expires 30d --project "$P" --json > /tmp/canal.json
+  correr $FB hosting:channel:deploy pruebas --expires 30d --project "$P" --json
+  cp /tmp/salida.log /tmp/canal.json
   URL=$(node -e "const r=require('/tmp/canal.json').result;console.log(Object.values(r)[0].url)")
 fi
 echo "::notice title=Web::$URL"
