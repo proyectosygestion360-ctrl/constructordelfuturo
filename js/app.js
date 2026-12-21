@@ -7,6 +7,8 @@ import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
 import { startHero, stopHero } from './hero.js';
+import { startEscenas, stopEscenas, seleccion, volar } from './escenas.js';
+import { GREMIOS } from './data.js';
 import * as V from './views.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -125,7 +127,7 @@ function pintar(route, html, shell) {
   if (route.anchor) requestAnimationFrame(() => document.getElementById(route.anchor)?.scrollIntoView({ behavior: 'instant' }));
   else window.scrollTo(0, changed ? 0 : y);
   if (route.name === 'chat') scrollChat();
-  if (route.name === 'inicio') startHero(); else stopHero();
+  if (route.name === 'inicio') { startHero(); startEscenas(); } else { stopHero(); stopEscenas(); }
   document.title = titleFor(route);
   if (foco && !changed) {
     const el = document.getElementById(foco.id);
@@ -231,6 +233,25 @@ function descargar(nombre, datos) {
 }
 
 /* ---------- acciones de botones ---------- */
+/** Abre el formulario del cliente ya rellenado con lo que eligió en la portada. */
+function abrirCliente(pre = {}, foto = null) {
+  openModal(R() ? C.clienteForm() : V.clientModal(), { mid: true });
+  const f = $('#modal-root form[data-form="client"]');
+  if (!f) return;
+  const set = (sel, v) => { const x = f.querySelector(sel); if (x && v) x.value = v; };
+  set('#cf-gremio', pre.gremio);
+  set('#cf-zona', pre.zona);
+  set('#cf-budget', pre.budget);
+  set('#cf-when', pre.cuando);
+  if (foto) {
+    const g = GREMIOS.find((x) => x.id === pre.gremio);
+    f.insertAdjacentHTML('afterbegin', `<figure class="cf-foto"><img src="${foto.currentSrc || foto.src}" alt=""><figcaption>${g ? g.name : ''}</figcaption></figure>`);
+    f.closest('.modal').style.animation = 'none';
+    volar(foto, f.querySelector('.cf-foto'));
+  }
+  f.querySelector('#cf-what')?.focus({ preventScroll: true });
+}
+
 const actions = {
   'ver-clave'(el) {
     const i = document.getElementById(el.dataset.for);
@@ -379,7 +400,11 @@ const actions = {
   },
 
   'client-form'() {
-    openModal(R() ? C.clienteForm() : V.clientModal(), { mid: true });
+    abrirCliente();
+  },
+
+  oficio(el) {
+    abrirCliente({ gremio: el.dataset.gremio }, el.querySelector('img'));
   },
 
   'take-client'(el) {
@@ -456,6 +481,10 @@ const actions = {
 
 /* ---------- formularios ---------- */
 const forms = {
+  buscar() {
+    abrirCliente(seleccion());
+  },
+
   async 'adm-rechazar'(form, d) {
     const motivo = d.get('motivo').trim();
     if (motivo.length < 5) return fail('rz-err', 'Escribe el motivo: le llega por correo.');

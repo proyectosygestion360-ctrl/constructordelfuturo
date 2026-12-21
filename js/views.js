@@ -184,6 +184,138 @@ const BOW = {
   r: [['piscina', 'Piscina en finca'], ['cocina', 'Cocina recién montada'], ['estructura', 'Estructura de hormigón'], ['carpinteria', 'Persianas mallorquinas'], ['alicatado', 'Solado'], ['fachada', 'Fachada en restauración']],
 };
 
+/* ---------- Escenario para clientes (diapositivas, anillos y buscador) ---------- */
+export const CINE = [
+  { img: 'slide-casa', t: ['Construye', 'tu casa'], h: 'Obra nueva', p: 'Casas de marès y cal, de la cimentación a las llaves, con empresas que firman el decálogo.' },
+  { img: 'slide-cocina', t: ['Reforma', 'sin sustos'], h: 'Reformas', p: 'Cocinas, baños y casas de pueblo. Presupuesto claro y quien firma, responde.' },
+  { img: 'slide-tejado', t: ['Tejados', 'y fachadas'], h: 'Cubiertas', p: 'Retejados, impermeabilización y fachadas, con oficios que ya trabajan juntos.' },
+];
+export const CUANDO = ['Lo antes posible', 'En 1 a 3 meses', 'En 3 a 6 meses', 'Más adelante'];
+export const PRESUPUESTOS = ['Menos de 10.000 €', '10.000 – 30.000 €', '30.000 – 80.000 €', '80.000 – 200.000 €', 'Más de 200.000 €', 'Todavía no lo sé'];
+
+function cineSection() {
+  const slides = CINE.map((s, i) => `<div class="cs${i === 0 ? ' on' : ''}" data-i="${i}">
+      <div class="cph" style="background-image:url(img/web/${s.img}.webp)"></div>
+      <p class="ttl" aria-hidden="true">${s.t.map((w) => `<span class="ln"><span class="w">${w}</span></span>`).join('')}</p>
+    </div>`).join('');
+  // de arriba abajo: la última diapositiva arriba, como en la plantilla
+  const thumbs = CINE.map((s, i) => `<button type="button" class="th${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="Ver ${s.h.toLowerCase()}" aria-pressed="${i === 0}">
+      <img src="img/web/${s.img}-mini.webp" alt="" width="180" height="180" loading="lazy"></button>`).reverse().join('');
+  const field = (k, ic, label, sub) => `<div class="bf" data-k="${k}">
+      <button type="button" class="bf-b" data-act="bf-open" data-k="${k}" aria-expanded="false" aria-haspopup="true">
+        ${icon(ic, 17)}<span><b data-v="${k}">${label}</b><small>${sub}</small></span></button>
+      <div class="bf-pop" role="group" aria-label="${sub}" hidden></div>
+    </div>`;
+  return `<section class="cine" id="tu-obra" aria-labelledby="cine-h">
+    <h2 class="sr" id="cine-h">Para clientes: cuéntanos tu obra y te presentamos hasta tres empresas del club</h2>
+    <div class="cine-stack">${slides}<i class="cine-mist" aria-hidden="true"></i></div>
+    <div class="cine-dust" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="cine-rail" aria-label="Tipos de obra">
+      <i class="ring r1" aria-hidden="true"></i><i class="ring r2" aria-hidden="true"></i>
+      ${thumbs}
+      <i class="conn" aria-hidden="true"></i>
+      <div class="cap" aria-live="polite"><i class="bar" aria-hidden="true"></i><div class="txt"><b>${CINE[0].h}</b><p>${CINE[0].p}</p></div></div>
+    </div>
+    <div class="cine-fade" aria-hidden="true"></div>
+    <form class="buscador" data-form="buscar" aria-label="Pedir presupuesto">
+      ${field('gremio', 'briefcase', 'Tu obra', 'Elige el tipo')}
+      ${field('zona', 'pin', 'Mallorca', 'Elige el municipio')}
+      ${field('cuando', 'calendar', 'Cuándo', 'Elige el plazo')}
+      ${field('budget', 'euro', 'Presupuesto', 'Aproximado')}
+      <button class="bf-go" type="submit" aria-label="Seguir: contar mi obra">${icon('arrow', 20)}<span>Pedir presupuestos</span></button>
+    </form>
+  </section>`;
+}
+
+/** Contenido de cada desplegable del buscador. */
+export function buscadorPop(k, sel = {}) {
+  const item = (v, label, ic = '') => `<button type="button" class="bp-i${sel[k] === v ? ' on' : ''}" data-act="bf-pick" data-k="${k}" data-v="${esc(v)}">${ic ? icon(ic, 16) : ''}<span>${esc(label)}</span></button>`;
+  if (k === 'gremio') return `<div class="bp-grid">${GREMIOS.map((g) => item(g.id, g.name, g.icon)).join('')}</div>`;
+  if (k === 'zona') return `<input class="bp-q" type="search" placeholder="Busca tu municipio" aria-label="Busca tu municipio" data-bfq autocomplete="off">
+      <div class="bp-list">${ZONAS.map((z) => item(z, z)).join('')}</div>`;
+  if (k === 'cuando') return `<div class="bp-list short">${CUANDO.map((x) => item(x, x)).join('')}</div>`;
+  return `<div class="bp-list short">${PRESUPUESTOS.map((x) => item(x, x)).join('')}</div>`;
+}
+
+/* ---------- Oficios (tarjetas con foto) ---------- */
+const OFICIOS = [
+  ['obra-nueva', 'villa', 'Casas y chalets'], ['reformas', 'interior', 'Casas de pueblo y pisos'], ['cubiertas', 'tejado', 'Teja árabe e impermeabilización'],
+  ['estructuras', 'estructura', 'Forjados, muros y cimientos'], ['piscinas', 'piscina', 'Nuevas y rehabilitadas'], ['carpinteria', 'carpinteria', 'Persianas mallorquinas y puertas'],
+  ['solados', 'alicatado', 'Suelos, baños y cocinas'], ['fontaneria', 'bano', 'Baños, agua y saneamiento'],
+];
+
+function oficiosSection() {
+  return `<section class="sec oficios" id="oficios">
+    <div class="wrap">
+      <header class="sec-h row">
+        <div><p class="kicker">Para clientes · Oficios del club</p><h2>Elige el oficio y te presentamos <mark>a quien mejor lo hace</mark></h2></div>
+        <button class="btn line" type="button" data-act="client-form"><span>Cuéntanos tu obra</span><i class="chip">${icon('arrow', 16)}</i></button>
+      </header>
+      <div class="of-grid">${OFICIOS.map(([id, img, sub], i) => `<button type="button" class="of" data-act="oficio" data-gremio="${id}" style="--d:${(i % 4) * 90}ms">
+          <img src="img/obras/${img}.webp" alt="" loading="lazy" width="720" height="960">
+          <span class="of-pill">${icon('arrow', 13)}Pedir presupuesto</span>
+          <span class="of-txt"><b>${esc(gremio(id).name)}</b><small>${icon('pin', 13)}${sub}</small></span>
+        </button>`).join('')}</div>
+    </div>
+  </section>`;
+}
+
+/* ---------- Recorrido "de solar a llaves" ---------- */
+export const RIDE = [
+  { img: 'fase-1', n: 'Solar', pct: 0, txt: 'Topografía, proyecto y licencia. Antes de mover tierra ya sabes quién hace cada cosa.',
+    tags: [['Topografía', 0.69, 0.6], ['Proyecto y licencia', 0.42, 0.52]] },
+  { img: 'fase-2', n: 'Cimientos', pct: 15, txt: 'Excavación, ferralla y hormigón. Oficios del club que se conocen y se coordinan.',
+    tags: [['Excavación', 0.66, 0.36], ['Cimentación', 0.42, 0.6]] },
+  { img: 'fase-3', n: 'Estructura', pct: 40, txt: 'Pilares, forjados y grúa. Plazos por escrito y obra limpia.',
+    tags: [['Estructura de hormigón', 0.46, 0.42], ['Grúa torre', 0.61, 0.2]] },
+  { img: 'fase-4', n: 'Fachada', pct: 75, txt: 'Marès, cal y carpintería. Lo que se ve durante cincuenta años.',
+    tags: [['Cantería · marès', 0.38, 0.42], ['Andamios', 0.64, 0.44]] },
+  { img: 'fase-5', n: 'Llaves', pct: 100, txt: 'Instalaciones, remates y entrega. Al terminar, valoras a cada empresa con estrellas.',
+    tags: [['Carpintería exterior', 0.5, 0.52], ['Jardín y cerramiento', 0.32, 0.64]] },
+];
+
+function rideSection() {
+  const layers = RIDE.map((r, k) => `<div class="rl" data-k="${k}"><img src="img/web/${r.img}.webp" alt="" ${k ? 'loading="lazy"' : ''} width="1360" height="768"></div>`).join('');
+  const tags = RIDE.flatMap((r, k) => r.tags.map(([t, u, v]) => `<div class="rtag" data-k="${k}" data-u="${u}" data-v="${v}"><span>${t}</span><i></i><b></b></div>`)).join('');
+  return `<section class="ride" id="de-solar-a-llaves" aria-labelledby="ride-h">
+    <div class="ride-stage">
+      <div class="ride-layers" aria-hidden="true">${layers}<i class="ride-shade"></i></div>
+      <div class="ride-ui">
+        <div class="ride-hero">
+          <p class="eyebrow">De solar a llaves</p>
+          <h2 id="ride-h">Una obra. <br>Todos los oficios.</h2>
+          <p class="ride-lede">Baja y recorre una casa en Mallorca, fase a fase, con las empresas del club.</p>
+          <span class="ride-hint" aria-hidden="true"><i></i>Desliza</span>
+        </div>
+        <div class="ride-rail" aria-hidden="true">
+          <b class="top">05</b><i class="line"></i><span class="word">Fases</span><i class="rdot"></i>
+          <span class="lab" data-roll="fase"><span>01</span></span>
+          <span class="stat"><b data-roll="pct"><span>0</span></b><em>%</em><small>de la obra</small></span>
+        </div>
+        <div class="ride-count" aria-hidden="true">
+          <span class="sm" data-roll="sm"><span>Fase</span></span>
+          <span class="big"><span class="bw" data-roll="nombre"><span>${RIDE[0].n}</span></span><span class="rnum" data-roll="num"><span>01</span></span></span>
+        </div>
+        <p class="ride-txt" aria-live="polite">${RIDE[0].txt}</p>
+        <div class="ride-dashes" aria-hidden="true">${RIDE.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>
+        ${tags}
+        <div class="ride-fin">
+          <div class="fin">
+            <p class="eyebrow fx">El Club del Constructor</p>
+            <h2 class="fx">De solar a llaves, <br>con un solo club.</h2>
+            <p class="fx">Te presentamos hasta tres empresas por obra. Todas han firmado el mismo compromiso.</p>
+          </div>
+          <div class="fcta fx">
+            <button class="btn lg" type="button" data-act="client-form"><span>Cuéntanos tu obra</span><i class="chip">${icon('arrow', 18)}</i></button>
+            <a class="btn glassy lg" href="#alta"><span>Soy constructor</span></a>
+          </div>
+        </div>
+      </div>
+      <ol class="sr">${RIDE.map((r) => `<li>${r.n}: ${r.txt}</li>`).join('')}</ol>
+    </div>
+  </section>`;
+}
+
 const valoresCards = (cls = '') => `<div class="valores ${cls}">${VALORES.map((v, i) => `<article>
     <span class="vn">0${i + 1}</span><span class="ic">${icon(v.icon, 26)}</span>
     <h3>${v.name}</h3><p>${v.text}</p></article>`).join('')}</div>`;
@@ -227,6 +359,8 @@ export function landing() {
     <i class="rule" aria-hidden="true"></i>
   </section>
 
+  ${cineSection()}
+
   <section class="sec slim" id="clientes-web">
     <div class="wrap">
       <ol class="cstrip neo">
@@ -236,6 +370,10 @@ export function landing() {
       </ol>
     </div>
   </section>
+
+  ${oficiosSection()}
+
+  ${rideSection()}
 
   <section class="sec" id="valores">
     <div class="wrap">
