@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA } from './inicio.js';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
@@ -324,6 +324,7 @@ const actions = {
     const open = nav.classList.toggle('open');
     el.setAttribute('aria-expanded', open);
     el.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+    pausaScroll(open);
   },
 
   scroll(el) {
@@ -875,6 +876,7 @@ const closeMenu = () => {
   const b = nav.querySelector('.menu-b');
   b?.setAttribute('aria-expanded', 'false');
   b?.setAttribute('aria-label', 'Abrir el menú');
+  pausaScroll(false);
 };
 
 document.addEventListener('click', (e) => {

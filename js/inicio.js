@@ -45,6 +45,7 @@ export function startInicio() {
     stats: [...root.querySelectorAll('.ox-stat .onum')], nav: document.getElementById('nav'),
   });
   S.pOn = S.cOn = null;
+  S.top = null;
   // las secciones de después (vídeo, planes, pie) aparecen al entrar en pantalla
   const rv = [...root.querySelectorAll('.lx .rv')];
   if ('IntersectionObserver' in window) {
@@ -84,10 +85,18 @@ export function stopInicio() {
   document.documentElement.classList.remove('lenis', 'lenis-smooth');
   document.documentElement.style.overflow = '';
   document.querySelector('.ox-load')?.remove();
+  L.cargando = false; // si se repinta en plena carga, la carga se da por terminada
   document.getElementById('nav')?.classList.remove('ox-top');
 }
 
 /** Lleva a un punto de la historia (anclas con data-s) o a cualquier elemento. */
+// el menú a pantalla completa congela el scroll mientras está abierto
+export function pausaScroll(on) {
+  document.documentElement.classList.toggle('menu-on', on);
+  if (on) S.lenis?.stop();
+  else if (!L.cargando) S.lenis?.start();
+}
+
 export function irA(el) {
   if (!el) return;
   let y = null;
@@ -102,7 +111,7 @@ function suave() {
   const crear = () => {
     if (!S.on || S.lenis || !window.Lenis) return;
     S.lenis = new window.Lenis({ lerp: 0.1, smoothWheel: true, autoRaf: false });
-    if (L.cargando) S.lenis.stop();
+    if (L.cargando && document.querySelector('.ox-load')) S.lenis.stop();
   };
   if (window.Lenis) return crear();
   let s = document.querySelector('script[data-lenis]');

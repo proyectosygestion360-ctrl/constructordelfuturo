@@ -62,7 +62,7 @@ export function nav(route, shell) {
     return `<div class="nav lxnav ${inicio ? 'on-hero' : ''}">
       <a class="lx-logo" href="#inicio" aria-label="El Club del Constructor, inicio">${emblem(34)}<span>El Club del Constructor</span></a>
       <nav class="links" id="nav-links" aria-label="Principal">
-        ${VIDEO_ALEX ? ir('video', 'Vídeo') : ''}
+        ${VIDEO_ALEX ? ir('video', 'Por qué entrar') : ''}
         ${ir('club', 'El club')}
         ${ir('dentro', 'Plataforma')}
         ${ir('como-funciona', 'Cómo funciona')}
