@@ -206,3 +206,9 @@
 @media (prefers-reduced-motion: reduce) {
   .ox *, .ox-load * { transition: none !important; animation: none !important; }
 }
+
+/* Lenis: el scroll suave del navegador frena a Lenis y la página no baja */
+html.lenis, html.lenis body { height: auto; }
+html.lenis, .lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: clip; }
