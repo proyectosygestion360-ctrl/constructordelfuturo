@@ -121,6 +121,11 @@ await ir(a, 'obras'); await a.waitForSelector('.ct-obra'); await a.captura('14-m
 console.log('\n▸ El equipo');
 const j = await pagina(jefe);
 await ir(j, 'obras'); await j.waitForSelector('.ct-obra'); await j.captura('15-control-obras');
+for (const [alto, quien, p] of [[900, 'equipo', j], [768, 'equipo', j], [700, 'equipo', j], [900, 'socio', a], [768, 'socio', a], [660, 'socio', a]]) {
+  await p.setViewportSize({ width: 1440, height: alto }); await p.waitForTimeout(120);
+  ok(await p.evaluate(() => { const r = document.querySelector('.rail'); return r.scrollHeight <= r.clientHeight + 1; }), `el menú del ${quien} cabe entero con ${alto} de alto`);
+}
+await a.setViewportSize({ width: 1440, height: 900 }); await j.setViewportSize({ width: 1440, height: 900 });
 await ir(j, `contrato-${cid}`); await texto(j, 'Lo ves como equipo'); ok(!(await j.$('.ct form')), 'el equipo lo lee, pero no puede firmar por nadie');
 await ir(j, 'clientes'); await j.waitForSelector(`a[href="#contrato-${cid}"]`); await j.captura('16-control-clientes');
 

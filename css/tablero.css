@@ -20,7 +20,9 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
   .solo-movil { display: none; }
 }
 @media (min-width: 861px) and (max-height: 800px) { .rail i { width: 40px; height: 40px; } .rail a { gap: 2px; font-size: 11px; } }
-@media (min-width: 861px) and (max-height: 690px) { .rail { gap: 0; padding: 0; } .rail i { width: 32px; height: 32px; } .rail a { gap: 1px; font-size: 10.5px; padding-bottom: 2px; } }
+@media (min-width: 861px) and (max-height: 960px) { .rail:has(a:nth-of-type(11)) i { width: 40px; height: 40px; } .rail:has(a:nth-of-type(11)) a { gap: 2px; font-size: 11px; } }
+@media (min-width: 861px) and (max-height: 820px) { .rail:has(a:nth-of-type(11)) { gap: 0; padding: 0; } .rail:has(a:nth-of-type(11)) i { width: 32px; height: 32px; } .rail:has(a:nth-of-type(11)) a { gap: 1px; font-size: 10.5px; padding-bottom: 2px; } }
+@media (min-width: 861px) and (max-height: 720px) { .rail { gap: 0; padding: 0; } .rail i { width: 32px; height: 32px; } .rail a { gap: 1px; font-size: 10.5px; padding-bottom: 2px; } }
 
 /* botones de avisos y cuenta, y lo que despliegan */
 .tb-pop { position: relative; }
