@@ -47,14 +47,15 @@ export function nav(route, shell) {
   const is = (...names) => (names.includes(route.name) ? 'aria-current="page"' : '');
   if (shell === 'web') {
     const right = u
-      ? `<a class="btn sm" href="#panel"><span>Ir a mi plataforma</span></a>`
+      ? `<a class="lx-btn amber sm" href="#panel"><span>Mi plataforma</span></a>`
       : R()
         ? nube.user
-          ? `${esStaff() ? '<a class="btn sm white" href="#admin">Administración</a>' : ''}
-             <a class="btn sm" href="${nube.rol === 'pausado' ? '#mis-datos' : '#alta'}"><span>${nube.rol === 'pausado' ? 'Mi cuenta' : 'Terminar mi alta'}</span></a>
-             <button class="icon-b out" type="button" data-act="logout" aria-label="Salir de la cuenta" title="Salir">${icon('logout', 18)}</button>`
-          : `<a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`
-        : `<a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`;
+          ? `${esStaff()
+              ? '<a class="lx-btn amber sm" href="#admin"><span>Administración</span></a>'
+              : `<a class="lx-btn amber sm" href="${nube.rol === 'pausado' ? '#mis-datos' : '#alta'}"><span>${nube.rol === 'pausado' ? 'Mi cuenta' : 'Terminar mi alta'}</span></a>`}
+             <button class="lx-in" type="button" data-act="logout">Salir</button>`
+          : `<a class="lx-in" href="#entrar">Entrar</a><a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`
+        : `<button class="lx-in" type="button" data-act="demo-login">Ver demo</button><a class="lx-btn amber sm" href="#alta"><span>Únete gratis</span></a>`;
     const acceso = u || (R() && nube.user) ? ''
       : R() ? '<a class="acc" href="#entrar">Entrar</a>' : '<button class="acc" type="button" data-act="demo-login">Ver demo</button>';
     const inicio = route.name === 'inicio';

@@ -45,6 +45,13 @@ else
 fi
 echo "::notice title=Web::$URL"
 
+# Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
+echo "── Últimos errores de las funciones (12 h) ──"
+gcloud logging read 'resource.type="cloud_run_revision" AND severity>=ERROR' --project "$P" --freshness=12h --limit 15 \
+  --format='value(timestamp,resource.labels.service_name,textPayload,jsonPayload.message)' 2>/dev/null \
+  | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/[correo]/g' | cut -c1-420 || true
+echo "── fin ──"
+
 # Cuenta de administración: se crea la primera vez y su dueño recibe un enlace para poner la contraseña.
 PROJECT="$P" node scripts/crear-admin.mjs || echo "::warning title=Administración::No se pudo preparar la cuenta de administración"
 

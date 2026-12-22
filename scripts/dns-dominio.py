@@ -136,6 +136,15 @@ if RESEND:
 else:
     aviso("Correo del dominio", "Sin llave de Resend: no preparo el correo.", "warning")
 
+# Google Search Console: el registro que demuestra que el dominio es nuestro (un valor por línea).
+try:
+    for linea in open("config/verificaciones-dns.txt", encoding="utf-8"):
+        linea = linea.strip()
+        if linea and not linea.startswith("#"):
+            querer("", "TXT", linea)
+except FileNotFoundError:
+    pass
+
 # ---------- 2. Escribirlos en Google Cloud DNS ----------
 DNS = f"https://dns.googleapis.com/dns/v1/projects/{P}/managedZones/{ZONA}"
 st, d = google("GET", f"{DNS}/rrsets?maxResults=1000")

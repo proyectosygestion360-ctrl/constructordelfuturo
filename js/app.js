@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=5';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=6';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
@@ -64,10 +64,10 @@ function render() {
     if (!R()) { toast('Firma el decálogo para entrar en la plataforma. Es gratis.'); return go('alta'); }
     if (route.name === 'admin' && nube.user) return go('panel');
     if (!nube.user) toast('Entra con tu cuenta para ver la plataforma.');
-    return go(nube.user ? 'alta' : 'entrar');
+    return go(nube.user ? (staff() ? 'admin' : 'alta') : 'entrar');
   }
   if (route.name === 'alta' && me()) return go('panel');
-  if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : 'alta'); after = null; return go(to); }
+  if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : staff() ? 'admin' : 'alta'); after = null; return go(to); }
 
   if (route.name === 'chat') {
     const t = threadWith(route.id);
@@ -113,6 +113,7 @@ function pintar(route, html, shell) {
   const changed = key !== lastRoute;
   const y = window.scrollY;
   view.innerHTML = html;
+  document.documentElement.classList.remove('pre');
   view.dataset.route = route.name;
   document.body.dataset.route = route.name;
   document.body.dataset.shell = shell;

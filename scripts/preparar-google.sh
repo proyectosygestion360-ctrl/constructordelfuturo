@@ -25,6 +25,13 @@ for ROLE in roles/cloudbuild.builds.builder roles/artifactregistry.writer roles/
     --role="$ROLE" --condition=None --quiet >/dev/null 2>&1 || true
 done
 
+# 2b. Permisos del servidor en marcha: las funciones leen y escriben la base de datos, gestionan cuentas
+#     (roles, enlaces de contraseña) y borran archivos. En proyectos nuevos no vienen dados.
+for ROLE in roles/datastore.user roles/firebaseauth.admin roles/storage.objectAdmin; do
+  gcloud projects add-iam-policy-binding "$P" --member="serviceAccount:${NUM}-compute@developer.gserviceaccount.com" \
+    --role="$ROLE" --condition=None --quiet >/dev/null 2>&1 && ok "Permiso del servidor" "$ROLE" || fallo "Permiso del servidor" "No se pudo dar $ROLE"
+done
+
 # 3. Base de datos en Madrid.
 if ! gcloud firestore databases describe --database='(default)' --project "$P" >/dev/null 2>&1; then
   gcloud firestore databases create --location="$REGION" --type=firestore-native --project "$P" \

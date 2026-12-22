@@ -52,7 +52,7 @@ async function registrar(p, email) {
   const u = await A.getUserByEmail(email);
   await A.updateUser(u.uid, { emailVerified: true });
   await p.click('[data-act=comprobar]');
-  await esperarTexto(p, 'Crea tu ficha');
+  await p.waitForSelector('#al-name', { timeout: 20000 }); // la ficha (para el admin es opcional y cambia el título)
   return u.uid;
 }
 

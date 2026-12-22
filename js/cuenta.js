@@ -71,10 +71,13 @@ export function alta() {
         </div>
       </div>`);
   }
-  return pagina(porque('Tu ficha y tu <em>firma</em>', 'Lo último: cuéntanos quién eres y firma el decálogo. Revisamos cada alta a mano antes de que tu ficha salga en el directorio público.'),
+  const admin = ['admin', 'moderador'].includes(nube.rol);
+  return pagina(porque(admin ? 'La ficha de <em>tu empresa</em>' : 'Tu ficha y tu <em>firma</em>', admin
+    ? 'Ya administras el club con esta cuenta. Esta ficha es aparte y opcional: rellénala solo si quieres que tu empresa salga en el directorio como una más.'
+    : 'Lo último: cuéntanos quién eres y firma el decálogo. Revisamos cada alta a mano antes de que tu ficha salga en el directorio público.'),
     `<form class="neo block form" data-form="alta" novalidate>
-      ${pasos(3)}
-      <h2>Crea tu ficha</h2>
+      ${admin ? `<p class="aviso-admin"><b>Estás dentro como administrador.</b> Para aprobar altas, planes y solicitudes ve al <a href="#admin">panel de administración</a>. No necesitas esta ficha para administrar.</p>` : pasos(3)}
+      <h2>${admin ? 'Ficha de empresa (opcional)' : 'Crea tu ficha'}</h2>
       <div class="f"><label for="al-name">Nombre de tu empresa o tu nombre</label><input id="al-name" name="name" type="text" maxlength="80" placeholder="Reformas García" autocomplete="organization" required></div>
       <fieldset class="segf small">
         <legend>¿Qué eres?</legend>

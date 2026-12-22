@@ -1,0 +1,3 @@
+# Registros TXT del dominio principal que piden servicios externos para comprobar que es nuestro.
+# Uno por línea. Son públicos (se publican en el DNS), no son contraseñas.
+google-site-verification=JptOcS6eSYshu1aY7V2ZjuMN9fY5IYBmMFpmfxwwTgE

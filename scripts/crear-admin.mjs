@@ -4,6 +4,7 @@
 // Se ejecuta en cada despliegue, pero cada correo se atiende una sola vez.
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { marco } from '../functions/marco-correo.js';
 
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -27,7 +28,11 @@ const auth = getAuth();
 const db = getFirestore();
 const marca = db.doc('sistema/admins-iniciales');
 
-const WEB = process.env.WEB_URL || 'https://elclubdelconstructor.org';
+// Mismo remitente y misma web que el resto de correos (los deja escritos el despliegue en functions/.env).
+const cfg = Object.fromEntries((() => { try { return readFileSync(new URL('../functions/.env', import.meta.url), 'utf8'); } catch { return ''; } })()
+  .split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]));
+const WEB = process.env.WEB_URL || cfg.WEB_URL || 'https://elclubdelconstructor.org';
+const REMITENTE = process.env.REMITENTE || cfg.REMITENTE || 'El Club del Constructor <hola@elclubdelconstructor.org>';
 const html = (enlace) => marco({
   web: WEB,
   titulo: 'Tu cuenta de <b>administración</b> está lista',
@@ -46,7 +51,7 @@ async function porResend(email, enlace) {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      from: 'El Club del Constructor <club@proyectosygestion360.com>',
+      from: REMITENTE,
       to: [email], subject: 'Tu cuenta de administración del Club del Constructor', html: html(enlace),
     }),
   });
