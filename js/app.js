@@ -6,9 +6,10 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=17';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=18';
 import { seleccion, volar } from './escenas.js';
-import { startPanel, stopPanel } from './panel.js';
+import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
+import * as T from './tablero.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
 import * as G from './agenda.js';
@@ -31,9 +32,9 @@ let lastRoute = '';
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
 const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
-// Rutas con sesión pero sin ficha de socio: los datos de la cuenta y el panel del equipo.
-const CUENTA = ['mis-datos', 'admin'];
-const SIMPLE = [...PUBLIC, ...CUENTA, 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+// Pantallas del equipo del club (administrador y moderador).
+const EQUIPO = ['altas', 'registro', 'directorio'];
+const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
@@ -46,6 +47,9 @@ function parse() {
   return { name: 'inicio', anchor: h };
 }
 
+let verificando = false;
+/** Cambia de pantalla sin dejar la anterior en el botón «atrás». */
+const ir = (hash) => { history.replaceState(null, '', '#' + hash); render(); };
 const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; };
 
 function persist() {
@@ -55,20 +59,27 @@ function persist() {
 /* ---------- pintar ---------- */
 function render() {
   const route = parse();
-  if (R() && !nube.listo) return pintar(route, C.cargando(), 'web');
+  if (R() && !nube.listo) return pintar(route, C.cargando(), PUBLIC.includes(route.name) && route.name !== 'entrar' ? 'web' : 'acceso');
 
   // Quién puede ver qué.
-  if (R() && nube.rol === 'pausado' && !PUBLIC.includes(route.name) && route.name !== 'mis-datos') return pintar(route, C.pausada(), 'web');
-  const conCuenta = CUENTA.includes(route.name) && nube.user && (route.name !== 'admin' || staff());
-  if (!PUBLIC.includes(route.name) && !me() && !conCuenta) {
+  if (R() && nube.rol === 'pausado' && !PUBLIC.includes(route.name) && route.name !== 'mis-datos') return pintar(route, C.pausada(), 'acceso');
+  if (route.name === 'admin') { T.tb.modo = 'club'; return ir('panel'); }          // enlace antiguo, aún sale en correos
+  if (!PUBLIC.includes(route.name) && !me() && !(route.name === 'mis-datos' && nube.user)) {
     after = location.hash.slice(1);
     if (!R()) { toast('Firma el decálogo para entrar en la plataforma. Es gratis.'); return go('alta'); }
-    if (route.name === 'admin' && nube.user) return go('panel');
     if (!nube.user) toast('Entra con tu cuenta para ver la plataforma.');
-    return go(nube.user ? (staff() ? 'admin' : 'alta') : 'entrar');
+    return go(nube.user ? 'alta' : 'entrar');
   }
-  if (route.name === 'alta' && me()) return go('panel');
-  if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : staff() ? 'admin' : 'alta'); after = null; return go(to); }
+  if (EQUIPO.includes(route.name) && !staff()) return ir('panel');
+  if (EQUIPO.includes(route.name)) T.tb.modo = 'club';
+  if (route.name === 'registro' && nube.rol !== 'admin') return ir('panel');
+  if (me()?.club && ['mi-ficha', 'publicar'].includes(route.name)) return ir('panel');
+  if (me()?.club && route.name === 'socio' && route.id === state.me) return ir('panel');
+  // Al confirmar el correo, quien administra va directo a su panel. La ficha de empresa la añade luego si quiere.
+  if (route.name === 'alta' && nube.user && !nube.user.emailVerified) verificando = true;
+  if (route.name === 'alta' && me() && (!me().club || verificando)) { verificando = false; return ir('panel'); }
+  if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : 'alta'); after = null; return ir(to); }
+  const club = T.enClub();
 
   if (route.name === 'chat') {
     const t = threadWith(route.id);
@@ -85,27 +96,29 @@ function render() {
     razones: () => V.razones(),
     planes: () => V.planes(),
     alta: () => (R() ? C.alta() : V.alta()),
-    panel: () => V.panel(),
+    panel: () => T.panel(),
     calendario: () => G.calendario(),
     reuniones: () => G.reuniones(),
     comunidad: () => V.comunidad(filters.posts, postPhoto),
-    socios: () => V.socios(filters.socios),
+    socios: () => (club ? A.socios() : V.socios(filters.socios)),
+    directorio: () => V.socios(filters.socios),
     socio: () => V.socio(route.id),
     trabajos: () => V.trabajos(filters.jobs),
     trabajo: () => V.trabajo(route.id),
     publicar: () => V.publicar(invite),
-    clientes: () => V.clientes(),
+    clientes: () => (club ? A.clientes() : V.clientes()),
+    altas: () => A.altas(),
+    registro: () => A.cambios(),
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
     'mi-ficha': () => V.miFicha(),
     entrar: () => C.entrar(),
     'mis-datos': () => C.misDatos(),
-    admin: () => A.admin(),
     ...Object.fromEntries(LEGAL.map((n) => [n, () => L.legal(n)])),
   }[route.name]();
 
-  // Dentro de la plataforma manda el menú lateral; en la web, la barra de arriba.
-  pintar(route, html, me() && route.name !== 'inicio' ? 'app' : 'web');
+  // Con sesión, todo menos la portada va dentro de la plataforma. Sin terminar el alta, solo el logo y «Salir».
+  pintar(route, html, me() && route.name !== 'inicio' ? 'app' : R() && nube.user && route.name !== 'inicio' ? 'acceso' : 'web');
 }
 
 /** Pone la pantalla sin perder el campo en el que se estaba escribiendo. */
@@ -120,8 +133,9 @@ function pintar(route, html, shell) {
   view.dataset.route = route.name;
   document.body.dataset.route = route.name;
   document.body.dataset.shell = shell;
-  $('#nav').innerHTML = V.nav(route, shell);
-  $('#tabbar').innerHTML = V.tabbar(route, shell);
+  $('#nav').innerHTML = shell === 'app' ? T.armazon(route) : V.nav(route, shell);
+  $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
+  if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', false, h), { mid: true }) });
   applyDrafts();
   syncJobForm();
 
@@ -146,7 +160,7 @@ function titleFor(r) {
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Trabajos', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
-    entrar: 'Entrar', 'mis-datos': 'Mis datos', admin: 'Administración', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
+    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
@@ -306,6 +320,13 @@ const actions = {
     if (r) toast(r.avisados ? `Publicada. Avisados ${r.avisados} socios VIP del oficio.` : 'Publicada. Ya la ven los socios según su plan.');
   },
 
+  'adm-repartir'(el) { openModal(A.repartirModal(el.dataset.id)); },
+
+  async 'adm-pasar'(el) {
+    const r = await servidor(() => acc.repartir(el.dataset.id, el.dataset.uid), { el });
+    if (r) { closeModal(); toast(`Hecho. ${r.nombre} ya tiene el contacto y el cliente lo sabe.`); }
+  },
+
   async 'adm-descartar'(el) {
     if (!confirm('¿Descartar esta solicitud? No la verá ningún socio.')) return;
     if (await servidor(async () => { await acc.descartarSolicitud(el.dataset.id); return true; }, { el })) toast('Descartada.');
@@ -378,8 +399,25 @@ const actions = {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('Abre el archivo y se guarda en el calendario de tu móvil.');
   },
-  crear() { openModal(V.crearModal()); },
-  mas() { openModal(V.masModal(parse())); },
+  crear() { openModal(T.crearModal()); },
+  mas() { openModal(T.masModal(parse())); },
+  'abrir-pop'(el) {
+    const p = el.parentElement.querySelector('.pop');
+    const abre = p.hidden;
+    cerrarPops();
+    p.hidden = !abre; el.setAttribute('aria-expanded', abre);
+    if (abre) p.querySelector('a, button')?.focus({ preventScroll: true });
+  },
+  'cambiar-panel'() { T.tb.modo = T.tb.modo === 'club' ? 'empresa' : 'club'; closeModal(); go('panel'); },
+  'barra-hoy'() { const v = G.barraUi.d; G.barraUi.d = 0; G.barraUi.m = null; repintarBarra(v ? -1 : 0); },
+  'barra-sig'() { G.barraUi.d += 1; G.barraUi.m = null; repintarBarra(1); },
+  'adm-ver'(el) { A.filtro.obra = el.dataset.ver; render(); },
+  async 'copiar-alta'() {
+    closeModal();
+    try { await navigator.clipboard.writeText(A.ENLACE_ALTA); toast('Enlace copiado. Pégalo en tu grupo de WhatsApp.'); }
+    catch { toast(`Este es el enlace: ${A.ENLACE_ALTA.replace('https://', '')}`); }
+  },
+  'ver-alex'() { openModal('<video class="v-grande" src="video/alex.mp4?v=7" poster="video/alex.jpg?v=7" controls autoplay playsinline></video>', { mid: true }); },
   'avisar-pub'() { toast('Apuntado. Te avisamos en cuanto abra.'); },
 
   menu(el) {
@@ -1028,10 +1066,16 @@ document.addEventListener('change', async (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if ($('#modal-root').classList.contains('open')) closeModal();
-  else closeMenu();
+  else { cerrarPops(); closeMenu(); }
 });
 
-addEventListener('hashchange', () => { closeModal(); render(); });
+/* menús que se despliegan (avisos, cuenta, crear) */
+function cerrarPops() {
+  document.querySelectorAll('.tb-pop .pop:not([hidden])').forEach((p) => { p.hidden = true; p.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'false'); });
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('.tb-pop') || e.target.closest('.pop a, .pop button')) cerrarPops(); }, true);
+
+addEventListener('hashchange', () => { closeModal(); cerrarPops(); render(); });
 
 // Exportar la página como texto: que salgan todos los socios y no solo los filtrados.
 addEventListener('claude:export', (e) => {

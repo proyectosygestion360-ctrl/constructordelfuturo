@@ -43,7 +43,7 @@ async function pagina(nombre, movil = false) {
 }
 const esperarTexto = (p, t, timeout = 20000) => p.getByText(t, { exact: false }).first().waitFor({ timeout });
 
-async function registrar(p, email) {
+async function registrar(p, email, espera = '#al-name') {
   await p.goto(WEB + '#alta');
   await p.fill('#rg-email', email);
   await p.fill('#rg-pass', 'clave-segura-123');
@@ -52,7 +52,7 @@ async function registrar(p, email) {
   const u = await A.getUserByEmail(email);
   await A.updateUser(u.uid, { emailVerified: true });
   await p.click('[data-act=comprobar]');
-  await p.waitForSelector('#al-name', { timeout: 20000 }); // la ficha (para el admin es opcional y cambia el título)
+  await p.waitForSelector(espera, { timeout: 20000 });
   return u.uid;
 }
 
@@ -103,10 +103,16 @@ try {
 
   paso('Administrador');
   const ad = await pagina('admin');
-  await registrar(ad, 'admin@club.test');
+  const sinWeb = async (n) => ok(await ad.locator('.rail').count() === 1 && await ad.locator('.menu-b, #nav-links').count() === 0 && !(await ad.locator('#foot').innerText().catch(() => '')).trim(), `${n}: nada de la web dentro de la plataforma`);
+  await registrar(ad, 'admin@club.test', '.control');
+  ok(true, 'el admin entra directo a su panel, sin rellenar ficha');
   await ad.goto(WEB + '#admin');
-  await esperarTexto(ad, 'Altas pendientes');
-  await esperarTexto(ad, 'Nivelia Reformas');
+  await ad.locator('.control').waitFor({ timeout: 20000 });
+  await ad.locator('.alta-n', { hasText: 'Nivelia Reformas' }).waitFor({ timeout: 20000 });
+  await sinWeb('panel');
+  await ad.captura('05a-admin-panel');
+  await ad.goto(WEB + '#altas');
+  await ad.locator('.alta-n', { hasText: 'Nivelia Reformas' }).waitFor({ timeout: 20000 });
   ok(true, 'el admin ve las altas pendientes');
   await ad.captura('05-admin');
   for (let i = 0; i < 2; i++) {
@@ -115,6 +121,7 @@ try {
   }
   await esperarTexto(ad, 'No hay altas pendientes');
   ok(true, 'aprueba las dos altas');
+  await ad.goto(WEB + '#socios');
   await ad.locator(`select[data-adm=plan][data-uid="${uid1}"]`).selectOption('vip');
   await esperarTexto(ad, 'Plan cambiado');
   ok(true, 'cambia el plan de Nivelia a VIP');
@@ -122,26 +129,35 @@ try {
   paso('Cliente pide presupuesto');
   await web.goto(WEB);
   await web.click('.menu-b');
-  await web.locator('#nav-links [data-act=client-form]').click();
-  await web.waitForSelector('#cf-what');
-  await web.fill('#cf-what', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
-  await web.selectOption('#cf-gremio', 'reformas');
-  await web.selectOption('#cf-zona', 'Palma');
-  await web.fill('#cf-name', 'Laura Cliente');
-  await web.fill('#cf-email', 'laura@cliente.test');
+  await web.locator('#nav-links a.cli').click();
+  await web.waitForSelector('.busca');
+  ok(new URL(web.url()).pathname === '/reformas/', 'la web lleva a la página de clientes');
+  await web.goto(new URL('/reformas/integral/?utm_source=instagram&utm_medium=anuncio&utm_campaign=palma-enero', WEB).href);
+  await web.click('.bs');
+  await web.locator('[data-zona="Palma"]').click();
+  await web.locator('[data-cuando="Lo antes posible"]').click();
+  await web.click('.bs');
+  await web.fill('.ficha [name=que]', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
+  await web.click('[data-sigue]');
+  await web.fill('.ficha [name=nombre]', 'Laura Cliente');
+  await web.fill('.ficha [name=email]', 'laura@cliente.test');
   await web.captura('06-cliente-formulario');
-  await web.click('form[data-form=client] [type=submit]');
-  ok(await web.locator('#cf-err').isVisible(), 'pide aceptar la privacidad');
-  await web.check('#cf-ok', { force: true });
-  await web.click('form[data-form=client] [type=submit]');
+  await web.click('.ficha [type=submit]');
+  ok(await web.locator('[data-paso="2"] .er').isVisible(), 'pide aceptar la privacidad');
+  await web.check('.ficha [name=ok]', { force: true });
+  await web.click('.ficha [type=submit]');
   await esperarTexto(web, 'Recibido. Gracias.');
   ok(true, 'la solicitud se envía');
 
   paso('El admin la revisa y la publica');
+  await ad.goto(WEB + '#clientes');
   await esperarTexto(ad, 'Reforma integral de un piso');
+  await sinWeb('clientes');
   await ad.click('[data-act=adm-contacto]');
   await esperarTexto(ad, 'laura@cliente.test');
   ok(true, 've el contacto del cliente');
+  await esperarTexto(ad, 'palma-enero');
+  ok(true, 've de qué anuncio ha llegado');
   await ad.captura('07-admin-solicitud');
   await ad.click('[data-act=adm-publicar]');
   await esperarTexto(ad, 'No hay solicitudes nuevas');
@@ -163,6 +179,19 @@ try {
   await s2.goto(WEB + '#clientes');
   await s2.waitForTimeout(3000);
   ok(await s2.getByText('Reforma integral de un piso').count() === 0, 'Gratis no ve la obra');
+
+  paso('El admin pasa el cliente a un socio');
+  await ad.goto(WEB + '#clientes');
+  await ad.locator('[data-act=adm-repartir]').first().click();
+  await ad.locator('.reparto li').first().waitFor();
+  await ad.captura('07b-repartir');
+  await ad.locator('.reparto [data-act=adm-pasar]').first().click();
+  await esperarTexto(ad, 'ya tiene el contacto');
+  await s2.reload();
+  await s2.goto(WEB + '#clientes');
+  await esperarTexto(s2, 'laura@cliente.test');
+  await s2.captura('08b-cliente-repartido');
+  ok(true, 'el socio Gratis recibe el cliente que le pasa el club');
 
   paso('Comunidad');
   await s1.goto(WEB + '#comunidad');
@@ -199,8 +228,17 @@ try {
   await s1.goto(WEB + '#calendario');
   await s1.locator('.cd-l i', { hasText: 'Ver los baños' }).first().waitFor({ timeout: 15000 });
   await s1.captura('09c-calendario');
-  await ad.goto(WEB + '#admin');
-  await ad.locator('[data-act=ev-nuevo][data-club]').click();
+  await ad.goto(WEB + '#comunidad');
+  await ad.waitForSelector('form[data-form=post] textarea');
+  await ad.fill('form[data-form=post] textarea', 'Bienvenidos al club. Esta semana nos vemos en Marratxí.');
+  await ad.click('form[data-form=post] [type=submit]');
+  await s2.goto(WEB + '#comunidad');
+  await s2.locator('.post', { hasText: 'Bienvenidos al club' }).locator('b', { hasText: 'El Club del Constructor' }).waitFor({ timeout: 15000 });
+  ok(true, 'lo que escribe el admin sale a nombre del club');
+  await s2.goto(WEB + '#reuniones');
+  await ad.goto(WEB + '#panel');
+  await ad.locator('.newp').click();
+  await ad.locator('.st-new [data-act=ev-nuevo][data-club]').click();
   await ad.fill('#ev-title', 'Desayuno de socios');
   await ad.fill('#ev-fecha', new Date(Date.now() + 4 * 864e5).toISOString().slice(0, 10));
   await ad.fill('#ev-lugar', 'Marratxí');
@@ -208,7 +246,7 @@ try {
   await s2.locator('.reu.club', { hasText: 'Desayuno de socios' }).waitFor({ timeout: 15000 });
   ok(true, 'la reunión del club que convoca el admin les llega a los socios');
   await s2.goto(WEB + '#panel');
-  await s2.locator('.tira').waitFor();
+  await s2.locator('.tb .barra').waitFor();
   await s2.captura('09d-panel');
 
   paso('Bolsa de trabajo');
@@ -246,6 +284,18 @@ try {
   ok(true, 'conversación en directo');
   await s1.captura('11-mensajes');
 
+  paso('El admin escribe a un socio');
+  await ad.goto(WEB + '#chat-' + uid1);
+  await ad.fill('#m-text', 'Hola, ¿todo bien con tu ficha?');
+  await ad.press('#m-text', 'Enter');
+  await s1.goto(WEB + '#mensajes');
+  await s1.locator('main, #app').getByText('El Club del Constructor').filter({ visible: true }).first().waitFor({ timeout: 15000 });
+  await esperarTexto(s1, 'todo bien con tu ficha');
+  ok(true, 'le llega a nombre del club');
+  for (const h of ['trabajos', 'calendario', 'reuniones', 'mensajes', 'registro', 'mis-datos', 'decalogo', 'socio-' + uid1]) {
+    await ad.goto(WEB + '#' + h); await ad.waitForTimeout(500); await sinWeb(h);
+  }
+
   paso('Mis datos');
   await s2.goto(WEB + '#mis-datos');
   await esperarTexto(s2, 'Descargar mis datos');
@@ -270,7 +320,7 @@ try {
   await m.captura('15-movil-panel');
 
   paso('Suspender quita el acceso');
-  await ad.goto(WEB + '#admin');
+  await ad.goto(WEB + '#socios');
   await ad.locator(`[data-act=adm-rechazar][data-uid="${uid2}"]`).click();
   await ad.fill('#rz-motivo', 'Prueba de suspensión');
   await ad.click('form[data-form=adm-rechazar] [type=submit]');

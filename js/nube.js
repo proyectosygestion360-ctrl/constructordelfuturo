@@ -14,14 +14,14 @@ export const nube = {
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], usuarios: [], auditoria: [], contactos: {} },
+  admin: { solicitudes: [], todas: [], usuarios: [], auditoria: [], contactos: {} },
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
 let fb, auth, db, fns, st, REGION;
 let pintar = () => {};
 let subs = [];
-let raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
+let raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
 let timer = 0;
 
 const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
@@ -64,9 +64,9 @@ function vaciar() {
 
 async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
-  raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
+  raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
-  nube.admin = { solicitudes: [], usuarios: [], auditoria: [], contactos: {} };
+  nube.admin = { solicitudes: [], todas: [], usuarios: [], auditoria: [], contactos: {} };
   nube.listo = false;
   vaciar();
   pintar();
@@ -117,6 +117,15 @@ function escuchar() {
   });
   if (!socio) return;
 
+  // Quiénes son del equipo, para que sus mensajes salgan a nombre del club.
+  on(fb.doc(db, 'club', 'equipo'), (d) => {
+    raw.equipo = d.data()?.personas || [];
+    if (nube.rol === 'admin' && !raw.equipo.includes(u.uid) && !d.metadata.fromCache) {
+      fb.setDoc(d.ref, { personas: [...raw.equipo, u.uid] }, { merge: true }).catch((e) => console.warn('equipo', e.code));
+    }
+    refrescar();
+  });
+
   on(query(collection(db, 'trabajos'), orderBy('creado', 'desc'), limit(200)), (s) => {
     raw.trabajos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar();
   });
@@ -152,8 +161,9 @@ function escuchar() {
     refrescar();
   }, (e) => console.warn('lectura', e.code)));
   if (staff) {
-    on(query(collection(db, 'solicitudes'), where('estado', '==', 'nueva')), (s) => {
-      nube.admin.solicitudes = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) })); refrescar();
+    on(query(collection(db, 'solicitudes'), orderBy('creada', 'desc'), limit(200)), (s) => {
+      nube.admin.todas = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) }));
+      nube.admin.solicitudes = nube.admin.todas.filter((x) => x.estado === 'nueva'); refrescar();
     });
     on(collection(db, 'usuarios'), (s) => {
       nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null }; });
@@ -171,7 +181,10 @@ function escuchar() {
 
 function volcar() {
   const me = nube.user?.uid;
-  state.me = me && raw.socios[me] ? me : null;
+  // Quien administra sin ficha entra igual: para los demás es «El Club del Constructor».
+  const equipoYo = me && ['admin', 'moderador'].includes(nube.rol);
+  state.equipo = [...new Set([...(raw.equipo || []), ...(equipoYo ? [me] : [])])].filter((id) => !raw.socios[id]);
+  state.me = me && (raw.socios[me] || equipoYo) ? me : null;
 
   state.companies = Object.entries(raw.socios).map(([id, d]) => ({
     id, name: d.nombre || 'Socio', type: d.tipo || 'empresa', gremios: d.gremios || [], sistemas: d.sistemas || [],
@@ -380,6 +393,7 @@ export const acc = {
   plan: (uid, plan) => llamar('cambiarPlan', { uid, plan }),
   rol: (uid, rol) => llamar('cambiarRol', { uid, rol }),
   publicarSolicitud: (id) => llamar('publicarSolicitud', { id }),
+  repartir: (id, para) => llamar('repartirSolicitud', { id, para }),
   async contacto(id) {
     const d = await fb.getDoc(fb.doc(db, 'solicitudes', id, 'privado', 'contacto'));
     nube.admin.contactos[id] = d.data() || { nombre: 'Sin datos', email: '' };

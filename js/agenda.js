@@ -21,7 +21,7 @@ const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 export const DURACIONES = [[30, 'Media hora'], [60, '1 hora'], [90, 'Hora y media'], [120, '2 horas'], [240, 'Media jornada'], [480, 'Todo el día']];
 
 /** Lo que se está mirando: mes y día del calendario, y pestaña de reuniones. */
-export const ui = { mes: '', dia: '', ver: 'proximas', tira: 0 };
+export const ui = { mes: '', dia: '', ver: 'proximas' };
 const dia = () => ui.dia || hoy();
 const mes = () => ui.mes || dia().slice(0, 7);
 
@@ -39,7 +39,7 @@ export const proximos = () => mios().filter((e) => !e.cancelada && !pasado(e)).s
 /** Reuniones a las que me han invitado y aún no he contestado. */
 export const pendientes = () => {
   const u = me();
-  return u ? proximos().filter((e) => e.by !== u.id && e.inv.includes(u.id) && !e.van.includes(u.id) && !e.noVan.includes(u.id)) : [];
+  return u && !u.club ? proximos().filter((e) => e.by !== u.id && e.inv.includes(u.id) && !e.van.includes(u.id) && !e.noVan.includes(u.id)) : [];
 };
 
 const quien = (e) => (e.tipo === 'club' ? 'El club' : e.by === me()?.id ? 'Tú' : company(e.by)?.name || 'Un socio');
@@ -64,7 +64,7 @@ const van = (e) => {
 
 function respuesta(e, talla = 'sm') {
   const u = me();
-  if (!u || e.cancelada || pasado(e) || e.para === 'yo' || e.by === u.id) return '';
+  if (!u || u.club || e.cancelada || pasado(e) || e.para === 'yo' || e.by === u.id) return '';
   const si = e.van.includes(u.id), no = e.noVan.includes(u.id);
   return `<span class="ev-rsvp" role="group" aria-label="¿Vas a ir?">
     <button type="button" class="btn ${si ? 'dark' : 'line'} ${talla}" data-act="ev-ir" data-id="${e.id}" data-r="si" aria-pressed="${si}"><span>${si ? 'Vas' : 'Voy'}</span></button>
@@ -194,10 +194,11 @@ export function verModal(e) {
   </div>`;
 }
 
-export function nuevoModal(d = '', invitado = '', club = false) {
+export function nuevoModal(d = '', invitado = '', club = false, hora = '') {
   const u = me();
   const h = new Date();
   const soloClub = !u;
+  if (u?.club && !invitado) club = true;
   const socios = state.companies.filter((c) => c.id !== yo()).sort((a, b) => a.name.localeCompare(b.name));
   const para = soloClub || club ? 'club' : invitado ? 'invitados' : 'todos';
   const op = (v, t, p) => `<label><input type="radio" name="para" value="${v}" ${v === para ? 'checked' : ''}><span><b>${t}</b><small>${p}</small></span></label>`;
@@ -210,7 +211,7 @@ export function nuevoModal(d = '', invitado = '', club = false) {
     <div class="f"><label for="ev-title">¿Qué es?</label><input id="ev-title" name="title" type="text" maxlength="90" placeholder="Café de socios en Inca" required></div>
     <div class="f3">
       <div class="f"><label for="ev-fecha">Día</label><input id="ev-fecha" name="fecha" type="date" min="${hoy()}" value="${d && d >= hoy() ? d : hoy()}" required></div>
-      <div class="f"><label for="ev-hora">Hora</label><input id="ev-hora" name="hora" type="time" value="${pad(Math.min(20, h.getHours() + 1))}:00" required></div>
+      <div class="f"><label for="ev-hora">Hora</label><input id="ev-hora" name="hora" type="time" value="${/^\d\d:\d\d$/.test(hora) ? hora : `${pad(Math.min(20, h.getHours() + 1))}:00`}" required></div>
       <div class="f"><label for="ev-dura">Dura</label><select id="ev-dura" name="dura">${DURACIONES.map(([n, t]) => `<option value="${n}" ${n === 60 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     </div>
     <div class="f ev-inv"><label for="ev-busca">¿A quién invitas?</label>
@@ -237,52 +238,52 @@ export function ics(e) {
     'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
 }
 
-/* ---------- piezas del panel de inicio ---------- */
-export const TIRA = 14;
-/** En la barra no salen las anuladas ni a las que has dicho que no vas. */
+/* ---------- barra de agenda: el día por horas, siempre arriba ---------- */
+export const H0 = 8 * 60;
+export const H1 = 20 * 60;
+export const barraUi = { d: 0, m: null };
+const reloj = (m) => `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const ahoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+/** Minuto que marca el cursor: donde lo dejaste, o la hora que es. */
+export const marca = () => Math.min(H1, Math.max(H0, barraUi.m ?? (barraUi.d ? 10 * 60 : ahoraMin())));
+export const barraDia = () => mas(hoy(), barraUi.d);
+export const pct = (m) => ((m - H0) / (H1 - H0)) * 100;
+const minutos = (e) => { if (e.dura >= 480) return [H0, H1]; const [h, m] = e.hora.split(':').map(Number); return [h * 60 + m, h * 60 + m + (e.dura || 60)]; };
+/** No salen las anuladas ni a las que has dicho que no vas. */
 const visibles = (d) => eventosDe(d).filter((e) => !e.cancelada && !e.noVan.includes(yo()));
-/** Las citas de un día, debajo de la barra de agenda. */
-export function tiraDia(i) {
-  const d = mas(hoy(), i);
+export const enMarca = (m) => visibles(barraDia()).find((e) => { const [a, b] = minutos(e); return m >= a && m < b; }) || null;
+export const horaMarca = reloj;
+
+export function pista() {
+  const d = barraDia();
+  const m = marca();
   const l = visibles(d);
-  const t = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : largo(d);
-  return `<b class="td-d">${t}</b>${l.length
-    ? `<ul>${l.slice(0, 3).map((e) => `<li><button type="button" class="${clase(e)}" data-act="ev-ver" data-id="${e.id}"><i></i><u>${e.dura >= 480 ? 'Todo el día' : e.hora}</u>${esc(e.title)}</button></li>`).join('')}${l.length > 3 ? `<li><a href="#calendario">+${l.length - 3} más</a></li>` : ''}</ul>`
-    : '<span class="td-l">No tienes nada este día</span>'}
-    <button type="button" class="td-mas" data-act="ev-nuevo" data-dia="${d}">${icon('plus', 15)}<span>Añadir</span></button>`;
+  const act = enMarca(m);
+  const sig = l.length ? null : proximos().find((e) => e.fecha > d);
+  return `${[10, 12, 14, 16, 18].map((h) => `<span class="tk" style="left:${pct(h * 60)}%">${h}:00</span>`).join('')}
+    ${l.map((e) => { const [a, b] = minutos(e); const x = Math.max(a, H0), y = Math.min(Math.max(b, a + 45), H1); return y <= H0 || a >= H1 ? '' : `<button type="button" class="pv ${clase(e)} ${e === act ? 'on' : ''}" style="left:${pct(x)}%;width:${pct(y) - pct(x)}%" data-act="ev-ver" data-id="${e.id}" title="${esc(e.title)}, ${horas(e)}"><i>${icon(e.para === 'yo' ? 'clock' : e.tipo === 'club' ? 'flag' : 'handshake', 15)}</i><span>${esc(e.title)}</span></button>`; }).join('')}
+    ${l.length ? '' : `<span class="libre" style="${pct(m) < 50 ? `left:calc(${pct(m)}% + 34px)` : `right:calc(${100 - pct(m)}% + 34px)`}">${sig ? `Lo próximo: ${esc(sig.title)}, ${falta(sig).toLowerCase()}` : 'Día libre. Toca una hora y apunta algo'}</span>`}
+    <span class="mk" style="left:${pct(m)}%"><b>${reloj(m)}</b></span>`;
 }
-
-export function agendaBar() {
-  const i = Math.min(TIRA - 1, Math.max(0, ui.tira));
-  return `<section class="tira" aria-label="Mi agenda de las próximas dos semanas">
-    <header><h2>Mi agenda</h2><a href="#calendario">Ver el mes ${icon('arrow', 14)}</a></header>
-    <div class="tira-p" style="--i:${i}">
-      <div class="tira-d">${Array.from({ length: TIRA }, (_, k) => {
-        const d = mas(hoy(), k); const f = fecha(d);
-        const l = visibles(d);
-        return `<button type="button" data-k="${k}" class="${k === i ? 'on' : ''} ${[0, 6].includes(f.getDay()) ? 'fin' : ''}" aria-label="${largo(d)}${l.length ? `, ${l.length} ${l.length === 1 ? 'cita' : 'citas'}` : ''}"><small>${k === 0 ? 'Hoy' : f.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small><b>${f.getDate()}</b><span>${l.slice(0, 3).map((e) => `<i class="${clase(e)}"></i>`).join('')}</span></button>`;
-      }).join('')}</div>
-      <i class="tira-m" aria-hidden="true"><s></s></i>
-    </div>
-    <div class="tira-l" id="tira-l" aria-live="polite">${tiraDia(i)}</div>
+export const barraFecha = () => {
+  const f = fecha(barraDia());
+  return barraUi.d === 0 ? `Hoy, ${f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}` : cap(f.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', ''));
+};
+export const barra = () => `<section class="barra" aria-label="Tu agenda del día">
+    <a class="bt" href="#calendario">Tu agenda</a>
+    <button type="button" class="bd" data-act="barra-hoy" title="Volver a hoy">${icon('calendar', 17)}<span>${barraFecha()}</span></button>
+    <div class="bp"><div class="bpista">${pista()}</div></div>
+    <button type="button" class="bs" data-act="barra-sig" aria-label="Día siguiente">${icon('arrow', 18)}</button>
   </section>`;
-}
 
-/** Bloque del equipo en Administración: las reuniones oficiales. */
-export function admClub() {
-  const l = proximos().filter((e) => e.tipo === 'club');
-  return `${l.length ? `<ul class="ev-l adm-ev">${l.map((e) => fila(e).replace('<span class="ev-h">', `<span class="ev-h"><small>${fecha(e.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</small>`)).join('')}</ul>` : '<p class="empty-line">Todavía no hay ninguna. La primera puede ser un desayuno para que se conozcan.</p>'}
-    <button type="button" class="btn sm" data-act="ev-nuevo" data-club="1"><span>Convocar reunión del club</span><i class="chip">${icon('plus', 14)}</i></button>`;
-}
+/** Resumen de una reunión en dos líneas. */
+export const resumen = (e) => `<b>${esc(e.title)}</b><small>${falta(e)}, ${e.dura >= 480 ? 'todo el día' : e.hora}${e.van.length ? ` · ${e.van.length} ${e.van.length === 1 ? 'va' : 'van'}` : ''}</small>`;
 
-/** Tarjeta de reuniones del panel. */
-export function reunionesCard() {
-  const l = proximos().filter(reunion).slice(0, 3);
-  const p = pendientes().length;
-  return `<section class="st-reu" aria-labelledby="st-reu">
-    <header><h2 id="st-reu">Reuniones</h2>${p ? `<em>${p} por contestar</em>` : ''}<a class="rb" href="#reuniones" aria-label="Ver todas las reuniones">${icon('arrow', 16)}</a></header>
-    ${l.length ? `<ul>${l.map((e) => { const d = fecha(e.fecha); return `<li><button type="button" class="${clase(e)}" data-act="ev-ver" data-id="${e.id}"><span class="f"><b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</small></span><span class="t"><b>${esc(e.title)}</b><small>${falta(e)} · ${e.dura >= 480 ? 'todo el día' : e.hora}${e.van.includes(me().id) ? ' · Vas' : ''}</small></span></button></li>`; }).join('')}</ul>`
-      : '<p>Todavía no hay ninguna. Convoca tú la primera: un café, una visita a obra o una videollamada.</p>'}
-    <button type="button" class="btn line sm block" data-act="ev-nuevo"><span>Convocar reunión</span><i class="chip">${icon('plus', 14)}</i></button>
-  </section>`;
+/** Lo próximo en el calendario, en el panel oscuro del inicio. */
+export function proximaDk() {
+  const l = proximos().slice(0, 2);
+  const p = pendientes()[0];
+  if (p) return `<div class="dk"><p class="dk-h">${esc(quien(p))} te invita</p><p class="dk-t">${esc(p.title)}</p><p class="dk-p">${falta(p)}, ${p.hora}${p.lugar ? ' · ' + esc(p.lugar) : ''}</p>${respuesta(p)}</div>`;
+  if (!l.length) return `<div class="dk"><p class="dk-h">Lo próximo<a href="#calendario">Ver agenda</a></p><p class="dk-empty">No tienes nada apuntado. Convoca un café con otro socio.</p><div class="dk-row"><button type="button" data-act="ev-nuevo">Convocar reunión</button></div></div>`;
+  return `<div class="dk"><p class="dk-h">Lo próximo<a href="#calendario">Ver agenda</a></p><ul class="dk-tl">${l.map((e) => `<li><button type="button" data-act="ev-ver" data-id="${e.id}"><u>${falta(e)}</u><i></i><span><b>${esc(e.title)}</b><small>${e.dura >= 480 ? 'Todo el día' : e.hora}${e.lugar ? ' · ' + esc(e.lugar) : enlaceOk(e.enlace) ? ' · Videollamada' : ''}</small></span></button></li>`).join('')}</ul></div>`;
 }

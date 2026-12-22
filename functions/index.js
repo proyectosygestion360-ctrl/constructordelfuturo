@@ -312,6 +312,10 @@ export const pedirPlan = onCall(conCorreo, async (req) => {
 
 // ── Solicitudes de clientes ─────────────────────────────────────────────
 
+/** De qué página o anuncio llega un cliente. Lo escribe el enlace: se limpia y se recorta. */
+const deDonde = (o) => Object.fromEntries(['pagina', 'fuente', 'medio', 'campana', 'anuncio']
+  .map((k) => [k, String(o?.[k] ?? '').replace(/[^\p{L}\p{N} ._+|-]/gu, '').trim().slice(0, 60)]).filter(([, v]) => v));
+
 /** Un cliente cuenta su obra desde la web. No necesita cuenta. */
 export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   const d = req.data || {};
@@ -344,7 +348,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   // Se borran solas a los 24 meses (política de privacidad).
   const caduca = Timestamp.fromMillis(Date.now() + 730 * 864e5);
   await db.batch()
-    .set(ref, { obra, estado: 'nueva', tomadaPor: [], maxEmpresas: MAX_EMPRESAS, creada: ahora(), publicadaEn: null, caduca })
+    .set(ref, { obra, origen: deDonde(d.origen), estado: 'nueva', tomadaPor: [], maxEmpresas: MAX_EMPRESAS, creada: ahora(), publicadaEn: null, caduca })
     .set(ref.collection('privado').doc('contacto'), { ...contacto, caduca })
     .commit();
 
@@ -365,7 +369,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
     correosStaff().then((to) => enviar({
       a: to,
       asunto: `Nueva solicitud de cliente en ${obra.zona}`,
-      html: plantilla({ titulo: 'Nueva solicitud de cliente', parrafos: [esc(obra.descripcion)], boton: { texto: 'Revisar y publicar', url: `${WEB_URL.value()}/#admin` } }),
+      html: plantilla({ titulo: 'Nueva solicitud de cliente', parrafos: [esc(obra.descripcion)], boton: { texto: 'Revisar y publicar', url: `${WEB_URL.value()}/#clientes` } }),
     })),
   ]);
   return { ok: true, id: ref.id };
@@ -416,7 +420,8 @@ export const verSolicitudes = onCall(async (req) => {
   for (const d of snap.docs) {
     const s = d.data();
     const horas = (ahoraMs - s.publicadaEn.toMillis()) / 36e5;
-    const visible = plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
+    const mia = s.tomadaPor.includes(a.uid); // la ha cogido, o el club se la ha pasado
+    const visible = mia || plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
       plazas: (s.maxEmpresas || MAX_EMPRESAS) - s.tomadaPor.length, tomadas: s.tomadaPor.length, completa: s.estado === 'completa' };
     if (!visible) {
@@ -424,7 +429,7 @@ export const verSolicitudes = onCall(async (req) => {
       if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
       continue;
     }
-    const item = { ...base, ...s.obra, mia: s.tomadaPor.includes(a.uid) };
+    const item = { ...base, ...s.obra, mia };
     if (item.mia) {
       const c = (await d.ref.collection('privado').doc('contacto').get()).data();
       item.contacto = { nombre: c.nombre, email: c.email, telefono: c.telefono };
@@ -459,18 +464,55 @@ export const tomarSolicitud = onCall(conCorreo, async (req) => {
     return contacto;
   });
 
-  const nombre = socio.data().nombre;
-  await enviar({
-    a: contacto.email,
-    asunto: `${nombre} va a contactar contigo`,
-    html: plantilla({
-      titulo: 'Una empresa del club se pone en contacto',
-      parrafos: [`<b>${esc(nombre)}</b> ha aceptado tu solicitud y te escribirá o llamará en breve.`, 'Ha firmado el decálogo del club.'],
-      boton: { texto: 'Ver su ficha', url: `${WEB_URL.value()}/#socio-${a.uid}` },
-    }),
-  });
+  await avisarCliente(contacto, socio.data().nombre, a.uid);
   await auditar(a.uid, 'tomar-solicitud', { id: ref.id });
   return { ok: true, contacto: { nombre: contacto.nombre, email: contacto.email, telefono: contacto.telefono } };
+});
+
+/** Al cliente se le dice siempre qué empresa va a contactar con él. */
+const avisarCliente = (contacto, nombre, uid) => enviar({
+  a: contacto.email,
+  asunto: `${nombre} va a contactar contigo`,
+  html: plantilla({
+    titulo: 'Una empresa del club se pone en contacto',
+    parrafos: [`<b>${esc(nombre)}</b> ha aceptado tu solicitud y te escribirá o llamará en breve.`, 'Ha firmado el decálogo del club.'],
+    boton: { texto: 'Ver su ficha', url: `${WEB_URL.value()}/#socio-${uid}` },
+  }),
+});
+
+/** El equipo pasa un cliente a un socio concreto, tenga el plan que tenga. El máximo de empresas es el mismo. */
+export const repartirSolicitud = onCall(conCorreo, async (req) => {
+  const a = staff(req);
+  const para = texto(req.data?.para, 'socio', { max: 128 });
+  const ref = db.doc(`solicitudes/${texto(req.data?.id, 'solicitud', { max: 64 })}`);
+  const socio = await db.doc(`socios/${para}`).get();
+  if (socio.data()?.estado !== 'activo') throw new HttpsError('failed-precondition', 'Ese socio aún no está aprobado.');
+  const { contacto, obra, quedan } = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    if (!s.exists) throw new HttpsError('not-found', 'Esa solicitud no existe.');
+    const d = s.data();
+    if (!['nueva', 'publicada'].includes(d.estado)) throw new HttpsError('failed-precondition', 'Esta solicitud ya no admite más empresas.');
+    if (d.tomadaPor.includes(para)) throw new HttpsError('already-exists', 'Ese socio ya la tiene.');
+    const contacto = (await tx.get(ref.collection('privado').doc('contacto'))).data();
+    const tomadaPor = [...d.tomadaPor, para];
+    const quedan = (d.maxEmpresas || MAX_EMPRESAS) - tomadaPor.length;
+    tx.update(ref, { tomadaPor, estado: quedan > 0 ? 'publicada' : 'completa',
+      ...(d.estado === 'nueva' ? { publicadaEn: Timestamp.now(), revisadaPor: a.uid } : {}) });
+    return { contacto, obra: d.obra, quedan };
+  });
+  const nombre = socio.data().nombre;
+  await avisarCliente(contacto, nombre, para);
+  await Promise.all((await correosDe([para])).map((to) => enviar({
+    a: to,
+    asunto: `Tienes un cliente en ${obra.zona}`,
+    html: plantilla({
+      titulo: 'El club te pasa un cliente',
+      parrafos: [esc(obra.descripcion.slice(0, 280)), 'Entra para ver su teléfono y su correo. Ya sabe que le vas a llamar.'],
+      boton: { texto: 'Ver el cliente', url: `${WEB_URL.value()}/#clientes` },
+    }),
+  })));
+  await auditar(a.uid, 'repartir-solicitud', { id: ref.id, para });
+  return { ok: true, nombre, quedan };
 });
 
 // ── Bolsa de trabajo y valoraciones ─────────────────────────────────────

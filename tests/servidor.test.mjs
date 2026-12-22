@@ -125,6 +125,22 @@ test('Gratis no puede tomarla; Premium espera 48 h; VIP sí, y como mucho 3 empr
   assert.equal(d.estado, 'completa');
 });
 
+test('el equipo pasa un cliente a un socio: también a uno gratis, y el anuncio queda apuntado', async () => {
+  const cliente = await como('cliente@x.test');
+  const { id } = await cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Cocina: cambiar muebles y encimera.', nombre: 'Clienta Dos', email: 'dos@x.es', telefono: '600000001', aceptaPrivacidad: true,
+    origen: { pagina: 'cocinas', fuente: 'meta', campana: '<b>enero</b>', raro: 'x', anuncio: 'a'.repeat(300) } });
+  const o = (await D.doc(`solicitudes/${id}`).get()).data().origen;
+  assert.deepEqual([o.pagina, o.fuente, o.campana, o.raro, o.anuncio.length], ['cocinas', 'meta', 'benerob', undefined, 60]);
+  await falla(socios.gratis.call('repartirSolicitud', { id, para: socios.gratis.uid }), 'permission-denied');
+  await falla(admin.call('repartirSolicitud', { id, para: 'nadie' }), 'failed-precondition');
+  const r = await admin.call('repartirSolicitud', { id, para: socios.gratis.uid });
+  assert.equal(r.quedan, 2);
+  await falla(admin.call('repartirSolicitud', { id, para: socios.gratis.uid }), 'already-exists');
+  const vista = await socios.gratis.call('verSolicitudes');
+  assert.equal(vista.lista.length, 1, 'solo ve la que le han pasado');
+  assert.equal(vista.lista[0].contacto.telefono, '600000001');
+});
+
 test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async () => {
   const ref = await D.collection('trabajos').add({ autor: socios.vip3.uid, estado: 'abierto', titulo: 'Alicatar baño', detalle: '', modalidad: 'comision' });
   await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ de: socios.vip4.uid, autorTrabajo: socios.vip3.uid, mensaje: 'Lo hago', cuando: 'lunes' });

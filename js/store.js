@@ -60,8 +60,14 @@ export function reset() {
 }
 
 /* ---------- lecturas ---------- */
-export const me = () => state.companies.find((c) => c.id === state.me) || null;
-export const company = (id) => state.companies.find((c) => c.id === id) || null;
+/** El equipo del club no tiene ficha de empresa: escribe y convoca como «El Club del Constructor». */
+export const clubComo = (id) => ({
+  id, name: 'El Club del Constructor', club: true, type: 'empresa', gremios: [], sistemas: [], services: [], gallery: [], zona: 'Mallorca',
+  size: '', years: 0, plan: 'vip', verified: true, available: true, status: '', about: '', web: '', phone: '', logo: 'img/emblema-128.png', cover: null, estado: 'activo', joined: '',
+});
+const equipo = (id) => (id && (state.equipo || []).includes(id) ? clubComo(id) : null);
+export const me = () => state.companies.find((c) => c.id === state.me) || equipo(state.me);
+export const company = (id) => state.companies.find((c) => c.id === id) || equipo(id);
 export const job = (id) => state.jobs.find((j) => j.id === id) || null;
 export const post = (id) => state.posts.find((p) => p.id === id) || null;
 export const clientReq = (id) => state.clientReqs.find((r) => r.id === id) || null;

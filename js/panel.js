@@ -1,7 +1,7 @@
 // Movimiento del panel de inicio de la plataforma:
-// cifras en rodillos que cuentan al entrar, barra de agenda con marcador que se arrastra,
+// cifras en rodillos que cuentan al entrar, barra de agenda por horas con marcador que se arrastra,
 // filtros por chips y filas de tarjetas que se arrastran de lado.
-import { tiraDia, ui } from './agenda.js';
+import * as G from './agenda.js';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -25,7 +25,7 @@ export function startPanel() {
   rodillos(root);
   restaurar(root);
 
-  tira(root);
+  ventana(root);
 
   // chips y búsqueda
   on(root, 'click', (e) => {
@@ -118,43 +118,90 @@ function arrastre(row) {
   on(row, 'click', (e) => { if (movido) { e.preventDefault(); e.stopPropagation(); movido = false; } }, true);
 }
 
+/** Ventana de vídeo del inicio: se mueve en silencio y va enseñando lo que dice Alex. */
+const DICE = [[0, '¿Cuántas veces te ha pasado que has perdido un trabajo'], [2.7, 'porque no das abasto?']];
+function ventana(root) {
+  const v = root.querySelector('[data-vent]');
+  const s = root.querySelector('[data-sub]');
+  if (!v || !s) return;
+  let act = -1;
+  const poner = () => {
+    const i = DICE.findLastIndex(([t]) => v.currentTime >= t);
+    if (i === act) return;
+    act = i; s.textContent = DICE[i]?.[1] || '';
+    if (!still()) s.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
+  };
+  poner();
+  if (still()) return;
+  on(v, 'timeupdate', poner);
+  v.play().catch(() => {});
+}
 
-/** Barra de agenda: el marcador se arrastra de día en día y debajo salen las citas de ese día. */
-function tira(root) {
-  const p = root.querySelector('.tira-p');
-  const lista = root.querySelector('#tira-l');
-  if (!p) return;
-  const dias = [...p.querySelectorAll('[data-k]')];
-  let act = ui.tira, id = null, x0 = 0, movido = false;
-  const visibles = () => dias.filter((d) => d.offsetWidth);
-  const ir = (k) => {
-    if (k === act) return;
-    act = k;
-    ui.tira = k;
-    dias.forEach((d) => d.classList.toggle('on', +d.dataset.k === k));
-    lista.innerHTML = tiraDia(k);
-    if (!still()) lista.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' });
-  };
-  const pos = (e) => {
-    const r = p.getBoundingClientRect();
-    const n = visibles().length;
-    return Math.min(n - 1, Math.max(0, ((e.clientX - r.left) / r.width) * n - 0.5));
-  };
-  const fijar = (v) => p.style.setProperty('--i', v);
-  if (act >= visibles().length) { act = -1; ir(0); }
-  fijar(act);
-  on(p, 'pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = e.clientX; movido = false; });
-  on(p, 'pointermove', (e) => {
-    if (id !== e.pointerId) return;
-    if (!movido && Math.abs(e.clientX - x0) > 5) { movido = true; p.setPointerCapture(id); p.classList.add('drag'); }
-    if (movido) { const v = pos(e); fijar(v); ir(Math.round(v)); }
+/* ---------- barra de agenda ---------- */
+let reloj = null;
+let aviso = () => {};
+let abrir = () => {};
+
+/** Se llama cada vez que se pinta la plataforma: engancha las barras que haya en pantalla. */
+export function startBarra(op) {
+  aviso = op.aviso; abrir = op.abrir;
+  document.querySelectorAll('.barra').forEach(engancha);
+  clearInterval(reloj);
+  reloj = setInterval(() => { if (G.barraUi.m == null && !document.querySelector('.barra.drag')) repintarBarra(); }, 30000);
+}
+export function repintarBarra(desliza) {
+  document.querySelectorAll('.barra').forEach((b) => {
+    b.querySelector('.bpista').innerHTML = G.pista();
+    b.querySelector('.bd span').textContent = G.barraFecha();
+    if (desliza && !still()) {
+      const de = `translateX(${desliza * 34}px)`;
+      b.querySelectorAll('.pv, .libre').forEach((x) => x.animate([{ opacity: 0, transform: de }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.16,1,.3,1)' }));
+      b.querySelector('.bd span').animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' });
+    }
+    aLaVista(b);
   });
-  const soltar = (e) => { if (id !== e.pointerId) return; id = null; p.classList.remove('drag'); fijar(act); };
-  on(p, 'pointerup', soltar);
-  on(p, 'pointercancel', soltar);
-  on(p, 'click', (e) => {
-    if (movido) { movido = false; return; }
-    const d = e.target.closest('[data-k]');
-    if (d) { ir(+d.dataset.k); fijar(act); }
+}
+const aLaVista = (b) => { const p = b.querySelector('.bp'); if (p.scrollWidth > p.clientWidth + 4) p.scrollLeft = (p.scrollWidth * G.pct(G.marca())) / 100 - p.clientWidth / 2; };
+
+function engancha(b) {
+  const p = b.querySelector('.bpista');
+  let id = null, x0 = 0, movido = false, enMk = false;
+  aLaVista(b);
+  const min = (e) => { const r = p.getBoundingClientRect(); const f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); return Math.round((G.H0 + f * (G.H1 - G.H0)) / 5) * 5; };
+  const fijar = (m) => {
+    G.barraUi.m = m;
+    const k = p.querySelector('.mk');
+    k.style.left = `${G.pct(m)}%`;
+    k.firstElementChild.textContent = G.horaMarca(m);
+    const l = p.querySelector('.libre');
+    if (l) { const x = G.pct(m); l.style.cssText = x < 50 ? `left:calc(${x}% + 34px)` : `right:calc(${100 - x}% + 34px)`; }
+    const act = G.enMarca(m);
+    p.querySelectorAll('.pv').forEach((x) => x.classList.toggle('on', x.dataset.id === act?.id));
+  };
+  p.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    enMk = !!e.target.closest('.mk');
+    if (e.pointerType !== 'mouse' && !enMk) return;   // en el móvil, el dedo desliza la barra; se arrastra desde el marcador
+    id = e.pointerId; x0 = e.clientX; movido = false;
+  });
+  p.addEventListener('pointermove', (e) => {
+    if (id !== e.pointerId) return;
+    if (!movido && Math.abs(e.clientX - x0) > 5) { movido = true; p.setPointerCapture(id); b.classList.add('drag'); }
+    if (movido) fijar(min(e));
+  });
+  const fin = (e) => {
+    if (id !== e.pointerId) return;
+    id = null; b.classList.remove('drag');
+    if (!movido) return;
+    const m = G.barraUi.m; const ev = G.enMarca(m);
+    aviso(ev ? `${G.horaMarca(m)} · ${ev.title}` : `${G.horaMarca(m)} · Estás libre`);
+  };
+  p.addEventListener('pointerup', fin);
+  p.addEventListener('pointercancel', fin);
+  p.addEventListener('click', (e) => {
+    if (movido) { movido = false; e.stopPropagation(); return; }
+    if (e.target.closest('.pv, .mk')) return;
+    const m = Math.round(min(e) / 30) * 30;
+    abrir(G.barraDia(), `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
   });
 }
