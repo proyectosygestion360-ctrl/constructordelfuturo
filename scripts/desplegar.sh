@@ -45,6 +45,15 @@ else
 fi
 echo "::notice title=Web::$URL"
 
+# Prueba real del servidor: una llamada que lee y escribe en la base de datos (no envía ningún correo).
+sleep 45
+PRUEBA=$(curl -s -m 40 -o /tmp/prueba.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
+  -d '{"data":{"email":"prueba-interna@elclubdelconstructor.org"}}' \
+  "https://europe-southwest1-${PROJECT}.cloudfunctions.net/recuperarClave" || echo 000)
+if [ "$PRUEBA" = "200" ]; then echo "::notice title=Prueba del servidor::Responde bien (lee y escribe en la base de datos)"
+else echo "::warning title=Prueba del servidor::Falla ($PRUEBA): $(head -c 200 /tmp/prueba.json 2>/dev/null)"; fi
+SERVIDOR_OK=$PRUEBA
+
 # Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
 echo "── Últimos errores de las funciones (12 h) ──"
 gcloud logging read 'resource.type="cloud_run_revision" AND severity>=ERROR' --project "$P" --freshness=12h --limit 15 \
@@ -64,4 +73,5 @@ cat > docs/estado-despliegue.md <<MD
 - Proyecto de Google: $P
 - Web: $URL
 - Región de datos: Madrid (europe-southwest1)
+- Prueba del servidor tras publicar: $([ "$SERVIDOR_OK" = "200" ] && echo "responde bien" || echo "falla ($SERVIDOR_OK)")
 MD

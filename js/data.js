@@ -138,19 +138,19 @@ export const FASES = [
   { n: 6, title: 'Formar y representar al sector', sub: 'Nuevos profesionales y voz propia', points: ['Prácticas con FP, universidades y academias', 'Escuela de oficios y formación', 'Representación institucional'], plan: 'gratis' },
 ];
 
-// Precios de lanzamiento propuestos a partir del estudio de mercado (sin IVA).
+// Premium y VIP aún no están abiertos: sin precios hasta que el club los anuncie.
 export const PLANS = [
   {
     id: 'gratis', level: 0, name: 'Gratis', tag: 'Para entrar hoy', price: '0 €', per: '', year: 'Sin permanencia',
     perks: ['Ficha de empresa con fotos, oficios y sistemas', 'Directorio y bolsa de trabajo entre socios', 'Comunidad: foro, obras y avisos', 'Valoraciones y sello del decálogo'],
   },
   {
-    id: 'premium', level: 1, name: 'Premium', tag: 'Para conseguir clientes', price: '39 €', per: 'al mes', year: 'o 390 € al año',
-    perks: ['Todo lo del plan Gratis', 'Embudo de captación de clientes para tu empresa', 'BASIS, el agente de IA para la construcción', 'Solicitudes de clientes del club', 'Sales destacado en el directorio', 'Compras conjuntas y acuerdos con proveedores', 'Comisión del club: 3 % solo si firmas la obra'],
+    id: 'premium', level: 1, name: 'Premium', tag: 'Para conseguir clientes', price: 'Próximamente', per: '', year: 'Precio por anunciar', pronto: true,
+    perks: ['Todo lo del plan Gratis', 'Embudo de captación de clientes para tu empresa', 'BASIS, el agente de IA para la construcción', 'Solicitudes de clientes del club', 'Sales destacado en el directorio', 'Compras conjuntas y acuerdos con proveedores', 'Comisión del club solo si firmas la obra'],
   },
   {
-    id: 'vip', level: 2, name: 'VIP', tag: 'Para los que mueven el club', price: '99 €', per: 'al mes', year: 'o 990 € al año',
-    perks: ['Todo lo del plan Premium', 'Ves cada solicitud de cliente 48 horas antes', 'Primeras posiciones del directorio', 'Una promoción de oferta puntual al trimestre', 'Comisión del club reducida: 1,5 %'],
+    id: 'vip', level: 2, name: 'VIP', tag: 'Para los que mueven el club', price: 'Próximamente', per: '', year: 'Precio por anunciar', pronto: true,
+    perks: ['Todo lo del plan Premium', 'Ves cada solicitud de cliente 48 horas antes', 'Primeras posiciones del directorio', 'Una promoción de oferta puntual al trimestre', 'Comisión del club reducida'],
   },
 ];
 

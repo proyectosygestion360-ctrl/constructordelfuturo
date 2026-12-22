@@ -466,12 +466,12 @@ function plansSection(onLanding) {
     let cta;
     if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
     else if (u && R()) cta = p.level > level(u)
-      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : ''}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Quiero ${p.name}</span><i class="chip">${icon('arrow', 15)}</i></button>`
+      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : ''}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Avísame cuando abra</span><i class="chip">${icon('arrow', 15)}</i></button>`
       : `<span class="current muted">Incluido en tu plan</span>`;
     else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? '' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
-    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" href="#alta"><span>Empezar gratis y subir después</span><i class="chip">${icon('arrow', 15)}</i></a>`;
-    return `<article class="plan ${p.id} ${p.id === 'vip' ? '' : 'neo'}">
-        ${p.id === 'premium' ? '<span class="reco">El más elegido</span>' : ''}
+    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
+    return `<article class="plan ${p.id} ${p.id === 'vip' ? '' : 'neo'}${p.pronto ? ' pronto' : ''}">
+        
         <header><h3>${p.name}${p.id === 'vip' ? icon('crown', 20) : ''}</h3><p>${p.tag}</p></header>
         <p class="price"><span class="amount"><b>${p.price}</b>${p.per ? `<i>${p.per}</i>` : ''}</span><span>${p.year}</span></p>
         <ul>${p.perks.map((x) => `<li>${icon('check', 16)}${x}</li>`).join('')}</ul>
@@ -485,7 +485,7 @@ function plansSection(onLanding) {
         <h2>Entrar es <mark>gratis</mark>. Premium, para <mark>conseguir clientes</mark>.</h2>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Precios de lanzamiento, sin IVA. La comisión del club solo se paga si firmas una obra que te llegó por una solicitud de cliente.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Hoy el club abre con el plan Gratis. Premium y VIP llegan próximamente: todavía no tienen precio y te avisamos antes de que salgan.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
@@ -501,7 +501,7 @@ export function planes() {
         <thead><tr><th scope="col">Fase de la hoja de ruta</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <p class="note">Los VIP ven además cada solicitud de cliente 48 horas antes y pagan la mitad de comisión.</p>
+      <p class="note">Los VIP ven además cada solicitud de cliente 48 horas antes.</p>
     </div>
   </section>${foot()}`;
 }
@@ -1298,7 +1298,7 @@ export function clientes() {
     : `<ul class="tiles three">
         <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>
         <li class="neo"><span>Las que estoy presupuestando</span><b>${mine}</b></li>
-        <li class="neo"><span>Comisión del club si firmas</span><b>${lvl === 2 ? '1,5 %' : '3 %'}</b><small>${lvl === 2 ? 'Tarifa VIP' : 'Con VIP baja al 1,5 %'}</small></li>
+        <li class="neo"><span>Comisión del club si firmas</span><b>Por anunciar</b><small>Solo si firmas la obra</small></li>
       </ul>`;
   return `<section class="page">
     <div class="wrap">
@@ -1320,7 +1320,7 @@ export function takeModal(r) {
       <ul class="terms">
         <li>${icon('users', 17)}<span>Como mucho <b>tres empresas</b> por solicitud. ${left === 1 ? 'Queda <b>1 plaza</b>.' : `Quedan <b>${left} plazas</b>.`}</span></li>
         <li>${icon('phone', 17)}<span>El club te pasa el <b>contacto del cliente</b> y tú le haces tu presupuesto.</span></li>
-        <li>${icon('percent', 17)}<span>Comisión del club: <b>${lvl === 2 ? '1,5 %' : '3 %'}</b>, solo si firmas la obra.</span></li>
+        <li>${icon('percent', 17)}<span>Comisión del club: <b>por anunciar</b>, y solo si firmas la obra.</span></li>
       </ul>
       ${btn('Confirmar: quiero presupuestarla', 'type="submit"', 'block')}
     </form>`;

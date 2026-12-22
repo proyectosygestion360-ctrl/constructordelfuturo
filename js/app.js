@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=6';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=7';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
@@ -314,7 +314,7 @@ const actions = {
 
   async 'pedir-plan'(el) {
     if (await servidor(() => acc.pedirPlan(el.dataset.plan), { el })) {
-      toast('Hecho. El equipo del club te escribe para activarlo.');
+      toast('Apuntado. Te avisamos en cuanto abra.');
     }
   },
 
