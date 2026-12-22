@@ -413,7 +413,7 @@ export function landing() {
           <div class="ox-cards">
             <article class="ox-card light"><span class="ox-n">01</span><div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
             <article class="ox-card line"><span class="ox-n">02</span><div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
-            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>VIP: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>VIP: tu embudo de captación con ${conBasis('BASIS')}, el agente de IA para la construcción.</p></div></article>
           </div>
 
           <i class="ox-rule"></i>
@@ -459,6 +459,9 @@ export function landing() {
   </div>`;
 }
 
+// Cada mención a BASIS enlaza a su web, por si alguien quiere ir a verlo.
+const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener">BASIS<i aria-hidden="true">↗</i></a>');
+
 function plansSection(onLanding) {
   const u = me();
   const cards = PLANS.map((p) => {
@@ -474,7 +477,7 @@ function plansSection(onLanding) {
         
         <header><h3>${p.name}${p.id === 'vip' ? icon('crown', 20) : ''}</h3><p>${p.tag}</p></header>
         <p class="price"><span class="amount"><b>${p.price}</b>${p.per ? `<i>${p.per}</i>` : ''}</span><span>${p.year}</span></p>
-        <ul>${p.perks.map((x) => `<li>${icon('check', 16)}${x}</li>`).join('')}</ul>
+        <ul>${p.perks.map((x) => `<li>${icon('check', 16)}<span>${conBasis(x)}</span></li>`).join('')}</ul>
         ${cta}
       </article>`;
   }).join('');
@@ -492,7 +495,7 @@ function plansSection(onLanding) {
 
 export function planes() {
   const cell = (ok) => (ok ? `<td class="yes">${icon('check', 17)}<span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<span class="sr">No incluido</span></td>`);
-  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${f.points.join(' · ')}</small></span></th>${cell(true && f.plan === 'gratis')}${cell(true)}${cell(true)}</tr>`).join('');
+  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${conBasis(f.points.join(' · '))}</small></span></th>${cell(true && f.plan === 'gratis')}${cell(true)}${cell(true)}</tr>`).join('');
   return `${plansSection(false)}
   <section class="sec tight">
     <div class="wrap">
@@ -533,7 +536,7 @@ export function razones() {
   let n = 0;
   const blocks = RAZONES.map((g) => `<section class="rblock">
       <header><span class="ic">${icon(g.icon, 24)}</span><div><h2>${g.group}</h2><p>${g.note}</p></div></header>
-      <ol class="rlist">${g.items.map(([t, x, tag]) => `<li class="neo"><b class="n">${String(++n).padStart(2, '0')}</b><h3>${t}${tag ? ` ${planTag('premium')}` : ''}</h3><p>${x}</p></li>`).join('')}</ol>
+      <ol class="rlist">${g.items.map(([t, x, tag]) => `<li class="neo"><b class="n">${String(++n).padStart(2, '0')}</b><h3>${conBasis(t)}${tag ? ` ${planTag('premium')}` : ''}</h3><p>${x}</p></li>`).join('')}</ol>
     </section>`).join('');
   return `<section class="page docpage">
     <div class="wrap">
