@@ -562,7 +562,7 @@ legend { margin-bottom: 9px; }
 
 /* ---------- pantallas medianas y móvil ---------- */
 @media (max-width: 1020px) {
-  .p-grid, .j-grid, .panel-grid, .alta-grid { grid-template-columns: 1fr; }
+  .p-grid, .j-grid, .panel-grid, .alta-grid { grid-template-columns: minmax(0, 1fr); }
   .alta .why { position: relative; top: 0; min-height: 0; }
   .p-side, .j-side { position: static; }
   .tiles { grid-template-columns: repeat(2, 1fr); }
@@ -1691,3 +1691,16 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
 .plan.vip .basis-link i, .ox-card.amber .basis-link i { color: inherit; opacity: .8; }
 .basis-link:hover, .basis-link:focus-visible { background-size: 100% 100%; color: #17140A; }
 .basis-link:hover i, .basis-link:focus-visible i { color: #17140A; opacity: 1; }
+
+/* Alta en el móvil: primero el formulario. La cabecera se queda en el titular y una frase. */
+@media (max-width: 760px) {
+  .alta .alta-grid { gap: 14px; }
+  .alta .why { padding: 24px 22px 26px; }
+  .alta .why .seal, .alta .why .pill-list { display: none; }
+  .alta .why h1 { font-size: 30px; }
+  .alta .why .lead { margin-top: 8px; font-size: 15.5px; }
+  .pasos { gap: 6px; }
+  .pasos li { padding: 8px; gap: 6px; font-size: 12.5px; min-width: 0; }
+  .pasos li:not(.ahora) { flex: 0 0 auto; }
+  .pasos li:not(.ahora) span { display: none; }
+}
