@@ -14,6 +14,7 @@ Servidores de nombres que hay que poner en GoDaddy:
 | Nombre | Tipo | Valor |
 |---|---|---|
 | `_dmarc.elclubdelconstructor.org.` | TXT | `"v=DMARC1; p=none;"` |
+| `elclubdelconstructor.org.` | TXT | `"google-site-verification=JptOcS6eSYshu1aY7V2ZjuMN9fY5IYBmMFpmfxwwT…` |
 | `resend._domainkey.elclubdelconstructor.org.` | TXT | `"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCjg2+/IhkuEj2uHoMDuQgb3cCV…` |
 | `rsend.elclubdelconstructor.org.` | CNAME | `send.forge.rmta.net.` |
 | `send.elclubdelconstructor.org.` | MX | `10 feedback-smtp.eu-west-1.amazonses.com.` |
