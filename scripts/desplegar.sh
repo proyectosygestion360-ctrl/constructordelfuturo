@@ -81,6 +81,13 @@ if [ "$RAMA" = "main" ]; then
     BIEN=$((BIEN + 1))
   done
   if [ -z "$MAL" ]; then echo "::notice title=Funciones::Las $BIEN contestan"; else echo "::error title=Funciones::No contestan:$MAL"; fi
+  # Una pregunta de verdad al asistente ya publicado: así se ve si el servidor tiene permiso para usar Gemini.
+  CHAT=$(curl -s -m 60 -X POST -H 'Content-Type: application/json' -d '{"data":{"mensaje":"¿Cuánto cuesta pedir presupuesto?","pagina":"reformas"}}' \
+    "https://europe-southwest1-${PROJECT}.cloudfunctions.net/hablar" | head -c 600)
+  case "$CHAT" in
+    *'"respuesta"'*) echo "::notice title=Asistente::Contesta en la web: $(echo "$CHAT" | grep -oE '"respuesta":"[^"]*"' | cut -c1-300)" ;;
+    *) echo "::warning title=Asistente::No contesta en la web: $(echo "$CHAT" | cut -c1-200)" ;;
+  esac
 fi
 
 # Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
