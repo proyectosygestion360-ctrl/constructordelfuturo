@@ -398,12 +398,7 @@ export function landing() {
       <div class="ox-truck" aria-hidden="true"><img class="t0" src="img/web/club/camion-0.webp" alt=""><img class="t1" src="img/web/club/camion-1.webp" alt="" loading="lazy"><img class="t2" src="img/web/club/camion-2.webp" alt="" loading="lazy"></div>
       <div class="ox-panel">
         <div class="ox-track">
-          <svg class="ox-draw" viewBox="0 0 340 160" aria-hidden="true">
-            <path pathLength="1" d="M10 22h308v106H10z"/><path pathLength="1" d="M10 22l12-10h308l-12 10M318 128l12-10V12"/>
-            <path class="vein" pathLength="1" d="M40 58c40-8 70 10 112 2s80-14 140 4"/><path class="vein" pathLength="1" d="M26 92c52 6 90-12 150-4s96 10 128-2"/><path class="vein" pathLength="1" d="M70 116c40-6 110 2 170-6"/>
-            <path class="dim" pathLength="1" d="M10 142v10M318 142v10M10 147h308"/><path class="dim" pathLength="1" d="M340 12h8M340 118h8M344 12v106"/><path class="dim" pathLength="1" d="M326 140l12-10"/>
-            <text x="120" y="174">Honestidad</text><text x="356" y="70">Buen hacer</text><text x="300" y="178" transform="rotate(-38 330 172)">Transparencia</text>
-          </svg>
+          <div class="ox-ag" aria-hidden="true"><header><b>Tu semana</b><span>Completa</span></header><div class="ox-ag-d"><div><i>L</i><u style="--f:1.0;--n:0"></u><u style="--f:0.7;--n:1"></u></div><div><i>M</i><u style="--f:0.8;--n:2"></u><u style="--f:1.0;--n:3"></u></div><div><i>X</i><u style="--f:1.0;--n:4"></u><u style="--f:0.55;--n:5"></u><u style="--f:0.6;--n:6"></u></div><div><i>J</i><u style="--f:0.9;--n:6"></u><u style="--f:0.9;--n:7"></u></div><div><i>V</i><u style="--f:1.0;--n:8"></u><u style="--f:0.75;--n:9"></u></div></div><div class="ox-ag-j"><p><small>Llega una obra nueva</small><b>Reforma de baño · Palma</b></p><span class="no">No te cabe</span><span class="si">Se la pasas a un socio<i>→</i></span></div></div>
           <h2 class="ox-h2 a">${linea('¿Cuántas obras')}${linea('has perdido por')}${linea('<em>no dar abasto</em>?')}</h2>
           <p class="ox-p a">Cada «no puedo» es un cliente que se va con otro. En el club le pasas esa obra a un compañero, y la que a él no le cabe te llega a ti.</p>
           <div class="ox-links a"><a href="#decalogo">El decálogo<i>→</i></a><a href="#razones">30 razones<i>→</i></a><button type="button" data-act="scroll" data-to="planes-club">Planes<i>→</i></button></div>
