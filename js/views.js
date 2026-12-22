@@ -369,7 +369,6 @@ export const VIDEO_ALEX = true;
 
 // Portada: una grúa coloca la primera piedra del club, un camión se la lleva
 // y la mitad de abajo cuenta el club de lado a lado. La anima js/inicio.js.
-const oxStat = (k, n, suf, lab) => `<div class="ox-stat s${k}"><b class="onum" data-n="${n}" aria-label="${n}${suf ? ' ' + suf : ''}">${String(n).split('').map(() => '<span class="dg"><i>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</i></span>').join('')}${suf ? `<em>${suf}</em>` : ''}</b><span>${lab}</span></div>`;
 
 export function landing() {
   const u = me();
@@ -411,22 +410,12 @@ export function landing() {
             <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Te faltan clientes</h3><p>Próximamente, en el plan VIP: te ayudamos a conseguirlos con ${conBasis('BASIS')}, la IA para constructores.</p></div></article>
           </div>
 
-          <i class="ox-rule"></i>
-          <h2 class="ox-h2 c">Solos no damos abasto.<br><em>Juntos, sí.</em></h2>
-          <i class="ox-vd v1"></i>
-          <div class="ox-chart">
-            <p>Cómo funciona</p>
-            <div class="bars"><i style="--h:.3"></i><i style="--h:.5"></i><i style="--h:.72"></i><i class="hi" style="--h:1"></i></div>
-            <div class="yrs"><span>Te apuntas</span><span>Te ven</span><span>Te llaman</span><b>Te valoran</b></div>
-          </div>
-          <div class="ox-route">
-            <b class="r-a">La obra que no te cabe</b>
-            <p class="r-n"><b>2 minutos</b><span>y la ofreces al club</span></p>
-            <span class="r-b">Un compañero la hace</span>
-            <svg viewBox="0 0 388 168" aria-hidden="true"><path pathLength="1" d="M88 50C110 52 118 64 132 74S158 110 182 116 206 118 220 120"/><circle cx="88" cy="50" r="5"/><circle cx="220" cy="120" r="5"/></svg>
-          </div>
-          ${oxStat(1, 0, '€', 'Entrar al club')}${oxStat(2, 10, '', 'Normas que firmamos todos')}${oxStat(3, 30, '', 'Razones para estar dentro')}
-          <i class="ox-vd v2"></i><i class="ox-vd v3"></i><i class="ox-vd v4"></i>
+          <h2 class="ox-h2 c">Entrar es gratis. <em>Son 3 pasos.</em></h2>
+          <ol class="ox-steps">
+            <li><i>1</i><h3>Crea tu cuenta</h3><p>Con tu correo y una contraseña.</p></li>
+            <li><i>2</i><h3>Firma las 10 normas</h3><p>Trabajar bien, hablar claro y dar la cara.</p></li>
+            <li><i>3</i><h3>Ya estás dentro</h3><p>Conoces a los demás socios y os pasáis obra.</p></li>
+          </ol>
           <div class="ox-cta">
             <h2 class="ox-h2">¿Construyes en<br><em>Mallorca</em>?</h2>
             <a class="ox-go" href="${alta}"><span>${altaTxt}</span><i><b></b></i></a>

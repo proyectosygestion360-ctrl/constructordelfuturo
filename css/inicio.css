@@ -109,48 +109,23 @@
 .ox-card.line { box-shadow: inset 0 0 0 1px #34363B; color: #F4F2EE; }
 .ox-card.amber { background: linear-gradient(180deg, var(--ama2), var(--ama) 60%, #E39C00); color: #1A1205; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); }
 
-.ox-rule { left: 2426px; top: 48px; width: 110px; height: 1px; background: #55575C; }
-.ox-h2.c { left: 2426px; top: 76px; width: 470px; }
-.ox-vd { width: 1px; background: #34363B; }
-.ox-vd.v1 { left: 2923px; top: 48px; height: 172px; }
-.ox-vd.v2 { left: 2660px; top: 270px; height: 110px; }
-.ox-vd.v3 { left: 2960px; top: 270px; height: 110px; }
-.ox-vd.v4 { left: 3250px; top: 250px; height: 150px; }
-.ox-chart { left: 2978px; top: 58px; width: 270px; }
-.ox-chart p { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #C9C7C2; }
-.ox-chart .bars { margin-top: 34px; height: 104px; display: flex; align-items: flex-end; gap: 12px; border-bottom: 1px solid #55575C; }
-.ox-chart .bars i { flex: 1; height: calc(var(--h) * 100%); background: #A9A7A2; border-radius: 3px 3px 0 0; transform: scaleY(0); transform-origin: 50% 100%; transition: transform .9s cubic-bezier(.2, .75, .2, 1); }
-.ox-chart .bars i:nth-child(2) { transition-delay: .08s; }
-.ox-chart .bars i:nth-child(3) { transition-delay: .16s; }
-.ox-chart .bars i:nth-child(4) { transition-delay: .24s; }
-.ox-chart .bars .hi { background: var(--ama); }
-.ox-track.c-on .ox-chart .bars i { transform: none; }
-.ox-chart .yrs { margin-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; font-size: 12px; color: #A9A7A2; }
-.ox-chart .yrs b { color: #F4F2EE; font-weight: 600; }
+.ox-h2.c { left: 2426px; top: 40px; white-space: nowrap; }
+/* Cómo se entra: tres pasos unidos por una línea que se va llenando */
+.ox-steps { left: 2426px; top: 146px; width: 860px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.ox-steps li { position: relative; }
+.ox-steps i { position: relative; z-index: 1; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; font: 600 22px/1 "Inter Tight", system-ui, sans-serif; color: #1A1205;
+  background: linear-gradient(180deg, var(--ama2), var(--ama)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55); transform: scale(.6); opacity: 0; transition: transform .6s cubic-bezier(.2, .75, .2, 1), opacity .4s; }
+.ox-steps li:not(:last-child)::after { content: ""; position: absolute; left: 64px; right: -20px; top: 25px; height: 2px; border-radius: 2px; background: var(--ama); opacity: .55; transform: scaleX(0); transform-origin: 0 50%; transition: transform .6s cubic-bezier(.2, .75, .2, 1); }
+.ox-steps h3 { margin: 24px 0 8px; font-size: 25px; font-weight: 560; letter-spacing: -.02em; line-height: 1.15; color: #F4F2EE; }
+.ox-steps p { margin: 0; text-wrap: balance; font-size: 17px; line-height: 1.42; color: #C9C7C2; }
+.ox-track.c-on .ox-steps i { transform: none; opacity: 1; }
+.ox-track.c-on .ox-steps li::after { transform: none; }
+.ox-steps li:nth-child(1)::after { transition-delay: .25s; }
+.ox-steps li:nth-child(2) i { transition-delay: .45s; }
+.ox-steps li:nth-child(2)::after { transition-delay: .7s; }
+.ox-steps li:nth-child(3) i { transition-delay: .9s; }
 
-.ox-route { left: 3388px; top: 48px; width: 388px; height: 168px; border-radius: 12px; background: #1C1D21; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
-.ox-route > * { position: absolute; margin: 0; }
-.ox-route .r-a { left: 28px; top: 22px; font-size: 16px; font-weight: 500; }
-.ox-route .r-n { right: 30px; top: 52px; text-align: right; }
-.ox-route .r-n b { display: block; font-size: 20px; font-weight: 600; }
-.ox-route .r-n span { font-size: 14px; color: #A9A7A2; }
-.ox-route .r-b { left: 170px; top: 126px; font-size: 15px; color: #A9A7A2; }
-.ox-route svg { inset: 0; width: 100%; height: 100%; }
-.ox-route path { fill: none; stroke: #8E8C87; stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s cubic-bezier(.3, .6, .2, 1); }
-.ox-route circle { fill: var(--ama); }
-.ox-track.c-on .ox-route path { stroke-dashoffset: 0; }
-
-.ox-stat { top: 262px; }
-.ox-stat.s1 { left: 2426px; }
-.ox-stat.s2 { left: 2690px; }
-.ox-stat.s3 { left: 2990px; }
-.ox-stat .onum { display: flex; align-items: baseline; font: 700 64px/1 "Inter Tight", system-ui, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.ox-stat .dg { display: inline-block; height: 1em; overflow: hidden; }
-.ox-stat .dg i { display: block; font-style: normal; line-height: 1; transform: translateY(0); transition: transform 1.2s cubic-bezier(.2, .75, .2, 1); }
-.ox-stat .onum em { font-size: 28px; margin-left: 6px; font-weight: 700; }
-.ox-stat > span { display: block; margin-top: 14px; width: 220px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #E6E4DF; }
-
-.ox-cta { left: 3290px; top: 252px; }
+.ox-cta { left: 3440px; top: 132px; }
 .ox-cta .ox-h2 { position: static; font-size: 40px; line-height: 1.08; white-space: nowrap; }
 .ox-go { margin-top: 22px; display: inline-flex; align-items: center; gap: 30px; height: 46px; padding: 0 8px 0 22px; border-radius: 999px; font-size: 15px; font-weight: 600; color: #1A1205; background: linear-gradient(180deg, var(--ama2), var(--ama) 60%, #E39C00); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 14px 30px -14px rgba(243, 177, 17, .7); transition: transform .3s; }
 .ox-go:hover { transform: translateY(-2px); }
@@ -172,21 +147,16 @@
 .ox.pt .ox-card { height: 300px; }
 .ox.pt .ox-card h3 { font-size: 24px; }
 .ox.pt .ox-card p { font-size: 17px; }
-.ox.pt .ox-rule { left: 2180px; }
-.ox.pt .ox-h2.c { left: 2180px; width: 520px; }
-.ox.pt .ox-chart { left: 2180px; top: calc(var(--ph) * .42px); width: 400px; }
-.ox.pt .ox-chart p, .ox.pt .ox-chart .yrs { font-size: 17px; }
-.ox.pt .ox-route { left: 2846px; top: 56px; }
-.ox.pt .ox-stat { top: calc(var(--ph) * .52px); }
-.ox.pt .ox-stat.s1 { left: 2780px; }
-.ox.pt .ox-stat.s2 { left: 2955px; }
-.ox.pt .ox-stat.s3 { left: 3150px; }
-.ox.pt .ox-stat > span { width: 150px; font-size: 17px; }
+.ox.pt .ox-h2.c { left: 2180px; width: 520px; white-space: normal; }
+.ox.pt .ox-steps { left: 2180px; top: calc(var(--ph) * .30px); width: 1100px; gap: 40px; }
+.ox.pt .ox-steps i { width: 64px; height: 64px; font-size: 27px; }
+.ox.pt .ox-steps li:not(:last-child)::after { left: 78px; right: -26px; top: 31px; }
+.ox.pt .ox-steps h3 { font-size: 29px; }
+.ox.pt .ox-steps p { font-size: 20px; }
 .ox.pt .ox-cta { left: 3380px; top: calc(var(--ph) * .22px); }
 .ox.pt .ox-cta .ox-h2 { font-size: 46px; }
 .ox.pt .ox-go { height: 56px; font-size: 19px; padding: 0 10px 0 26px; }
 .ox.pt .ox-go i { width: 38px; height: 38px; }
-.ox.pt .ox-vd { display: none; }
 
 /* ——— pantalla de carga ——— */
 .ox-load { position: fixed; inset: 0; z-index: 90; color: #F4F2EE; pointer-events: auto; }
