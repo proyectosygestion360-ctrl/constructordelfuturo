@@ -401,3 +401,10 @@ test('protección de datos: descargar y borrar mi cuenta', async () => {
   assert.deepEqual([(await D.doc('contratos/firmado').get()).exists, (await D.doc('contratos/medias').get()).exists], [true, false]);
   await assert.rejects(A.getUser(socios.gratis.uid));
 });
+
+test('los botones fijos salen en el idioma del cliente', async () => {
+  const { revisar } = await import('../functions/asistente.js');
+  const v = revisar({ idioma: 'Inglés', respuesta: 'When?', opciones: ['Lo antes posible', 'Next summer'], obra: {} });
+  assert.deepEqual(v.opciones, ['As soon as possible', 'Next summer']);
+  assert.deepEqual(revisar({ idioma: 'español', respuesta: '¿Cuándo?', opciones: ['Lo antes posible'], obra: {} }).opciones, ['Lo antes posible']);
+});

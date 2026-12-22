@@ -43,6 +43,15 @@ const deLaLista = (v, l) => l.find((x) => plano(x) === plano(v)) || '';
 const corto = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /** Lo que dice la IA no se da por bueno: cada dato tiene que estar en las listas del club. */
+// Los botones fijos, por si la IA los deja en español hablando en otro idioma.
+const FIJOS = ['Lo antes posible', 'En 1 a 3 meses', 'Más adelante', 'Solo quiero saber el precio', 'Todavía no lo sé'];
+const TRADUCIDOS = {
+  ingles: ['As soon as possible', 'In 1 to 3 months', 'Later on', 'I just want to know the price', "I don't know yet"],
+  aleman: ['So bald wie möglich', 'In 1 bis 3 Monaten', 'Später', 'Ich möchte nur den Preis wissen', 'Weiß ich noch nicht'],
+  catalan: ['Com més aviat millor', "D'aquí a 1 o 3 mesos", 'Més endavant', 'Només vull saber el preu', 'Encara no ho sé'],
+};
+const enSuIdioma = (o, idioma) => TRADUCIDOS[plano(idioma)]?.[FIJOS.findIndex((x) => plano(x) === plano(o))] || o;
+
 export function revisar(r) {
   const obra = {
     gremio: deLaLista(r.obra?.gremio, GREMIOS), zona: deLaLista(r.obra?.zona, ZONAS), que: tapar(corto(r.obra?.que, 1200)),
@@ -53,7 +62,7 @@ export function revisar(r) {
   if (/[1-9][\d.,]*\s*(mil\s*)?(€|euros?\b|eur\b)|€\s*[1-9]/i.test(respuesta)) respuesta = 'El precio te lo da la empresa cuando conoce tu obra. Pedirlo es gratis y no te compromete. ¿Seguimos?';
   return {
     respuesta: respuesta || '¿Me lo cuentas con otras palabras?',
-    opciones: (Array.isArray(r.opciones) ? r.opciones : []).map((o) => corto(o, 44)).filter(Boolean).slice(0, 4),
+    opciones: (Array.isArray(r.opciones) ? r.opciones : []).map((o) => enSuIdioma(corto(o, 44), r.idioma)).filter(Boolean).slice(0, 4),
     obra, lista: Boolean(r.lista && obra.gremio && obra.zona && obra.que.length >= 15), pasarDuda: Boolean(r.pasarDuda),
   };
 }
