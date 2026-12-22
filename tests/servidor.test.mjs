@@ -153,6 +153,17 @@ test('suspender a un socio le quita el acceso y no puede darse de alta otra vez'
   assert.equal((await A.getUser(p.uid)).customClaims.rol, 'socio');
 });
 
+test('recuperar contraseña: sin sesión, no revela si la cuenta existe y valida el correo', async () => {
+  const app = initializeApp({ projectId: P, apiKey: 'demo' }, 'anon' + Math.random());
+  apps.push(app);
+  const fns = getFunctions(app, 'europe-southwest1');
+  connectFunctionsEmulator(fns, '127.0.0.1', 5001);
+  const call = async (data) => (await httpsCallable(fns, 'recuperarClave')(data)).data;
+  assert.deepEqual(await call({ email: 'admin@club.test' }), { ok: true });
+  assert.deepEqual(await call({ email: 'nadie@club.test' }), { ok: true });
+  await falla(call({ email: 'esto no es un correo' }), 'invalid-argument');
+});
+
 test('protección de datos: descargar y borrar mi cuenta', async () => {
   const datos = await socios.gratis.call('exportarMisDatos');
   assert.equal(datos.ficha.nombre, 'Empresa gratis');

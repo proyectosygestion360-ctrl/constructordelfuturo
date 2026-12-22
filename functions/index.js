@@ -121,12 +121,37 @@ export const enviarVerificacion = onCall(conCorreo, async (req) => {
     a: a.token.email,
     asunto: 'Confirma tu correo · El Club del Constructor',
     html: plantilla({
-      titulo: 'Confirma tu correo',
+      titulo: 'Confirma tu <b>correo</b>',
       parrafos: ['Un clic y seguimos con tu alta en el club.', 'Si no has pedido entrar en El Club del Constructor, ignora este correo.'],
       boton: { texto: 'Confirmar mi correo', url: link },
     }),
   });
   return { enviado: true };
+});
+
+/** Correo para cambiar la contraseña, con la marca del club. Nunca dice si la cuenta existe. */
+export const recuperarClave = onCall(conCorreo, async (req) => {
+  const email = String(req.data?.email || '').trim().toLowerCase();
+  if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) throw new HttpsError('invalid-argument', 'Escribe un correo válido.');
+  // Como mucho un correo por minuto a la misma dirección.
+  const freno = db.doc(`limites/clave-${createHash('sha256').update(email).digest('hex').slice(0, 32)}`);
+  const ultimo = (await freno.get()).data()?.t?.toMillis?.() || 0;
+  if (Date.now() - ultimo < 60_000) return { ok: true };
+  await freno.set({ t: FieldValue.serverTimestamp() });
+  let link;
+  try { link = await auth.generatePasswordResetLink(email); } catch { return { ok: true }; }
+  link = /[?&]lang=/.test(link) ? link.replace(/([?&])lang=[^&]*/, '$1lang=es') : `${link}&lang=es`;
+  await enviar({
+    a: email,
+    asunto: 'Cambia tu contraseña · El Club del Constructor',
+    html: plantilla({
+      titulo: 'Elige una <b>contraseña nueva</b>',
+      parrafos: ['Pulsa el botón, escribe la contraseña que quieras y vuelve a la web para entrar con ella.'],
+      boton: { texto: 'Cambiar mi contraseña', url: link },
+      nota: 'El enlace caduca en una hora. Si no lo has pedido tú, ignora este correo: tu contraseña sigue siendo la misma.',
+    }),
+  });
+  return { ok: true };
 });
 
 /** Alta como socio: ficha, firma del decálogo y consentimientos. */

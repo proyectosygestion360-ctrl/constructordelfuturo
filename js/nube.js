@@ -276,7 +276,7 @@ export const acc = {
   },
   entrar: (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass),
   salir: () => fb.signOut(auth),
-  recuperar: (email) => fb.sendPasswordResetEmail(auth, email),
+  recuperar: (email) => llamar('recuperarClave', { email }),
   reenviar: () => llamar('enviarVerificacion'),
   async comprobar() {
     await fb.reload(auth.currentUser);
