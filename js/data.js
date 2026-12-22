@@ -76,7 +76,7 @@ export const RAZONES = [
     items: [
       ['Recomienda una obra y cuida a tu cliente', 'Si tienes la agenda llena, presenta al cliente a uno o varios socios. Cada empresa hará su presupuesto y el cliente elegirá. Si se firma la obra, se aplicará la comisión que hayáis acordado previamente.'],
       ['Cubre los huecos de tu agenda', '¿Se retrasa una licencia y te quedan tres semanas libres? Indica qué partidas puedes asumir, en qué municipios y a partir de qué día. Otro socio puede necesitar justo ese refuerzo.'],
-      ['Encuentra al profesional que te falta', 'Si el lunes entra el alicatador y aún te falta un fontanero, consulta la bolsa por oficio, zona y disponibilidad. Podrás ver trabajos anteriores y hablar directamente con el profesional.'],
+      ['Encuentra al profesional que te falta', 'Si el lunes entra el alicatador y aún te falta un fontanero, búscalo en el club por oficio, zona y fechas libres. Podrás ver trabajos anteriores y hablar directamente con el profesional.'],
       ['Trabaja con otros sistemas constructivos', 'Si construyes en hormigón y te piden una casa de entramado de madera, presenta a un socio con experiencia. Si quieres incorporar ese sistema, podrás visitar una obra suya y colaborar en una primera ejecución.'],
       ['Accede a proyectos de mayor tamaño', 'Quizá no puedas asumir la reforma completa de un hotel, pero sí sus baños. Varios socios podrán estudiar juntos el encargo y acordar quién coordina, qué ejecuta cada uno y cómo se cobra.'],
       ['Busca apoyo para proyectos parados', 'Si tienes un proyecto viable que necesita inversión, el club podrá ayudarte a preparar una presentación y buscar posibles socios o inversores interesados en estudiarlo.'],
@@ -90,7 +90,7 @@ export const RAZONES = [
       ['Compara compras fuera de Mallorca', '¿Compensa traer carpinterías de la Península o del extranjero? Compara el importe final con portes, descarga, plazos, garantías y reposición de piezas antes de decidir.'],
       ['Ahorra en maquinaria y herramientas', 'Para dos días de trabajo quizá te interese alquilar una máquina. El club buscará acuerdos de alquiler y un directorio de equipos disponibles con precio, transporte y condiciones de uso.'],
       ['Presupuesta por voz con BASIS', 'Al salir de una visita, dicta las medidas y los trabajos. Podrás preparar un borrador con tus partidas y precios, revisar las cantidades y enviarlo al cliente cuando lo tengas claro.'],
-      ['Controla el margen durante la obra', 'Anota jornadas, materiales y extras por capítulos. Si ya has consumido las horas previstas para alicatar y quedan dos baños, podrás revisar el desvío antes de terminar.'],
+      ['Controla lo que ganas en cada obra', 'Anota jornadas, materiales y extras. Si ya has consumido las horas previstas para alicatar y quedan dos baños, lo verás a tiempo de corregirlo.'],
     ],
   },
   {
@@ -98,10 +98,10 @@ export const RAZONES = [
     items: [
       ['Da a conocer tus obras', 'La web y las redes del club podrán mostrar obras reales, con permiso del cliente e identificando a las empresas que participaron. Quien vea un acabado podrá saber quién lo hizo.'],
       ['Conecta con arquitectos y aparejadores', 'Presenta tus especialidades y obras a técnicos, inmobiliarias y administradores de fincas. Si buscan una empresa para rehabilitar una fachada, podrán localizar a quienes ya lo hayan hecho.'],
-      ['Entra en el directorio por sistema', 'Podrán encontrarte por experiencia en construcción tradicional, hormigón modular, steel frame, entramado o módulos de madera, hormigón celular tipo Ytong, paneles industrializados o contenedores.'],
-      ['Mejora tu presencia digital', 'Podrás solicitar apoyo para ordenar tus fotos, preparar una ficha de empresa, actualizar la web y facilitar que un cliente te pida una visita. Cada servicio opcional tendrá presupuesto previo.'],
+      ['Que te encuentren por lo que sabes hacer', 'Quien busque una empresa podrá encontrarte por tu experiencia en construcción tradicional, hormigón modular, steel frame, entramado o módulos de madera, hormigón celular tipo Ytong, paneles industrializados o contenedores.'],
+      ['Mejora cómo te ven en internet', 'Podrás solicitar apoyo para ordenar tus fotos, preparar una ficha de empresa, actualizar la web y facilitar que un cliente te pida una visita. Cada servicio opcional tendrá presupuesto previo.'],
       ['Promociona una oferta puntual', '¿Tienes dos huecos en febrero para reformas de baño? Podrás proponer una campaña limitada por fechas y zona, con el alcance, las exclusiones y la inversión definidos desde el principio.'],
-      ['Recibe solicitudes de clientes', 'Las campañas del club podrán derivarte solicitudes según especialidad, ubicación y capacidad. Antes de aceptar conocerás el encargo y las condiciones comerciales.', 'premium'],
+      ['Recibe solicitudes de clientes', 'El club te podrá pasar clientes que piden presupuesto, según tu oficio, tu zona y el trabajo que puedas coger. Antes de aceptar sabrás qué obra es y qué condiciones tiene.', 'premium'],
     ],
   },
   {
@@ -121,7 +121,7 @@ export const RAZONES = [
       ['Conoce a futuros profesionales', 'Mediante convenios con FP, universidades y academias privadas, las empresas podrán proponer prácticas con un tutor y conocer a jóvenes interesados en incorporarse al sector.'],
       ['Participa en una escuela de oficios', 'Si varias empresas necesitan encofradores o alicatadores, podrán proponer cursos prácticos y ofrecer espacios y profesionales para enseñar el oficio según las necesidades de la isla.'],
       ['Accede a formación especializada', 'Se buscará colaborar con la Fundación Laboral de la Construcción y otras entidades para acercar cursos, demostraciones y jornadas técnicas a los socios.'],
-      ['Recupera la confianza del cliente', 'La adhesión al decálogo se traducirá en compromisos visibles. Explicar el alcance, cumplir la palabra, avisar de los cambios y responder de los remates son formas de demostrar el buen hacer.'],
+      ['Recupera la confianza del cliente', 'Firmar las 10 normas del club es un compromiso a la vista de todos. Explicar bien qué incluye la obra, cumplir la palabra, avisar de los cambios y responder de los remates son formas de demostrar el buen hacer.'],
       ['Haz oír tu voz', 'Si un trámite retrasa obras en distintos municipios, el club podrá reunir casos concretos, documentar su impacto y presentar propuestas ante las instituciones correspondientes.'],
       ['Amplía tu red fuera de la isla', 'A medida que el club crezca, podrás encontrar colaboradores en otras zonas. Si un cliente habitual te pide una obra fuera de Mallorca, tendrás a quién acudir para estudiar el encargo.'],
     ],
