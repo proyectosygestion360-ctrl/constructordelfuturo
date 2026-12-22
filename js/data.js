@@ -453,7 +453,7 @@ export function seed() {
     },
     {
       id: 'c3', title: 'Rehabilitación de fachada en comunidad de 12 vecinos', gremio: 'albanileria', zona: 'Palma', budget: '38.000 – 46.000 €', when: 'Febrero de 2027',
-      origin: 'Administrador de fincas', date: daysAgo(3), early: false, takers: ['brava', 'ivan-roca'],
+      origin: 'Administrador de fincas', date: daysAgo(3), early: false, takers: [], wants: ['brava', 'ivan-roca'],
       desc: 'Fachada principal y patio interior. Hay informe de la inspección técnica. La comunidad quiere tres presupuestos comparables.',
     },
     {
@@ -468,7 +468,7 @@ export function seed() {
     },
     {
       id: 'c6', title: 'Reforma de dos baños', gremio: 'reformas', zona: 'Marratxí', budget: '12.000 – 15.000 €', when: 'Enero de 2027',
-      origin: 'Web del club', date: daysAgo(8), early: false, takers: ['nivelia', 'tubex', 'ivan-roca'],
+      origin: 'Web del club', date: daysAgo(8), early: false, takers: ['nivelia'],
       desc: 'Adosado de 2005. Cambiar bañeras por platos de ducha y renovar alicatado y sanitarios.',
     },
   ];

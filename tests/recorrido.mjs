@@ -93,6 +93,22 @@ try {
   await alta(s1, 'Nivelia Reformas');
   await esperarTexto(s1, 'Tu alta está en revisión');
   ok(true, 'entra en la plataforma con el alta en revisión');
+  await s1.locator('.g-carta').waitFor();
+  await s1.waitForTimeout(700);
+  await s1.captura('04a-guia');
+  for (let i = 0; i < 8 && await s1.locator('.g-carta [data-g=sigue]').count(); i++) await s1.click('.g-carta [data-g=sigue]');
+  await s1.setInputFiles('#g-logo', 'img/emblema-128.png');
+  await s1.locator('.g-carta a[href="#mi-ficha"]').waitFor({ timeout: 20000 });
+  ok(true, 'la guía acaba con la foto de perfil subida');
+  await s1.waitForTimeout(500);
+  await s1.captura('04b-guia-foto');
+  await s1.click('.g-carta a[href="#mi-ficha"]');
+  await s1.waitForSelector('form[data-form=ficha]');
+  await s1.reload();
+  await s1.goto(WEB + '#panel');
+  await esperarTexto(s1, 'Tu alta está en revisión');
+  await s1.waitForTimeout(800);
+  ok(await s1.locator('.g-carta').count() === 0, 'la guía no vuelve a salir');
   await s1.captura('04-panel-pendiente');
 
   paso('Segundo socio');
@@ -100,11 +116,13 @@ try {
   const uid2 = await registrar(s2, 'tubex@x.test');
   await alta(s2, 'Tubex Fontanería', 'fontaneria', 'Inca');
   await esperarTexto(s2, 'Tu alta está en revisión');
+  await s2.click('.g-carta [data-g=fin]');
 
   paso('Administrador');
   const ad = await pagina('admin');
   const sinWeb = async (n) => ok(await ad.locator('.rail').count() === 1 && await ad.locator('.menu-b, #nav-links').count() === 0 && !(await ad.locator('#foot').innerText().catch(() => '')).trim(), `${n}: nada de la web dentro de la plataforma`);
   await registrar(ad, 'admin@club.test', '.control');
+  await ad.click('.g-carta [data-g=fin]');
   ok(true, 'el admin entra directo a su panel, sin rellenar ficha');
   await ad.goto(WEB + '#admin');
   await ad.locator('.control').waitFor({ timeout: 20000 });
@@ -149,7 +167,7 @@ try {
   await esperarTexto(web, 'Recibido. Gracias.');
   ok(true, 'la solicitud se envía');
 
-  paso('El admin la revisa y la publica');
+  paso('El admin la revisa y pregunta a los socios');
   await ad.goto(WEB + '#clientes');
   await esperarTexto(ad, 'Reforma integral de un piso');
   await sinWeb('clientes');
@@ -160,10 +178,10 @@ try {
   ok(true, 've de qué anuncio ha llegado');
   await ad.captura('07-admin-solicitud');
   await ad.click('[data-act=adm-publicar]');
-  await esperarTexto(ad, 'No hay solicitudes nuevas');
-  ok(true, 'publicada');
+  await esperarTexto(ad, 'Publicada.');
+  ok(true, 'pregunta a los socios quién la quiere');
 
-  paso('El socio VIP la toma');
+  paso('El socio VIP se apunta');
   await s1.reload();
   await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
   await s1.goto(WEB + '#clientes');
@@ -171,8 +189,8 @@ try {
   await s1.captura('08-clientes-vip');
   await s1.locator('[data-act=take-client]').first().click();
   await s1.click('form[data-form=take] [type=submit]');
-  await esperarTexto(s1, 'laura@cliente.test');
-  ok(true, 'el VIP recibe el contacto del cliente');
+  await esperarTexto(s1, 'Te has apuntado');
+  ok(await s1.getByText('laura@cliente.test').count() === 0, 'se apunta y todavía no ve los datos del cliente');
 
   paso('El socio Gratis no la ve');
   await s2.reload();
@@ -180,14 +198,25 @@ try {
   await s2.waitForTimeout(3000);
   ok(await s2.getByText('Reforma integral de un piso').count() === 0, 'Gratis no ve la obra');
 
-  paso('El admin pasa el cliente a un socio');
+  paso('El admin elige empresa, y luego la cambia');
   await ad.goto(WEB + '#clientes');
   await ad.locator('[data-act=adm-repartir]').first().click();
   await ad.locator('.reparto li').first().waitFor();
+  ok((await ad.locator('.reparto li').first().innerText()).includes('Le interesa'), 'primero sale el socio que se ha apuntado');
   await ad.captura('07b-repartir');
   ad.once('dialog', (d) => d.accept());
   await ad.locator('.reparto [data-act=adm-pasar]').first().click();
   await esperarTexto(ad, 'ya tiene el contacto');
+  await s1.reload();
+  await s1.goto(WEB + '#clientes');
+  await esperarTexto(s1, 'laura@cliente.test');
+  ok(true, 'la empresa elegida recibe los datos del cliente');
+  await ad.getByText('Cambiar empresa').first().click();
+  await ad.locator('.reparto li').first().waitFor();
+  await ad.captura('07c-cambiar');
+  ad.once('dialog', (d) => d.accept());
+  await ad.locator('.reparto [data-act=adm-pasar]').first().click();
+  await esperarTexto(ad, 'ya no ve sus datos');
   await s2.reload();
   await s2.goto(WEB + '#clientes');
   await esperarTexto(s2, 'laura@cliente.test');

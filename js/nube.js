@@ -240,7 +240,7 @@ function volcar() {
     return {
       id: r.id, title: r.bloqueada ? 'Solicitud reservada a VIP' : (first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first),
       gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: 'Web del club',
-      date: r.publicadaEn, early: horas < 48, takers: [...(r.mia ? [me] : []), ...Array(Math.max(0, r.tomadas - (r.mia ? 1 : 0))).fill('·')],
+      date: r.publicadaEn, early: horas < 48, takers: r.mia ? [me] : [], wants: r.apuntado ? [me] : [],
       desc: r.bloqueada ? 'Los socios VIP la ven primero. Se abre para Premium cuando acaben sus 48 horas.' : desc,
       contact: r.contacto ? { name: r.contacto.nombre, email: r.contacto.email, phone: r.contacto.telefono || '', via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
     };
@@ -386,7 +386,9 @@ export const acc = {
 
   // Clientes
   solicitud: (d) => llamar('nuevaSolicitud', d),
-  async tomar(id) { const r = await llamar('tomarSolicitud', { id }); await cargarSolicitudes(); return r; },
+  async interesa(id) { const r = await llamar('interesaSolicitud', { id }); await cargarSolicitudes(); return r; },
+
+  guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
 
   // Administración
   decidir: (uid, decision, motivo) => llamar('decidirSocio', { uid, decision, motivo }),

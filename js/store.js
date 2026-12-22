@@ -76,8 +76,8 @@ export const reviewsOf = (id) => state.reviews.filter((r) => r.to === id).sort((
 /** 0 = Gratis, 1 = Premium, 2 = VIP. */
 export const level = (c = me()) => PLANS.find((p) => p.id === c?.plan)?.level ?? 0;
 
-/** Cada solicitud de cliente admite como mucho tres empresas. */
-export const MAX_TAKERS = 3;
+/** A cada cliente le llama una sola empresa: la que elige el club. */
+export const MAX_TAKERS = 1;
 /** Horas que una solicitud nueva es solo para VIP. */
 export const EARLY_HOURS = 48;
 export const earlyLeft = (r) => (r.early ? Math.ceil(EARLY_HOURS - (Date.now() - new Date(r.date).getTime()) / 36e5) : 0);
@@ -119,7 +119,7 @@ export function completeness(c) {
   const checks = [
     [!!c.about && c.about.length > 40, 'Cuenta qué haces'],
     [c.services.length >= 2, 'Añade tus servicios'],
-    [!!c.logo, 'Sube tu logo'],
+    [!!c.logo, 'Pon tu foto o tu logo'],
     [!!c.cover, 'Sube una foto de portada'],
     [c.gallery.length >= 2, 'Sube fotos de tus obras'],
     [!!c.web, 'Pon tu página web'],

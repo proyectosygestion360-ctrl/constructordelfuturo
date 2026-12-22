@@ -252,3 +252,44 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
 /* La luz del fondo se queda quieta dentro de la plataforma: moverla sin parar cansa a los móviles */
 body[data-shell="app"] .ambient i { animation: none; }
 .gestion .catbar + .hint { margin: 4px 0 18px; }
+.reparto li em.ya { background: #ECECEF; color: #5C5C63; }
+
+/* ---------- guía de la primera vez ---------- */
+.guia { position: fixed; inset: 0; z-index: 400; overflow: hidden; animation: g-entra .45s ease both; }
+.guia.fuera { opacity: 0; transition: opacity .35s; pointer-events: none; }
+@keyframes g-entra { from { opacity: 0; } }
+.con-guia { overflow: hidden; }
+.g-luz { position: absolute; border-radius: 26px; box-shadow: 0 0 0 200vmax rgba(14, 14, 17, .66), inset 0 0 0 2.5px var(--gold); transition: left .6s cubic-bezier(.22, 1, .36, 1), top .6s cubic-bezier(.22, 1, .36, 1), width .6s cubic-bezier(.22, 1, .36, 1), height .6s cubic-bezier(.22, 1, .36, 1); }
+.sin-luz .g-luz { box-shadow: 0 0 0 200vmax rgba(14, 14, 17, .66); }
+.g-carta { position: absolute; left: 0; top: 0; width: min(400px, calc(100vw - 32px)); padding: 28px 28px 22px; border-radius: 30px; color: #1D1D1F; background: #fff; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .65), inset 0 1px 0 #fff; outline: 0; transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.g-in > * { animation: g-sube .5s cubic-bezier(.22, 1, .36, 1) both; } .g-in > :nth-child(2) { animation-delay: .05s; } .g-in > :nth-child(3) { animation-delay: .1s; } .g-in > :nth-child(4) { animation-delay: .15s; }
+.g-in.ya > * { animation: none; }
+@keyframes g-sube { from { opacity: 0; transform: translateY(12px); } }
+.g-hola { margin: 0 0 12px; font-size: 15px; color: #6A6A70; } .g-hola b { color: #1D1D1F; font-weight: 640; }
+.g-carta h2 { margin: 0; font-size: 25px; line-height: 1.12; font-weight: 640; letter-spacing: -.03em; text-wrap: balance; }
+.g-carta h2 + p { margin: 10px 0 0; font-size: 17px; line-height: 1.42; color: #4A4A4F; text-wrap: pretty; }
+.g-carta footer { display: flex; align-items: center; gap: 16px; margin-top: 24px; } .g-carta footer .textlink { font-size: 15px; padding: 12px 2px; text-decoration: none; color: #5C5C63; }
+.g-puntos { display: flex; gap: 6px; margin-right: auto; } .g-puntos i { width: 7px; height: 7px; border-radius: 9px; background: #D9DADF; transition: width .4s, background .4s; } .g-puntos .ya { background: #1D1D1F; } .g-puntos .on { width: 22px; background: var(--gold); }
+.g-carta .btn { cursor: pointer; }
+.g-carta.foto { text-align: center; padding-top: 34px; }
+.g-foto { position: relative; display: block; width: 116px; height: 116px; margin: 0 auto 22px; cursor: pointer; } .g-foto .avatar { width: 116px; height: 116px; border-radius: 36px; font-size: 40px; }
+.g-foto i { position: absolute; right: -8px; bottom: -8px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #17171A; box-shadow: 0 0 0 4px #fff; transition: transform .3s; } .g-foto:hover i { transform: scale(1.1); }
+.g-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; } .g-foto:focus-within { outline: 3px solid var(--gold); outline-offset: 5px; border-radius: 38px; }
+@media (max-width: 860px) { .g-luz { border-radius: 20px; } .g-carta { padding: 24px 24px 18px; } .g-carta h2 { font-size: 23px; } }
+@media (prefers-reduced-motion: reduce) { .guia, .g-in > * { animation: none; } .g-luz, .g-carta { transition: none; } }
+
+/* ---------- filtros del equipo ---------- */
+.filtrar { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.filtrar input, .filtrar select { width: 100%; height: 48px; padding: 0 18px; border: 0; border-radius: 99px; font: inherit; font-size: 16px; color: #1D1D1F; background-color: #fff; box-shadow: 0 0 0 1px var(--hair), 0 10px 20px -16px rgba(41, 43, 49, .5); }
+.filtrar select { padding-right: 38px; text-overflow: ellipsis; }
+.filtrar input:focus-visible, .filtrar select:focus-visible { outline: 2.5px solid var(--gold); outline-offset: 1px; }
+.neo .filtrar input, .neo .filtrar select { background-color: #F4F4F7; box-shadow: none; }
+.filtrar.cuatro { grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); }
+.reparto .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+@media (max-width: 760px) { .filtrar, .filtrar.cuatro { grid-template-columns: 1fr 1fr; } .filtrar input { grid-column: 1 / -1; } .filtrar.cuatro select:last-child { grid-column: 1 / -1; } }
+.g-carta.foto footer .btn:last-child { margin-left: 0; } .g-carta.foto footer:not(:has(.g-puntos)) { justify-content: center; }
+.obra-n .jfoot { gap: 8px; }
+@media (max-width: 560px) {
+  .obra-n .jfoot .btn { padding: 0 13px; font-size: 14.5px; } .obra-n .jb { gap: 6px; }
+  .reparto li button { flex-wrap: wrap; } .reparto li em { display: block; margin: -2px 0 2px 62px; font-size: 12.5px; }
+}

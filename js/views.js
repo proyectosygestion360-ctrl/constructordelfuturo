@@ -194,7 +194,7 @@ function cineSection() {
       <div class="bf-pop" role="group" aria-label="${sub}" hidden></div>
     </div>`;
   return `<section class="cine" id="tu-obra" aria-labelledby="cine-h">
-    <h2 class="sr" id="cine-h">Para clientes: cuéntanos tu obra y te presentamos hasta tres empresas del club</h2>
+    <h2 class="sr" id="cine-h">Para clientes: cuéntanos tu obra y te elegimos una empresa del club</h2>
     <div class="cine-stack">${slides}<i class="cine-mist" aria-hidden="true"></i></div>
     <div class="cine-dust" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="cine-rail" aria-label="Tipos de obra">
@@ -290,7 +290,7 @@ function rideSection() {
           <div class="fin">
             <p class="eyebrow fx">El Club del Constructor</p>
             <h2 class="fx">De solar a llaves, <br>con un solo club.</h2>
-            <p class="fx">Te presentamos hasta tres empresas por obra. Todas han firmado el mismo compromiso.</p>
+            <p class="fx">Elegimos la empresa para tu obra. Y si algo no va bien, nos llamas a nosotros.</p>
           </div>
           <div class="fcta fx">
             <button class="btn lg" type="button" data-act="client-form"><span>Cuéntanos tu obra</span><i class="chip">${icon('arrow', 18)}</i></button>
@@ -898,7 +898,7 @@ export function miFicha() {
         <h2>Fotos</h2>
         <div class="ph-top">
           <div class="ph-cover">${cover(u, 'wide')}<label class="up" for="mf-cover">${icon('camera', 16)}Cambiar portada<input id="mf-cover" type="file" accept="image/*" data-upload="cover"></label></div>
-          <div class="ph-logo">${avatar(u, 'xl')}<label class="up" for="mf-logo">${icon('camera', 16)}Logo<input id="mf-logo" type="file" accept="image/*" data-upload="logo"></label></div>
+          <div class="ph-logo">${avatar(u, 'xl')}<label class="up" for="mf-logo">${icon('camera', 16)}Tu foto o logo<input id="mf-logo" type="file" accept="image/*" data-upload="logo"></label></div>
         </div>
         <h3>Tus obras <small>hasta 6 fotos</small></h3>
         <div class="ph-grid">
@@ -1048,13 +1048,15 @@ function reqCard(r) {
   const left = earlyLeft(r);
   const early = left > 0;
   const locked = !mine && (lvl < 1 || (early && lvl < 2));
-  const slots = `<span class="slots" aria-label="${r.takers.length} de ${MAX_TAKERS} empresas">${[0, 1, 2].map((i) => `<i class="${i < r.takers.length ? 'on' : ''}"></i>`).join('')}<span>${r.takers.length} de ${MAX_TAKERS} empresas</span></span>`;
+  const wants = !!r.wants?.includes(u.id);
+  const slots = `<span class="slots"><span>${mine ? 'El club te ha elegido' : full ? 'Ya tiene empresa' : 'El club elige una empresa'}</span></span>`;
   let cta;
-  if (mine) cta = `<span class="hint ok">${icon('check', 16)}Es para ti: llámale</span>`;
+  if (mine) cta = `<span class="hint ok">${icon('check', 16)}Llámale</span>`;
   else if (lvl < 1) cta = `<a class="btn sm" href="#planes"><span>Abrir con Premium</span><i class="chip">${icon('lock', 14)}</i></a>`;
   else if (early && lvl < 2) cta = `<span class="hint">${icon('clock', 15)} Para Premium en ${left} h</span>`;
-  else if (full) cta = `<span class="st done">Completa</span>`;
-  else cta = `<button class="btn sm" type="button" data-act="take-client" data-id="${r.id}"><span>Quiero presupuestarla</span><i class="chip">${icon('arrow', 14)}</i></button>`;
+  else if (full) cta = '<span class="st done">Cerrada</span>';
+  else if (wants) cta = `<span class="hint ok">${icon('check', 16)}Te has apuntado</span>`;
+  else cta = `<button class="btn sm" type="button" data-act="take-client" data-id="${r.id}"><span>Me interesa</span><i class="chip">${icon('arrow', 14)}</i></button>`;
   return `<article class="creq neo ${locked ? 'locked' : ''} ${early ? 'early' : ''}">
       <div class="top"><span class="tag">${icon(g.icon, 14)}${esc(g.name)}</span>${early && !mine ? `<span class="badge vip">${icon('crown', 13)}VIP primero</span>` : ''}<span class="when">${esc(r.origin)} · ${ago(r.date)}</span></div>
       <h3>${esc(r.title)}</h3>
@@ -1078,23 +1080,23 @@ export function clientes() {
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <span class="ic">${icon('lock', 26)}</span>
         <div><h2>Las solicitudes de clientes son del plan <em>Premium</em></h2>
-          <p>Son presupuestos que los clientes piden al club. Cada una se reparte como mucho entre tres empresas, así no compites contra veinte.</p></div>
+          <p>El club elige una sola empresa para cada cliente. Si te toca, no compites con nadie.</p></div>
         ${linkBtn('Ver planes', '#planes', 'lg')}
       </div>`
     : `<ul class="tiles three">
         <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>
-        <li class="neo"><span>Las que estoy presupuestando</span><b>${mine}</b></li>
+        <li class="neo"><span>Los que me ha pasado el club</span><b>${mine}</b></li>
         <li class="neo"><span>Comisión del club si firmas</span><b>Por anunciar</b><small>Solo si firmas la obra</small></li>
       </ul>`;
   return `<section class="page">
     <div class="wrap">
       <header class="page-h"><div><h1>Clientes que piden presupuesto</h1>
-        <p class="sub">Presupuestos que llegan al club por la web. El equipo del club los revisa y los publica aquí.</p></div>
+        <p class="sub">Llegan al club por la web. Apúntate a los que te interesen: el club elige una empresa para cada uno.</p></div>
         ${mine && lvl < 1 ? '' : planTag(lvl === 2 ? 'vip' : 'premium')}</header>
       ${mine && lvl < 1 ? '' : gate}
       <div class="grid reqs">${list.map(reqCard).join('')}</div>
       ${mine && lvl < 1 ? `<div class="tras">${gate}</div>` : ''}
-      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. Como mucho, tres empresas por solicitud.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
+      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. El club elige una empresa para cada cliente.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
       ${publicidad(false)}
     </div>
   </section>`;
@@ -1102,22 +1104,21 @@ export function clientes() {
 
 export function takeModal(r) {
   const lvl = level();
-  const left = MAX_TAKERS - r.takers.length;
   return `<form data-form="take" data-id="${r.id}" class="ratef" novalidate>
       <div class="who solo"><span class="avatar md club">${emblem(30)}</span><span><small>${esc(r.zona)} · ${esc(r.budget)}</small><b>${esc(r.title)}</b></span></div>
       <ul class="terms">
-        <li>${icon('users', 17)}<span>Como mucho <b>tres empresas</b> por solicitud. ${left === 1 ? 'Queda <b>1 plaza</b>.' : `Quedan <b>${left} plazas</b>.`}</span></li>
-        <li>${icon('phone', 17)}<span>El club te pasa el <b>contacto del cliente</b> y tú le haces tu presupuesto.</span></li>
+        <li>${icon('users', 17)}<span>El club mira quién se apunta y elige <b>una sola empresa</b>.</span></li>
+        <li>${icon('phone', 17)}<span>Si eres tú, te llega el <b>teléfono del cliente</b> y nadie más le llama.</span></li>
         <li>${icon('percent', 17)}<span>Comisión del club: <b>por anunciar</b>, y solo si firmas la obra.</span></li>
       </ul>
-      ${btn('Confirmar: quiero presupuestarla', 'type="submit"', 'block')}
+      ${btn('Sí, me interesa', 'type="submit"', 'block')}
     </form>`;
 }
 
 /** Formulario que rellena un cliente desde la portada. */
 export function clientModal(text = '') {
   return `<form data-form="client" class="form cform" novalidate>
-      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club te presenta hasta tres empresas que han firmado el decálogo. Tú eliges.</p></header>
+      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club elige una empresa que ha firmado el decálogo y da la cara por ella.</p></header>
       <div class="f"><label for="cf-what">¿Qué quieres construir o reformar?</label><textarea id="cf-what" name="what" rows="3" maxlength="600" placeholder="Reforma integral de un piso de 90 m² en Palma…" required>${esc(text)}</textarea></div>
       <div class="f2">
         <div class="f"><label for="cf-gremio">Tipo de obra</label><select id="cf-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige una')}</select></div>
@@ -1132,7 +1133,7 @@ export function clientModal(text = '') {
         <div class="f"><label for="cf-contact">Teléfono o correo</label><input id="cf-contact" name="contact" type="text" maxlength="80" autocomplete="off" required></div>
       </div>
       <p class="err" id="cf-err" role="alert" hidden></p>
-      ${btn('Pedir mis presupuestos', 'type="submit"', 'lg block')}
+      ${btn('Pedir presupuesto', 'type="submit"', 'lg block')}
       <p class="hint center">Demo: no se envía a nadie. La solicitud aparece dentro de la plataforma, en «Clientes».</p>
     </form>`;
 }
@@ -1141,7 +1142,7 @@ export function clientDone(r) {
   return `<div class="cdone">
       <span class="ic">${icon('check', 28)}</span>
       <h2>Recibido. Gracias.</h2>
-      <p>El equipo del club revisa tu solicitud y te presenta hasta <b>tres empresas</b> de ${esc(gremio(r.gremio).name.toLowerCase())} que trabajan en ${esc(r.zona)}.</p>
+      <p>El equipo del club revisa tu solicitud y elige <b>una empresa</b> de ${esc(gremio(r.gremio).name.toLowerCase())} para tu obra en ${esc(r.zona)}.</p>
       <div class="row center"><button class="btn" type="button" data-act="close-modal"><span>Entendido</span></button>
       <button class="btn line" type="button" data-act="demo-login" data-go="clientes"><span>Ver cómo la recibe un socio</span></button></div>
     </div>`;

@@ -6,13 +6,14 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=18';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=19';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
 import * as G from './agenda.js';
+import { guia, abre as abrirGuia } from './guia.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -148,6 +149,7 @@ function pintar(route, html, shell) {
   if (route.name === 'chat') scrollChat();
   if (route.name === 'inicio') startInicio(); else stopInicio();
   if (route.name === 'panel') startPanel(); else stopPanel();
+  guia(shell === 'app' ? route.name : '');
   document.title = titleFor(route);
   if (foco && !changed) {
     const el = document.getElementById(foco.id);
@@ -323,9 +325,9 @@ const actions = {
   'adm-repartir'(el) { openModal(A.repartirModal(el.dataset.id)); },
 
   async 'adm-pasar'(el) {
-    if (!confirm(`¿Pasar este cliente a ${el.querySelector('b').textContent}? Recibirá sus datos ahora mismo.`)) return;
+    if (!confirm(`¿Eliges a ${el.querySelector('b').textContent}? Recibirá ahora mismo el teléfono del cliente.`)) return;
     const r = await servidor(() => acc.repartir(el.dataset.id, el.dataset.uid), { el });
-    if (r) { closeModal(); toast(`Hecho. ${r.nombre} ya tiene el contacto y el cliente lo sabe.`); }
+    if (r) { closeModal(); toast(`Hecho. ${r.nombre} ya tiene el contacto y el cliente lo sabe.${r.cambio ? ' La empresa anterior ya no ve sus datos.' : ''}`); }
   },
 
   async 'adm-descartar'(el) {
@@ -412,6 +414,12 @@ const actions = {
   'cambiar-panel'() { T.tb.modo = T.tb.modo === 'club' ? 'empresa' : 'club'; closeModal(); go('panel'); },
   'barra-hoy'() { const v = G.barraUi.d; G.barraUi.d = 0; G.barraUi.m = null; repintarBarra(v ? -1 : 0); },
   'barra-sig'() { G.barraUi.d += 1; G.barraUi.m = null; repintarBarra(1); },
+  'ver-guia'() { cerrarPops(); closeModal(); if (location.hash !== '#panel') go('panel'); setTimeout(abrirGuia, 450); },
+  'rep-ver'(el) {
+    el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el));
+    const v = el.dataset.ver;
+    el.closest('.reparto').querySelectorAll('li').forEach((l) => { l.hidden = !!v && !l.dataset.es.split(' ').includes(v); });
+  },
   'adm-ver'(el) { A.filtro.obra = el.dataset.ver; render(); },
   async 'copiar-alta'() {
     closeModal();
@@ -904,15 +912,15 @@ const forms = {
     const r = clientReq(form.dataset.id);
     if (R()) {
       if (!r) return closeModal();
-      if (!(await servidor(() => acc.tomar(r.id), { el: form }))) return;
+      if (!(await servidor(() => acc.interesa(r.id), { el: form }))) return;
       closeModal();
-      return toast('Apuntado. Ya tienes el contacto del cliente en la solicitud. Le hemos avisado de que le vas a escribir.');
+      return toast('Apuntado. Si el club te elige, te llega un correo con el teléfono del cliente.');
     }
-    if (!r || r.takers.includes(state.me) || r.takers.length >= MAX_TAKERS) return closeModal();
-    r.takers.push(state.me);
+    if (!r || r.wants?.includes(state.me) || r.takers.length >= MAX_TAKERS) return closeModal();
+    (r.wants ||= []).push(state.me);
     persist();
     closeModal();
-    toast('Apuntado. El club te pasa el contacto del cliente.');
+    toast('Apuntado. Si el club te elige, te llega el teléfono del cliente.');
     render();
   },
 };
@@ -1037,6 +1045,8 @@ document.addEventListener('input', (e) => {
   }
   if (el.dataset.admfiltro) {
     A.filtro[el.dataset.admfiltro] = el.value;
+    const cl = $('#adm-clientes');
+    if (cl) { cl.innerHTML = A.listaClientes(); return; }
     const box = $('#adm-personas');
     if (box) box.innerHTML = A.personas(nube.admin.usuarios.filter((u) => u.estado !== 'sin-alta' || u.rol));
     return;

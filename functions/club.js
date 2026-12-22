@@ -2,7 +2,6 @@
 // Deben coincidir con js/data.js (la web). Si cambias uno, cambia el otro.
 
 export const DECALOGO_VERSION = '2026-12';
-export const MAX_EMPRESAS = 3;
 export const HORAS_VIP = 48;
 
 // orden: cuánto suben en el directorio.

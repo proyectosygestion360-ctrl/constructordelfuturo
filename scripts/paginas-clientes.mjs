@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
 
-const V = 18;
+const V = 19;
 const WEB = 'https://elclubdelconstructor.org';
 export const TIPOS = [
   { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',
@@ -37,9 +37,10 @@ const i = (n, t = 20) => `<svg class="i" width="${t}" height="${t}" viewBox="0 0
 
 const FAQ = [
   ['¿Cuánto me cuesta pedir presupuesto?', 'Nada. Pedirlo es gratis y no te compromete a hacer la obra.'],
-  ['¿Quién me va a llamar?', 'Como mucho tres empresas de Mallorca que hacen ese tipo de obra. Nadie más recibe tu teléfono.'],
-  ['¿Cómo sé que son de fiar?', 'Para entrar en el club hay que firmar 10 normas: precio claro, cumplir lo pactado y dar la cara cuando se acaba la obra. El club revisa cada alta a mano.'],
-  ['¿Y si no me convence ninguna?', 'No pasa nada. Dices que no y ya está.'],
+  ['¿Quién me va a llamar?', 'Una sola empresa: la que el club elige para tu obra. Te decimos cuál es por correo. Nadie más recibe tu teléfono.'],
+  ['¿Cómo sé que lo harán bien?', 'Porque la empresa pasa un filtro antes de llegar a ti. Firma 10 normas con nombre y apellidos, el club revisa su alta a mano y elegimos la que encaja con tu obra. Si no nos convence, no te la mandamos.'],
+  ['¿Y si algo sale mal?', 'Nos escribes a nosotros. Hablamos con la empresa y buscamos la solución contigo. La obra y su garantía son de la empresa que firma tu presupuesto, pero no te dejamos solo con el problema.'],
+  ['¿Y si no me convence la empresa?', 'Nos lo dices y te buscamos otra. Y si prefieres dejarlo, lo dejas. No pagas nada.'],
 ];
 
 function pagina(t) {
@@ -47,10 +48,10 @@ function pagina(t) {
   const ini = t || TIPOS[0];
   const url = `${WEB}/reformas/${hub ? "" : t.slug + "/"}`;
   const h1 = hub ? 'Reformas y obras en Mallorca' : t.h1;
-  const titulo = hub ? 'Reformas en Mallorca: pide presupuesto gratis a 3 empresas' : `${t.h1}: presupuesto gratis de 3 empresas`;
-  const desc = hub ? 'Cuéntanos tu obra en dos minutos y te llaman hasta tres empresas de Mallorca que han firmado 10 normas de honestidad. Gratis y sin compromiso.'
-    : `${t.h1}. Cuéntanos ${t.de} en dos minutos y te llaman hasta tres empresas de la isla que han firmado 10 normas de honestidad. Gratis y sin compromiso.`;
-  const faq = hub ? FAQ : [...FAQ.slice(0, 3), t.q, FAQ[3]];
+  const titulo = hub ? 'Reformas en Mallorca con una empresa de confianza' : `${t.h1} con una empresa de confianza`;
+  const desc = hub ? 'Cuéntanos tu obra en dos minutos. Elegimos por ti una empresa de Mallorca que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis y sin compromiso.'
+    : `${t.h1}. Cuéntanos ${t.de} en dos minutos. Elegimos por ti una empresa de la isla que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis.`;
+  const faq = hub ? FAQ : [...FAQ.slice(0, 4), t.q, FAQ[4]];
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Service', name: h1, serviceType: hub ? 'Reformas y construcción' : t.corto, url, description: desc, image: `${WEB}/img/web/reformas/${ini.foto}.webp`, areaServed: { '@type': 'AdministrativeArea', name: 'Mallorca' }, provider: { '@id': `${WEB}/#club`, '@type': 'Organization', name: 'El Club del Constructor', url: `${WEB}/` } },
     { '@type': 'BreadcrumbList', itemListElement: [['El Club del Constructor', `${WEB}/`], ['Reformas', `${WEB}/reformas/`], ...(hub ? [] : [[t.corto, url]])].map(([name, item], n) => ({ '@type': 'ListItem', position: n + 1, name, item })) },
@@ -91,7 +92,7 @@ function pagina(t) {
   <div class="niebla" aria-hidden="true"></div>
   <div class="hc">
     <h1>${h1}</h1>
-    <p class="hp">Cuéntanos <span data-de>${hub ? 'tu obra' : t.de}</span> y te llaman hasta <b>3 empresas</b> de la isla. <b>Gratis.</b></p>
+    <p class="hp">Cuéntanos <span data-de>${hub ? 'tu obra' : t.de}</span>. Te elegimos <b>una empresa de confianza</b> y damos la cara por ella.</p>
   </div>
   <div class="aros" aria-hidden="true"><i></i><i></i><i></i></div>
   <nav class="minis" aria-label="Tipo de obra">${TIPOS.map((x) => `
@@ -110,16 +111,18 @@ function pagina(t) {
 </section>
 
 <section class="s pasos"><div class="w">
-  <h2>Son <b>3 pasos</b>. Tardas dos minutos.</h2>
-  <ol><li><i>1</i><h3>Cuéntanos la obra</h3><p>Qué quieres hacer, dónde y cuándo.</p></li>
-    <li><i>2</i><h3>Te llaman</h3><p>Hasta tres empresas que hacen ese tipo de obra. Ni una más.</p></li>
-    <li><i>3</i><h3>Comparas y eliges</h3><p>Ves los presupuestos y decides. O dices que no, y ya está.</p></li></ol>
+  <h2>Tú lo cuentas. <b>Nosotros elegimos.</b></h2>
+  <ol><li><i>1</i><h3>Cuéntanos la obra</h3><p>Qué quieres hacer, dónde y cuándo. Son dos minutos.</p></li>
+    <li><i>2</i><h3>Elegimos la empresa</h3><p>Una sola: la que encaja con tu obra. Te decimos cuál es y te llama.</p></li>
+    <li><i>3</i><h3>Damos la cara</h3><p>Si algo no va bien, nos escribes. Hablamos con ella y, si hace falta, te buscamos otra.</p></li></ol>
 </div></section>
 
 <section class="s suena"><div class="w">
   <h2>¿Te <b>suena</b>?</h2>
-  <ul><li>Pides tres presupuestos y no te contesta nadie.</li><li>Te dan un precio y acabas pagando otro.</li><li>Te dicen dos semanas y son dos meses.</li></ul>
-  <div class="firma"><img src="/img/web/club-cuadrilla.webp" alt="Una cuadrilla de constructores en una obra de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Por eso, en el club <b>se firma</b>.</h3><p>Cada empresa firma 10 normas con nombre y apellidos: precio claro, cumplir lo pactado y dar la cara cuando la obra se acaba.</p><a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div>
+  <ul><li>Llamas a tres y no te contesta ninguno.</li><li>Te dan un precio y acabas pagando otro.</li><li>Te dicen dos semanas y son dos meses.</li></ul>
+  <div class="filtro"><img src="/img/web/club-cuadrilla.webp" alt="Una cuadrilla de constructores en una obra de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Aquí no entra <b>cualquiera</b>.</h3>
+    <ol>${[['Firma 10 normas', 'Con nombre y apellidos: precio claro, cumplir lo pactado y dar la cara al terminar.'], ['La revisamos a mano', 'Una persona del club mira quién es y qué hace antes de dejarla entrar.'], ['La elegimos para ti', 'Por el tipo de obra y por la zona. No por quién llega primero.']].map(([a, b]) => `<li><i>${i('ok', 18)}</i><span><b>${a}</b>${b}</span></li>`).join('')}</ol>
+    <a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div>
 </div></section>
 
 <section class="s tipos"><div class="w">

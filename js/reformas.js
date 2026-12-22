@@ -147,7 +147,7 @@ function ficha() {
         <label class="ff"><span>Tu teléfono <small>(si prefieres que te llamen)</small></span><input name="telefono" type="tel" maxlength="30" autocomplete="tel" inputmode="tel"></label>
         <label class="ff"><span>Tu correo</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
         <label class="tr" aria-hidden="true">Web<input name="web" type="text" tabindex="-1" autocomplete="off"></label>
-        <label class="ac"><input name="ok" type="checkbox"><i>${ico(OK, 15)}</i><span>Acepto que el club comparta mi solicitud con un máximo de 3 empresas socias, según la <a href="/#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
+        <label class="ac"><input name="ok" type="checkbox"><i>${ico(OK, 15)}</i><span>Acepto que el club dé mis datos a la empresa que elija para mi obra, y a otra si esa no me encaja, según la <a href="/#privacidad" target="_blank" rel="noopener">política de privacidad</a>.</span></label>
         <p class="er" role="alert" hidden></p>
         <div class="fb"><button class="at" type="button" data-atras aria-label="Volver">${ico(IZQ, 20)}</button><button class="bt an" type="submit">Pedir presupuesto ${ico(FLE, 20)}</button></div></section>
     </form></div>`;
@@ -193,7 +193,7 @@ dlg.addEventListener('submit', async (e) => {
     await enviar({ descripcion: texto(f), gremio: sel.otro || tipo(sel.slug).gremio, zona: sel.zona, presupuesto: f.presupuesto.value, plazo: sel.cuando || 'Cuando se pueda',
       nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), web: f.web.value, aceptaPrivacidad: true, origen });
     solicitudEnviada();
-    $('form', dlg).innerHTML = `<button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button><div class="he"><i>${ico(OK, 34)}</i><h2>Recibido. Gracias.</h2><p>Te hemos mandado un correo para confirmarlo. Revisamos tu obra y se la pasamos a un máximo de <b>tres empresas</b>. Te contactan ellas.</p><button class="bt" type="button" data-cerrar>Entendido</button></div>`;
+    $('form', dlg).innerHTML = `<button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button><div class="he"><i>${ico(OK, 34)}</i><h2>Recibido. Gracias.</h2><p>Ahora nos toca a nosotros. Leemos lo que necesitas, elegimos <b>la empresa</b> para tu obra y te escribimos para decirte cuál es.</p><button class="bt" type="button" data-cerrar>Entendido</button></div>`;
   } catch (err) {
     b.disabled = false; b.firstChild.textContent = 'Pedir presupuesto ';
     const conocido = ['functions/invalid-argument', 'functions/failed-precondition', 'functions/resource-exhausted'].includes(err.code);
@@ -216,7 +216,7 @@ function conectar() {
 
 /* ---------- apariciones y botón fijo del móvil ---------- */
 const io = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('ve'); io.unobserve(x.target); } }), { threshold: .12 });
-$$('.s h2, .pasos li, .suena li, .firma, .tc, .faq details, .fin > div').forEach((x) => { x.classList.add('ap'); io.observe(x); });
+$$('.s h2, .pasos li, .suena li, .filtro, .tc, .faq details, .fin > div').forEach((x) => { x.classList.add('ap'); io.observe(x); });
 new IntersectionObserver(([x]) => { document.body.classList.toggle('bajo', !x.isIntersecting); }, { threshold: 0 }).observe($('.busca'));
 document.body.classList.add('listo');
 iniciar();

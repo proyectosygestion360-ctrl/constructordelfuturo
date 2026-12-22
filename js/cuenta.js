@@ -190,7 +190,7 @@ const PRESUPUESTOS = ['Menos de 10.000 €', '10.000 – 30.000 €', '30.000 �
 
 export function clienteForm(text = '') {
   return `<form data-form="client" class="form cform" novalidate>
-      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club te presenta hasta tres empresas que han firmado el decálogo. Tú eliges. Sin compromiso y sin coste.</p></header>
+      <header><p class="kicker">Para clientes</p><h2>Cuéntanos tu obra</h2><p class="hint">El club elige una empresa que ha firmado el decálogo y da la cara por ella. Sin compromiso y sin coste.</p></header>
       <div class="f"><label for="cf-what">¿Qué quieres construir o reformar?</label><textarea id="cf-what" name="what" rows="3" maxlength="2000" placeholder="Reforma integral de un piso de 90 m² en Palma…" required>${esc(text)}</textarea></div>
       <div class="f2">
         <div class="f"><label for="cf-gremio">Tipo de obra</label><select id="cf-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige una')}</select></div>
@@ -206,7 +206,7 @@ export function clienteForm(text = '') {
         <div class="f"><label for="cf-phone">Teléfono <small>(opcional)</small></label><input id="cf-phone" name="phone" type="tel" maxlength="30" autocomplete="tel"></div>
       </div>
       <div class="trampa" aria-hidden="true"><label for="cf-web">Web</label><input id="cf-web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
-      <label class="check" for="cf-ok"><input id="cf-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Acepto que el club comparta mi solicitud con un máximo de 3 empresas socias, según la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
+      <label class="check" for="cf-ok"><input id="cf-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Acepto que el club dé mis datos a la empresa que elija para mi obra, y a otra si esa no me encaja, según la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
       <p class="err" id="cf-err" role="alert" hidden></p>
       ${btn('Pedir mis presupuestos', 'type="submit"', 'lg block')}
     </form>`;
@@ -215,6 +215,6 @@ export function clienteForm(text = '') {
 export const clienteHecho = () => `<div class="cdone">
     <span class="ic">${icon('check', 28)}</span>
     <h2>Recibido. Gracias.</h2>
-    <p>Te hemos enviado un correo de confirmación. El equipo del club revisa tu obra y la comparte con un máximo de <b>tres empresas socias</b> del oficio y la zona.</p>
+    <p>Te hemos enviado un correo de confirmación. El equipo del club revisa tu obra y elige <b>una empresa</b> para hacerla. Te diremos cuál es.</p>
     <div class="row center"><button class="btn" type="button" data-act="close-modal"><span>Entendido</span></button></div>
   </div>`;

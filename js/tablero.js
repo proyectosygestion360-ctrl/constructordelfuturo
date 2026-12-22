@@ -62,6 +62,7 @@ const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><sma
   ${esStaff() && !u.club ? `<button type="button" data-act="cambiar-panel">${icon('swap', 18)}${enClub() ? 'Ir al panel de mi empresa' : 'Ir al control del club'}</button>` : ''}
   ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a><a href="#planes">${icon('crown', 18)}Mi plan</a>`}
   ${R() ? `<a href="#mis-datos">${icon('lock', 18)}Mis datos y mi cuenta</a>` : ''}
+  <button type="button" data-act="ver-guia">${icon('eye', 18)}Ver la guía otra vez</button>
   <a href="#decalogo">${icon('shield', 18)}Las 10 normas</a>
   <button type="button" data-act="logout">${icon('logout', 18)}Salir</button>`;
 
@@ -264,7 +265,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=18" alt="" width="960" height="640"><video src="video/saludo.mp4?v=18" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=19" alt="" width="960" height="640"><video src="video/saludo.mp4?v=19" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -303,9 +304,9 @@ function control() {
       ? fila('st-altas', 'Altas por revisar', '<a class="cnt" href="#altas">Ver todas</a>', '', `<div class="nrow">${altas.slice(0, 10).map(cartaAlta).join('')}</div>`)
       : fila('st-altas', 'Socios', '<a class="cnt" href="#socios">Ver todos</a>', '', `<div class="nrow">${socios.slice(0, 10).map(notchSocio).join('')}</div>`);
   const fila2 = fila('st-obras', 'Clientes que piden obra', '<a class="cnt" href="#clientes">Ver todos</a>',
-    obras.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="nueva">Por publicar</button><button type="button" class="chipf" data-st-s="publicada">Publicados</button><button type="button" class="chipf" data-st-s="completa">Repartidos</button>' : '',
+    obras.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="nueva">Sin empresa</button><button type="button" class="chipf" data-st-s="publicada">Preguntando</button><button type="button" class="chipf" data-st-s="completa">Con empresa</button>' : '',
     obras.length ? `<div class="nrow" data-row="jobs">${obras.slice(0, 12).map(cartaObra).join('')}</div>`
-      : vacia('megaphone', 'Aún no ha llegado ninguno', 'Cuando alguien pida presupuesto en la web, lo verás aquí. Tú lo revisas y lo repartes entre los socios.'));
+      : vacia('megaphone', 'Aún no ha llegado ninguno', 'Cuando alguien pida presupuesto en la web, lo verás aquí. Tú eliges qué empresa del club le llama.'));
   const prox = G.proximos().find((e) => e.tipo === 'club');
   return `<section class="page studio control">
     <div class="wrap">

@@ -6,15 +6,15 @@ import { icon, esc } from './ui.js';
 
 export const TITULAR = {
   nombre: 'PROYECTOS Y GESTIÓN 360, S.L.',
-  nif: '',          // CIF de la sociedad
-  domicilio: '',    // domicilio social completo
+  nif: 'B24813073',
+  domicilio: 'Polígono 3, Parcela 324, 07144 Costitx (Illes Balears)',
   registro: '',     // Registro Mercantil: tomo, folio, hoja e inscripción
   correo: '',       // correo para avisos legales y protección de datos
   marca: 'El Club del Constructor',
   web: 'elclubdelconstructor.org',
 };
 
-export const ACTUALIZADO = '21 de diciembre de 2026';
+export const ACTUALIZADO = '22 de diciembre de 2026';
 
 const dato = (v, que) => (v ? esc(v) : `<mark class="falta">${que} pendiente</mark>`);
 const correo = () => (TITULAR.correo ? `<a class="textlink" href="mailto:${esc(TITULAR.correo)}">${esc(TITULAR.correo)}</a>` : dato('', 'Correo'));
@@ -51,9 +51,9 @@ const T = {
         <p><b>Por qué podemos:</b> porque es necesario para darte el servicio que pides al hacerte socio (artículo 6.1.b del RGPD). Las novedades y eventos del club solo te las enviamos si lo marcas (consentimiento, artículo 6.1.a), y puedes quitarlo cuando quieras.</p>
         <p><b>Quién lo ve:</b> cuando el equipo aprueba tu alta, tu ficha (nombre, oficio, municipio, descripción, servicios, teléfono, web, fotos y valoraciones) es <b>pública</b> en el directorio de la web. Tu correo no se publica. Las publicaciones de la comunidad, los trabajos y las ofertas solo los ven los socios. Los mensajes, solo las dos personas de la conversación. Las reuniones abiertas las ven todos los socios, con el nombre de quien va; las que son con invitación, solo quien convoca y sus invitados; y lo que apuntas «solo para mí», nadie más que tú.</p>`],
       ['Si eres cliente y pides presupuesto', `<p><b>Qué datos:</b> tu nombre, tu correo, tu teléfono si lo das, y la descripción, el tipo, el municipio, el presupuesto y el plazo de tu obra. También guardamos desde qué página o anuncio nos escribes, para saber qué anuncios sirven.</p>
-        <p><b>Para qué:</b> revisar tu solicitud y compartirla con un <b>máximo de tres empresas socias</b> del oficio y la zona, para que te contacten y te hagan su presupuesto.</p>
+        <p><b>Para qué:</b> revisar tu solicitud y elegir <b>una empresa socia</b> para tu obra, que te contactará y te hará su presupuesto. Si no te encaja, podemos pasar tus datos a otra en su lugar.</p>
         <p><b>Por qué podemos:</b> porque nos lo pides y das tu consentimiento al enviar el formulario (artículo 6.1.a del RGPD). Puedes retirarlo cuando quieras escribiéndonos; no afecta a lo ya hecho.</p>
-        <p><b>Quién lo ve:</b> los socios con plan de pago ven la descripción de la obra sin tus datos de contacto. Tu nombre, correo y teléfono solo los recibe cada empresa (hasta tres) que se apunte a tu solicitud o a la que el club se la pase.</p>`],
+        <p><b>Quién lo ve:</b> los socios con plan de pago ven la descripción de la obra sin tus datos de contacto. Tu nombre, correo y teléfono solo los recibe la empresa que el club elige para ti. Si la cambiamos por otra, la anterior deja de verlos en la plataforma.</p>`],
       ['Seguridad y abuso', '<p>Para evitar envíos automáticos guardamos, durante dos días, un código cifrado que no permite saber tu dirección IP. Nos basamos en nuestro interés legítimo en proteger el servicio (artículo 6.1.f del RGPD).</p>'],
       ['Cuánto tiempo', `<ul>
           <li><b>Cuenta y ficha de socio:</b> mientras sigas en el club. Si borras tu cuenta, se borran al momento tu cuenta, tu ficha, tus fotos, tus trabajos abiertos y tu calendario; tus publicaciones y comentarios en la comunidad quedan sin tu nombre, y los mensajes que enviaste siguen en la conversación de la otra persona.</li>
@@ -96,12 +96,12 @@ const T = {
       ['Quién puede ser socio', `<p>Empresas y autónomos del sector de la construcción que trabajan en Mallorca, mayores de edad y con capacidad para contratar. Al darte de alta firmas el <a class="textlink" href="#decalogo">Decálogo del Constructor</a>. El equipo del club revisa cada alta y puede aprobarla o no.</p>`],
       ['Tu cuenta', '<p>Eres responsable de lo que se haga con tu cuenta. Usa una contraseña que no uses en otro sitio y no la compartas. Los datos de tu ficha tienen que ser ciertos y estar al día.</p>'],
       ['Planes', `<p>Hay un plan <b>Gratis</b> y planes de pago (<b>Premium</b> y <b>VIP</b>) con las ventajas que se explican en <a class="textlink" href="#planes">Planes</a>. Mientras el pago no esté automatizado, el plan se activa cuando el equipo del club confirma el cobro. Los precios incluyen o no impuestos según se indique en cada caso. Puedes dejar un plan de pago cuando quieras; seguirás con sus ventajas hasta el final del periodo pagado.</p>`],
-      ['Solicitudes de clientes', '<p>El club comparte cada solicitud con <b>tres empresas como máximo</b>. Si te apuntas, te comprometes a contactar con el cliente con rapidez y a darle un presupuesto serio. Los socios VIP ven las solicitudes nuevas 48 horas antes. La comisión del club, si la hay, se indica en la propia solicitud y solo se aplica si firmas la obra.</p>'],
+      ['Solicitudes de clientes', '<p>El club elige <b>una sola empresa</b> para cada cliente. Puedes apuntarte a los que te interesen, y el club decide. Si te elige, te comprometes a contactar con el cliente con rapidez y a darle un presupuesto serio. Los socios VIP ven las solicitudes nuevas 48 horas antes. La comisión del club, si la hay, se indica en la propia solicitud y solo se aplica si firmas la obra.</p>'],
       ['Bolsa de trabajo y acuerdos entre socios', '<p>Los trabajos que os pasáis entre socios, y sus condiciones (comisión o socio estratégico, precios, plazos y pagos), los acordáis vosotros. El club no es parte de esos acuerdos ni responde de su cumplimiento, pero sí puede actuar si alguien incumple el decálogo.</p>'],
       ['Valoraciones', '<p>Solo puede valorar quien ha trabajado con otro socio, y una vez por trabajo. Las valoraciones tienen que ser honestas y basadas en hechos. Un socio con tres o más valoraciones y una media por debajo de 3 pasa a revisión.</p>'],
       ['Lo que no se permite', '<ul><li>Publicar datos falsos, contenido ilegal, ofensivo o que no sea tuyo.</li><li>Usar los datos de otros socios o de clientes para algo distinto de lo que se compartieron.</li><li>Enviar publicidad no pedida por mensajes.</li><li>Intentar saltarse las limitaciones de los planes o la seguridad de la plataforma.</li></ul>'],
       ['Suspensión y baja', '<p>Si se incumplen estas condiciones o el decálogo, el equipo puede retirar contenidos o suspender la cuenta, y te lo explicará por correo. Tú puedes darte de baja cuando quieras desde <a class="textlink" href="#mis-datos">Mis datos</a>.</p>'],
-      ['Responsabilidad', '<p>El club pone los medios para que la plataforma funcione bien, pero no garantiza que no haya interrupciones. No responde de las obras ni de los acuerdos entre socios y clientes, que son de quienes los firman.</p>'],
+      ['Responsabilidad', '<p>El club pone los medios para que la plataforma funcione bien, pero no garantiza que no haya interrupciones. No responde de las obras ni de los acuerdos entre socios y clientes, que son de quienes los firman. Con los clientes que piden presupuesto, el club se compromete a elegir la empresa, a hablar con ella si hay un problema y a proponer otra si no encaja.</p>'],
       ['Cambios y ley aplicable', '<p>Si cambiamos estas condiciones te avisaremos con antelación. Se rigen por la ley española y, para cualquier conflicto, son competentes los juzgados y tribunales de Palma.</p>'],
     ],
   },

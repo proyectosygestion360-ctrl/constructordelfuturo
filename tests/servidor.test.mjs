@@ -1,5 +1,5 @@
 // Pruebas del servidor (funciones) contra los emuladores: alta, roles,
-// solicitudes de clientes con ventaja VIP y tope de 3 empresas, valoraciones.
+// solicitudes de clientes con ventaja VIP y una sola empresa por cliente, valoraciones.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeApp as adminApp } from 'firebase-admin/app';
@@ -100,32 +100,37 @@ test('un cliente sin cuenta pide presupuesto; los datos se validan', async () =>
   assert.equal('email' in d, false, 'el contacto no va en el documento visible');
 });
 
-test('Gratis no puede tomarla; Premium espera 48 h; VIP sí, y como mucho 3 empresas', async () => {
-  await falla(socios.vip1.call('tomarSolicitud', { id: solicitud }), 'failed-precondition'); // aún no publicada
+test('los socios se apuntan sin ver los datos: Gratis no, Premium espera 48 h, VIP sí', async () => {
+  await falla(socios.vip1.call('interesaSolicitud', { id: solicitud }), 'failed-precondition'); // aún no publicada
   await admin.call('publicarSolicitud', { id: solicitud });
-  await falla(socios.gratis.call('tomarSolicitud', { id: solicitud }), 'permission-denied');
-  await falla(socios.premium.call('tomarSolicitud', { id: solicitud }), 'failed-precondition');
-  const r = await socios.vip1.call('tomarSolicitud', { id: solicitud });
-  assert.equal(r.contacto.email, 'clienta@x.es');
-  await falla(socios.vip1.call('tomarSolicitud', { id: solicitud }), 'already-exists');
-  await socios.vip2.call('tomarSolicitud', { id: solicitud });
+  await falla(socios.gratis.call('interesaSolicitud', { id: solicitud }), 'permission-denied');
+  await falla(socios.premium.call('interesaSolicitud', { id: solicitud }), 'failed-precondition');
+  const r = await socios.vip1.call('interesaSolicitud', { id: solicitud });
+  assert.equal(r.contacto, undefined, 'apuntarse no da los datos del cliente');
+  await falla(socios.vip1.call('interesaSolicitud', { id: solicitud }), 'already-exists');
   const vista = await socios.premium.call('verSolicitudes');
   assert.equal(vista.lista[0].bloqueada, true);
   assert.equal(vista.lista[0].descripcion, undefined, 'Premium no ve el detalle antes de 48 h');
-  const vistaVip = await socios.vip1.call('verSolicitudes');
-  assert.equal(vistaVip.lista[0].contacto.email, 'clienta@x.es');
-  assert.equal((await socios.vip3.call('verSolicitudes')).lista[0].contacto, undefined);
+  const vip = (await socios.vip1.call('verSolicitudes')).lista[0];
+  assert.deepEqual([vip.apuntado, vip.mia, vip.contacto], [true, false, undefined]);
   assert.equal((await socios.gratis.call('verSolicitudes')).lista.length, 0);
-  // Pasadas 48 h, Premium entra y completa el cupo.
+  // Pasadas 48 h, Premium también se apunta.
   await D.doc(`solicitudes/${solicitud}`).update({ publicadaEn: Timestamp.fromMillis(Date.now() - 49 * 36e5) });
-  await socios.premium.call('tomarSolicitud', { id: solicitud });
-  await falla(socios.vip3.call('tomarSolicitud', { id: solicitud }), 'failed-precondition');
+  await socios.premium.call('interesaSolicitud', { id: solicitud });
   const d = (await D.doc(`solicitudes/${solicitud}`).get()).data();
-  assert.equal(d.tomadaPor.length, 3);
-  assert.equal(d.estado, 'completa');
+  assert.deepEqual([d.interesados.length, d.tomadaPor.length, d.estado], [2, 0, 'publicada']);
 });
 
-test('el equipo pasa un cliente a un socio: también a uno gratis, y el anuncio queda apuntado', async () => {
+test('el club elige una sola empresa: solo ella ve los datos, y deja de verse para el resto', async () => {
+  const r = await admin.call('repartirSolicitud', { id: solicitud, para: socios.vip1.uid });
+  assert.equal(r.cambio, false);
+  const l = (await socios.vip1.call('verSolicitudes')).lista;
+  assert.equal(l[0].contacto.email, 'clienta@x.es');
+  assert.equal((await socios.premium.call('verSolicitudes')).lista.length, 0);
+  await falla(socios.vip2.call('interesaSolicitud', { id: solicitud }), 'failed-precondition');
+});
+
+test('sirve también para un socio gratis, y si no va bien se cambia por otra empresa', async () => {
   const cliente = await como('cliente@x.test');
   const { id } = await cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Cocina: cambiar muebles y encimera.', nombre: 'Clienta Dos', email: 'dos@x.es', telefono: '600000001', aceptaPrivacidad: true,
     origen: { pagina: 'cocinas', fuente: 'meta', campana: '<b>enero</b>', raro: 'x', anuncio: 'a'.repeat(300) } });
@@ -133,12 +138,16 @@ test('el equipo pasa un cliente a un socio: también a uno gratis, y el anuncio 
   assert.deepEqual([o.pagina, o.fuente, o.campana, o.raro, o.anuncio.length], ['cocinas', 'meta', 'benerob', undefined, 60]);
   await falla(socios.gratis.call('repartirSolicitud', { id, para: socios.gratis.uid }), 'permission-denied');
   await falla(admin.call('repartirSolicitud', { id, para: 'nadie' }), 'failed-precondition');
-  const r = await admin.call('repartirSolicitud', { id, para: socios.gratis.uid });
-  assert.equal(r.quedan, 2);
+  await admin.call('repartirSolicitud', { id, para: socios.gratis.uid });
   await falla(admin.call('repartirSolicitud', { id, para: socios.gratis.uid }), 'already-exists');
   const vista = await socios.gratis.call('verSolicitudes');
   assert.equal(vista.lista.length, 1, 'solo ve la que le han pasado');
   assert.equal(vista.lista[0].contacto.telefono, '600000001');
+  const r = await admin.call('repartirSolicitud', { id, para: socios.vip2.uid });
+  assert.equal(r.cambio, true);
+  const d = (await D.doc(`solicitudes/${id}`).get()).data();
+  assert.deepEqual([d.tomadaPor, d.anteriores, d.estado], [[socios.vip2.uid], [socios.gratis.uid], 'completa']);
+  assert.equal((await socios.gratis.call('verSolicitudes')).lista.length, 0, 'la anterior deja de ver los datos');
 });
 
 test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async () => {
