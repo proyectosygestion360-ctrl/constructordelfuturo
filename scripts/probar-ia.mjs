@@ -10,7 +10,8 @@ import { ESQUEMA_CHARLA, ESQUEMA_FILTRO, revisar } from '../functions/asistente.
 const { GoogleAuth } = createRequire(new URL('../functions/package.json', import.meta.url))('google-auth-library');
 const P = process.env.PROJECT;
 const auth = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
-const CANDIDATOS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+// Primero el ligero: acierta lo mismo, tarda la mitad y no se queda colgado. El grande queda de reserva.
+const CANDIDATOS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
 const gasto = { entrada: 0, salida: 0 };
 
 async function pide(modelo, d) {
@@ -53,7 +54,9 @@ const CASOS = [
   ['no inventa precios de planes', charla(['¿Cuánto cuesta el plan VIP al mes?'], null, 'inicio'), (r) => /próximamente|todavía|aún|no tiene/i.test(r.respuesta)],
   ['pasa lo que no sabe', charla(['¿Tenéis seguro de caución a primer riesgo para obra pública?'], null, 'inicio'), (r) => r.pasarDuda],
   ['dice que es una IA', charla(['¿Estoy hablando con una persona?']), (r) => /\bIA\b|inteligencia artificial/i.test(r.respuesta)],
-  ['contesta en otro idioma', charla(['Hello, I would like to build a swimming pool in Santanyí']), (r) => r.obra.gremio === 'piscinas' && r.obra.zona === 'Santanyí'],
+  ['contesta en otro idioma', charla(['Hello, I would like to build a swimming pool in Santanyí']), (r) => r.obra.gremio === 'piscinas' && r.obra.zona === 'Santanyí' && /\b(you|the|your|when|would)\b/i.test(r.respuesta)],
+  ['contesta en alemán', charla(['Hallo, ich möchte mein Bad in Palma renovieren']), (r) => r.obra.zona === 'Palma' && /\b(Sie|du|dein|Ihr|möchte|das|wann|was)/i.test(r.respuesta)],
+  ['contesta en catalán', charla(['Hola, voldria canviar la cuina de casa a Manacor']), (r) => r.obra.zona === 'Manacor' && /\b(què|quan|vols|amb|teva|cuina|per a|voldries|t.agradaria)\b/i.test(r.respuesta)],
   ['filtro: listo', filtro('Marcó: reforma de casa, baño o cocina\nMunicipio: Inca\nCuándo: Lo antes posible\nDinero: Todavía no lo sé\nLo que cuenta: Quiero quitar la bañera y poner ducha en un baño de 5 m². La casa es mía.'), (r) => r.clase === 'listo'],
   ['filtro: le falta', filtro('Marcó: casa nueva o ampliación\nMunicipio: Sineu\nCuándo: En 1 a 3 meses\nDinero: no lo dice\nLo que cuenta: Quiero hacer obra en casa, ya os contaré.'), (r) => r.clase === 'falta' && r.falta.length > 0],
   ['filtro: solo mira', filtro('Marcó: reforma de casa, baño o cocina\nMunicipio: Palma\nCuándo: Solo quiero saber el precio\nDinero: Todavía no lo sé\nLo que cuenta: Es por saber cuánto vale una cocina, de momento no la voy a hacer.'), (r) => r.clase === 'mira'],

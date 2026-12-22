@@ -110,7 +110,7 @@ export const filtrarCliente = onDocumentCreated({ document: 'solicitudes/{id}', 
   const { gremio, zona, descripcion, presupuesto, plazo } = s.obra;
   let filtro = null;
   const r = (await quedaIA()) ? await preguntar('filtro', {
-    sistema: FILTRO, esquema: ESQUEMA_FILTRO, espera: 40000,
+    sistema: FILTRO, esquema: ESQUEMA_FILTRO, espera: 25000,
     mensajes: [{ de: 'persona', t: `Marcó: ${OFICIOS[gremio] || gremio}\nMunicipio: ${zona}\nCuándo: ${plazo || 'no lo dice'}\nDinero: ${presupuesto || 'no lo dice'}\nLo que cuenta: ${tapar(descripcion)}` }],
   }) : null;
   if (r && CLASES[r.clase]) {

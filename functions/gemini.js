@@ -24,7 +24,7 @@ export function leer(r) {
 }
 
 /** Pregunta a la IA y devuelve el objeto que pide el esquema, o null si no puede contestar. */
-export async function preguntar(tarea, { sistema, mensajes, esquema, espera = 14000 }) {
+export async function preguntar(tarea, { sistema, mensajes, esquema, espera = 9000 }) {
   if (EMU) return falso(tarea, mensajes);
   const modelos = IA_MODELOS.value().split(',').map((m) => m.trim()).filter(Boolean);
   for (const modelo of modelos) {
