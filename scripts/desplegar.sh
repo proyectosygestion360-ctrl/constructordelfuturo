@@ -60,6 +60,23 @@ if [ "$PRUEBA" = "200" ]; then echo "::notice title=Prueba del servidor::Respond
 else echo "::warning title=Prueba del servidor::Falla ($PRUEBA): $(head -c 200 /tmp/prueba.json 2>/dev/null)"; fi
 SERVIDOR_OK=$PRUEBA
 
+# Toda función que llama la web tiene que contestar (aunque sea «entra primero»). Si Google la bloquea en la puerta,
+# es que una publicación cortada dejó a medias su permiso: se repara. La seguridad de verdad está dentro de cada función.
+if [ "$RAMA" = "main" ]; then
+  puerta() { curl -s -m 40 -X POST -H 'Content-Type: application/json' -d '{"data":{}}' "https://europe-southwest1-${PROJECT}.cloudfunctions.net/$1" | head -c 300; }
+  BIEN=0; MAL=""
+  for F in $(grep -oE '^export const [A-Za-z]+ = onCall' functions/index.js | awk '{print $3}'); do
+    if ! puerta "$F" | grep -q '"error"\|"result"'; then
+      echo "Reparo el acceso a $F"
+      gcloud run services add-iam-policy-binding "$(echo "$F" | tr 'A-Z' 'a-z')" --region europe-southwest1 --project "$P" --member=allUsers --role=roles/run.invoker --quiet >/dev/null 2>/tmp/puerta.log || tail -n 2 /tmp/puerta.log
+      sleep 30
+      if ! puerta "$F" | grep -q '"error"\|"result"'; then MAL="$MAL $F"; continue; fi
+    fi
+    BIEN=$((BIEN + 1))
+  done
+  if [ -z "$MAL" ]; then echo "::notice title=Funciones::Las $BIEN contestan"; else echo "::error title=Funciones::No contestan:$MAL"; fi
+fi
+
 # Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
 echo "── Últimos errores de las funciones (12 h) ──"
 gcloud logging read 'resource.type="cloud_run_revision" AND severity>=ERROR' --project "$P" --freshness=12h --limit 15 \
