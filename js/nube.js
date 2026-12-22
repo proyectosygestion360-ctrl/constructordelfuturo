@@ -21,7 +21,7 @@ export const nube = {
 let fb, auth, db, fns, st, REGION;
 let pintar = () => {};
 let subs = [];
-let raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
+let raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
 let timer = 0;
 
 const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
@@ -58,16 +58,16 @@ export async function arrancar(render) {
 }
 
 function vaciar() {
-  state.companies = []; state.reviews = []; state.jobs = []; state.threads = []; state.posts = []; state.clientReqs = []; state.events = [];
+  state.companies = []; state.reviews = []; state.jobs = []; state.threads = []; state.posts = []; state.clientReqs = []; state.events = []; state.contratos = [];
   state.me = null;
 }
 
 async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
-  raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
+  raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
   nube.admin = { solicitudes: [], todas: [], usuarios: [], auditoria: [], contactos: {} };
-  nube.listo = false;
+  nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
   if (u) {
@@ -147,6 +147,10 @@ function escuchar() {
   on(query(collection(db, 'eventos'), where('para', 'in', ['todos', 'club']), where('fecha', '>=', desde), orderBy('fecha'), limit(300)), eventos('todos'));
   on(query(collection(db, 'eventos'), where('autor', '==', u.uid)), eventos('mios'));
   on(query(collection(db, 'eventos'), where('invitados', 'array-contains', u.uid)), eventos('invitado'));
+  // Contratos: los míos. El equipo los ve todos.
+  on(staff ? query(collection(db, 'contratos'), orderBy('actualizado', 'desc'), limit(200)) : query(collection(db, 'contratos'), where('uids', 'array-contains', u.uid)), (s) => {
+    raw.contratos = s.docs.map((d) => ({ id: d.id, ...d.data() })); nube.contratosListos = true; refrescar();
+  }, () => { nube.contratosListos = true; });
   // Los mensajes de una conversación se escuchan cuando el servidor ya la tiene
   // (si es nueva y aún se está guardando, las reglas no la verían todavía).
   subs.push(fb.onSnapshot(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), { includeMetadataChanges: true }, (s) => {
@@ -215,7 +219,7 @@ function volcar() {
       id, by: d.categoria === 'avisos' ? 'club' : d.autor, cat: d.categoria, date: iso(d.creado),
       likes: [...(mio ? [me] : []), ...Array(Math.max(0, n - (mio ? 1 : 0))).fill('·')],
       comments: raw.comentarios.filter((c) => c.post === id).map((c) => ({ by: c.autor, text: c.texto, date: iso(c.creado) })),
-      text: d.texto, photo: d.fotos?.[0] || null,
+      text: d.texto, photos: d.fotos || [],
     };
   });
 
@@ -224,6 +228,13 @@ function volcar() {
     fecha: d.fecha, hora: d.hora, dura: d.dura || 60, lugar: d.lugar || '', enlace: d.enlace || '',
     inv: d.invitados || [], van: d.van || [], noVan: d.noVan || [], cancelada: !!d.cancelada,
   }));
+
+  const isoN = (t) => (t ? iso(t) : null);
+  state.contratos = raw.contratos.map((c) => ({
+    ...c, creado: iso(c.creado), actualizado: iso(c.actualizado), firmadoEn: isoN(c.firmadoEn),
+    firmas: Object.fromEntries(Object.entries(c.firmas || {}).map(([k, f]) => [k, { ...f, en: iso(f.en) }])),
+    pagos: (c.pagos || []).map((p) => ({ ...p, pagado: isoN(p.pagado) })),
+  })).sort((a, b) => b.actualizado.localeCompare(a.actualizado));
 
   // Una conversación que se acaba de abrir y aún no tiene mensajes solo existe en pantalla.
   const abiertas = state.threads.filter((t) => !t.msgs.length && !raw.conv[[t.a, t.b].sort().join('_')]);
@@ -266,7 +277,7 @@ export function explicar(e) {
     'auth/too-many-requests': 'Demasiados intentos. Espera un minuto y vuelve a probar.',
     'auth/network-request-failed': 'Sin conexión. Revisa internet y vuelve a probar.',
   };
-  return m[e?.code] || e?.message?.replace(/^.*?: /, '') || 'Algo no ha ido bien. Vuelve a probar.';
+  return m[e?.code] || e?.message?.replace(/^FirebaseError: /, '').replace(/\s*\[\d{3}\]$/, '') || 'Algo no ha ido bien. Vuelve a probar.';
 }
 
 export async function cargarSolicitudes() {
@@ -340,9 +351,9 @@ export const acc = {
   },
 
   // Comunidad
-  async publicar(cat, texto, fotoDataUrl) {
+  async publicar(cat, texto, imagenes = []) {
     const ref = fb.doc(fb.collection(db, 'foro'));
-    const fotos = fotoDataUrl ? [await subir(`foro/${uid()}/${ref.id}.jpg`, fotoDataUrl)] : [];
+    const fotos = await Promise.all(imagenes.slice(0, 6).map((f, i) => subir(`foro/${uid()}/${ref.id}-${i}.jpg`, f)));
     await fb.setDoc(ref, { autor: uid(), categoria: cat, texto, fotos, creado: ts(), likes: 0, comentarios: 0 });
   },
   async like(postId) {
@@ -350,6 +361,7 @@ export const acc = {
     if (raw.likes.has(postId)) { raw.likes.delete(postId); await fb.deleteDoc(ref); }
     else { raw.likes.add(postId); await fb.setDoc(ref, { uid: uid(), post: postId }); }
   },
+  borrarPost: (id) => fb.deleteDoc(fb.doc(db, 'foro', id)),
   comentar: (postId, texto) => fb.addDoc(fb.collection(db, 'foro', postId, 'comentarios'), { autor: uid(), post: postId, texto, creado: ts() }),
 
   // Bolsa de trabajo
@@ -366,6 +378,13 @@ export const acc = {
   asignar: (id, para) => llamar('asignarTrabajo', { id, para }),
   cerrar: (id) => llamar('cerrarTrabajo', { id }),
   valorar: (trabajo, estrellas, texto) => llamar('valorar', { trabajo, estrellas, texto }),
+
+  // Contratos
+  async contrato(fn, datos) {
+    const r = await llamar(fn, datos);
+    if (datos.yo && nube.perfil) nube.perfil.fiscal = datos.yo;
+    return r;
+  },
 
   // Mensajes
   async mensaje(otro, texto) {

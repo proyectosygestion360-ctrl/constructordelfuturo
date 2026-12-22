@@ -104,18 +104,28 @@ service cloud.firestore {
       }
     }
 
+    // ── Contratos ───────────────────────────────────────────────────────
+    // Los leen las dos partes y el equipo. Nadie los escribe desde el navegador: lo hace el servidor, que guarda la firma.
+    match /contratos/{id} {
+      allow read: if (signedIn() && request.auth.uid in resource.data.uids) || isStaff();
+      allow write: if false;
+      match /privado/{doc} { allow read, write: if false; }
+    }
+
     // ── Comunidad (foro) ────────────────────────────────────────────────
     match /foro/{id} {
       allow read: if isSocio() || isStaff();
       allow create: if isSocio()
         && request.resource.data.autor == request.auth.uid
-        && request.resource.data.categoria in ['obras', 'dudas', 'agenda', 'compras', 'avisos']
+        && request.resource.data.categoria in ['presentaciones', 'obras', 'dudas', 'agenda', 'compras', 'avisos']
         && (request.resource.data.categoria != 'avisos' || isStaff())
         && text(request.resource.data.texto, 4000)
+        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6
         && request.resource.data.keys().hasOnly(['autor', 'categoria', 'texto', 'fotos', 'creado', 'likes', 'comentarios'])
         && request.resource.data.likes == 0 && request.resource.data.comentarios == 0
         && request.resource.data.creado == request.time;
-      allow update: if (isSocio() && resource.data.autor == request.auth.uid && onlyChanges(['texto', 'fotos', 'editado']))
+      allow update: if (isSocio() && resource.data.autor == request.auth.uid && onlyChanges(['texto', 'fotos', 'editado'])
+          && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6)
         || isStaff();
       allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
 

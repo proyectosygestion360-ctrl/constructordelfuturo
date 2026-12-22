@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=19';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=20';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -14,6 +14,8 @@ import { GREMIOS } from './data.js';
 import * as V from './views.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
+import * as K from './contrato.js';
+import { leerPersona, euros } from './contrato-papel.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -27,7 +29,7 @@ let filters = fresh();
 let drafts = {};        // lo que se está escribiendo en un formulario, por id de campo
 let invite = null;      // socio al que se le está pasando un trabajo
 let after = null;       // a dónde ir después de darse de alta
-let postPhoto = null;   // foto que se va a publicar en la comunidad
+let postFotos = [];     // fotos que se van a publicar en la comunidad (hasta 6)
 let lastRoute = '';
 
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
@@ -35,7 +37,7 @@ const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
 const EQUIPO = ['altas', 'registro', 'directorio'];
-const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
@@ -43,7 +45,7 @@ function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   if (!h) return { name: 'inicio' };
   if (SIMPLE.includes(h)) return { name: h };
-  const m = h.match(/^(socio|trabajo|chat)-(.+)$/);
+  const m = h.match(/^(socio|trabajo|chat|contrato)-(.+)$/);
   if (m) return { name: m[1], id: m[2] };
   return { name: 'inicio', anchor: h };
 }
@@ -89,7 +91,7 @@ function render() {
       else { t.seen = t.msgs.length; save(); }
     }
   }
-  if (R() && route.name === 'clientes' && lastRoute !== 'clientes') cargarSolicitudes();
+  if (R() && ['clientes', 'obras'].includes(route.name) && lastRoute !== route.name) cargarSolicitudes();
 
   const html = {
     inicio: () => V.landing(),
@@ -100,13 +102,15 @@ function render() {
     panel: () => T.panel(),
     calendario: () => G.calendario(),
     reuniones: () => G.reuniones(),
-    comunidad: () => V.comunidad(filters.posts, postPhoto),
+    comunidad: () => V.comunidad(filters.posts, postFotos, drafts['co-cat']),
     socios: () => (club ? A.socios() : V.socios(filters.socios)),
     directorio: () => V.socios(filters.socios),
     socio: () => V.socio(route.id),
     trabajos: () => V.trabajos(filters.jobs),
     trabajo: () => V.trabajo(route.id),
     publicar: () => V.publicar(invite),
+    obras: () => K.obras(),
+    contrato: () => K.ver(route.id),
     clientes: () => (club ? A.clientes() : V.clientes()),
     altas: () => A.altas(),
     registro: () => A.cambios(),
@@ -150,6 +154,14 @@ function pintar(route, html, shell) {
   if (route.name === 'inicio') startInicio(); else stopInicio();
   if (route.name === 'panel') startPanel(); else stopPanel();
   guia(shell === 'app' ? route.name : '');
+  // Una publicación abierta en su ventana también se pone al día (respuestas y «buen trabajo»).
+  const abierta = $('#modal-root .post-m .post');
+  if (abierta) {
+    const p = post(abierta.id.slice(5));
+    const en = document.activeElement?.id?.startsWith('cm-') && document.activeElement.id;
+    if (p) { abierta.outerHTML = V.postCard(p); applyDrafts(); if (en) document.getElementById(en)?.focus({ preventScroll: true }); }
+    else closeModal();
+  }
   document.title = titleFor(route);
   if (foco && !changed) {
     const el = document.getElementById(foco.id);
@@ -161,7 +173,7 @@ function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
-    trabajos: 'Trabajos', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
+    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
@@ -183,6 +195,22 @@ function refreshPost(id) {
   const el = document.getElementById('post-' + id);
   const p = post(id);
   if (el && p) { el.outerHTML = V.postCard(p); applyDrafts(); }
+}
+
+/** Pagos de un contrato: se repinta solo esa parte, para no perder lo escrito. */
+function pintarPagos() {
+  const box = $('#ct-pagos');
+  if (box) box.innerHTML = K.pagosHtml(K.borrador.id, K.dinero($('[data-ctimporte]')?.value));
+}
+function sumarPagos() {
+  const imp = K.dinero($('[data-ctimporte]')?.value);
+  const suma = K.borrador.pagos.reduce((n, p) => n + K.dinero(p.pct), 0);
+  K.borrador.pagos.forEach((p, i) => { const b = $(`[data-ctimp="${i}"]`); if (b) b.textContent = imp ? euros(Math.round(imp * K.dinero(p.pct)) / 100) : ''; });
+  const s = $('#ct-suma');
+  if (!s) return;
+  const mal = Math.abs(suma - 100) > 0.001;
+  s.className = mal ? 'mal' : '';
+  s.textContent = mal ? `Suman ${String(suma).replace('.', ',')} %. Tienen que sumar 100.` : 'Suman el 100 %';
 }
 
 function scrollChat() {
@@ -466,7 +494,7 @@ const actions = {
     reset();
     filters = fresh();
     drafts = {};
-    postPhoto = null;
+    postFotos = [];
     toast('Demo reiniciada.');
     go('inicio');
   },
@@ -508,9 +536,38 @@ const actions = {
     refreshPost(p.id);
   },
 
-  'drop-post-photo'() {
-    postPhoto = null;
+  'drop-post-photo'(el) {
+    postFotos.splice(Number(el.dataset.i), 1);
     render();
+  },
+
+  /** Abre un espacio de la comunidad listo para escribir en él. */
+  escribir(el) {
+    drafts['co-cat'] = el.dataset.cat;
+    filters.posts.cat = el.dataset.cat === 'presentaciones' ? 'presentaciones' : filters.posts.cat;
+    if (parse().name !== 'comunidad') { go('comunidad'); setTimeout(() => $('#co-text')?.focus(), 400); return; }
+    render();
+    $('.composer')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('#co-text')?.focus({ preventScroll: true });
+  },
+
+  'ver-foto'(el) {
+    const p = post(el.dataset.id);
+    if (p) openModal(V.fotoModal(p, Number(el.dataset.i)), { wide: true });
+  },
+
+  'ver-post'(el) {
+    const p = post(el.dataset.id);
+    if (p) openModal(`<div class="post-m">${V.postCard(p)}</div>`, { mid: true });
+  },
+
+  async 'borrar-post'(el) {
+    const p = post(el.dataset.id);
+    if (!p || !confirm('¿Borras esta publicación? También se borran las respuestas.')) return;
+    if (R()) { if (!(await servidor(async () => { await acc.borrarPost(p.id); return true; }, { el }))) return; }
+    else { state.posts = state.posts.filter((x) => x !== p); persist(); render(); }
+    closeModal();
+    toast('Borrada.');
   },
 
   'client-form'() {
@@ -573,6 +630,19 @@ const actions = {
     persist();
     render();
     openModal(V.rateModal(j));
+  },
+
+  imprimir() { window.print(); },
+
+  'ct-reparto'(el) { K.reparto(Number(el.dataset.i)); pintarPagos(); },
+  'ct-anadir'() { if (K.borrador.pagos.length < 8) K.borrador.pagos.push({ concepto: '', pct: '' }); pintarPagos(); document.querySelector('#ct-pagos li:last-child input')?.focus(); },
+  'ct-quitar'(el) { K.borrador.pagos.splice(Number(el.dataset.i), 1); pintarPagos(); },
+  'ct-corregir'(el) { Object.assign(K.borrador, { id: el.dataset.id, editar: true, pagos: [] }); render(); window.scrollTo(0, 0); },
+  'ct-dejar'() { document.querySelectorAll('form[data-form="contrato"]').forEach(clearDrafts); Object.assign(K.borrador, { id: '', editar: false, pagos: [] }); render(); window.scrollTo(0, 0); },
+  async 'ct-pagado'(el) { await servidor(() => acc.contrato('avanzarContrato', { id: el.dataset.id, accion: 'pagado', i: Number(el.dataset.i) }), { el }); },
+  async 'ct-terminar'(el) {
+    if (!confirm('¿Está terminada la obra? Ya no podrás deshacerlo.')) return;
+    if (await servidor(() => acc.contrato('avanzarContrato', { id: el.dataset.id, accion: 'terminado' }), { el })) toast('Obra terminada. Enhorabuena.');
   },
 
   rate(el) {
@@ -797,6 +867,35 @@ const forms = {
     render();
   },
 
+  async contrato(form, d) {
+    const t = (k) => String(d.get(k) || '').trim();
+    const ces = form.dataset.modelo === 'cesion';
+    const terminos = {
+      objeto: t('objeto'), lugar: t('lugar'), inicio: t('inicio'), importe: K.dinero(t('importe')), extra: t('extra'),
+      ...(ces ? { comision: K.dinero(t('comision')), cuando: t('cuando') }
+        : { plazo: t('plazo'), materiales: t('materiales'), garantia: Number(t('garantia')), pagos: K.borrador.pagos.map((p) => ({ concepto: p.concepto.trim(), pct: K.dinero(p.pct) })) }),
+    };
+    const r = await servidor(() => acc.contrato('proponerContrato', { origen: form.dataset.origen, id: form.dataset.id, yo: leerPersona(d), terminos }), { el: form, err: 'ct-err' });
+    if (!r) return document.getElementById('ct-err')?.scrollIntoView({ block: 'center' });
+    clearDrafts(form);
+    Object.assign(K.borrador, { id: '', editar: false, pagos: [] });
+    toast('Contrato enviado. Te avisamos cuando conteste.');
+    render();
+    window.scrollTo(0, 0);
+  },
+  async 'ct-firmar-b'(form, d) {
+    const r = await servidor(() => acc.contrato('responderContrato', { id: form.dataset.id, version: Number(form.dataset.version), accion: 'firmar', acepto: d.get('acepto') === 'on', yo: leerPersona(d) }), { el: form, err: 'ct-err' });
+    if (r) { clearDrafts(form); toast('Firmado. Ahora firma la otra parte.'); }
+  },
+  async 'ct-firmar-a'(form, d) {
+    const r = await servidor(() => acc.contrato('firmarContrato', { id: form.dataset.id, version: Number(form.dataset.version), huella: form.dataset.huella, acepto: d.get('acepto') === 'on' }), { el: form, err: 'ct-err' });
+    if (r) { clearDrafts(form); toast('Contrato cerrado. Os hemos mandado una copia a los dos.'); }
+  },
+  async 'ct-cambios'(form, d) {
+    const r = await servidor(() => acc.contrato('responderContrato', { id: form.dataset.id, version: Number(form.dataset.version), accion: 'cambios', comentario: String(d.get('comentario') || '').trim() }), { el: form, err: 'ct-err2' });
+    if (r) { clearDrafts(form); toast('Se lo hemos dicho. Te llegará corregido.'); }
+  },
+
   async msg(form, d) {
     const text = d.get('text').trim();
     if (!text) return;
@@ -824,15 +923,15 @@ const forms = {
       if (!(await servidor(async () => { await acc.valorar(j.id, Number(d.get('stars')) || 5, text); return true; }, { el: form, err: 'rt-err' }))) return;
       clearDrafts(form);
       closeModal();
-      return toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + j.assignedTo, label: 'Verla' });
+      return toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + (j.by === state.me ? j.assignedTo : j.by), label: 'Verla' });
     }
-    state.reviews.push({ id: 'r' + Date.now().toString(36), to: j.assignedTo, from: state.me, stars: Number(d.get('stars')) || 5, text, job: j.title, date: new Date().toISOString() });
+    state.reviews.push({ id: 'r' + Date.now().toString(36), to: j.by === state.me ? j.assignedTo : j.by, from: state.me, stars: Number(d.get('stars')) || 5, text, job: j.title, date: new Date().toISOString() });
     j.status = 'terminado';
     j.rated = true;
     persist();
     clearDrafts(form);
     closeModal();
-    toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + j.assignedTo, label: 'Verla' });
+    toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + (j.by === state.me ? j.assignedTo : j.by), label: 'Verla' });
     render();
   },
 
@@ -840,20 +939,21 @@ const forms = {
     const text = d.get('text').trim();
     if (text.length < 10) return fail('co-err', 'Cuéntalo con un poco más de detalle para que los socios puedan responder.');
     if (R()) {
-      if (!(await servidor(async () => { await acc.publicar(d.get('cat') || 'obras', text, postPhoto); return true; }, { el: form, err: 'co-err' }))) return;
-      postPhoto = null;
+      if (!(await servidor(async () => { await acc.publicar(d.get('cat') || 'obras', text, postFotos); return true; }, { el: form, err: 'co-err' }))) return;
+      postFotos = [];
       filters.posts.cat = '';
       clearDrafts(form);
+      closeModal();
       toast('Publicado en la comunidad.');
       return render();
     }
-    const p = { id: 'p' + Date.now().toString(36), by: state.me, cat: d.get('cat') || 'obras', date: new Date().toISOString(), likes: [], comments: [], text, photo: postPhoto };
+    const p = { id: 'p' + Date.now().toString(36), by: state.me, cat: d.get('cat') || 'obras', date: new Date().toISOString(), likes: [], comments: [], text, photos: postFotos };
     state.posts.push(p);
     if (!save()) {
       state.posts.pop();
       return fail('co-err', 'La foto no cabe en este navegador. Prueba con una más pequeña.');
     }
-    postPhoto = null;
+    postFotos = [];
     filters.posts.cat = '';
     clearDrafts(form);
     toast('Publicado en la comunidad.');
@@ -975,7 +1075,9 @@ async function upload(input) {
   if (!u || !files.length) return;
   try {
     if (kind === 'post') {
-      postPhoto = await readImage(files[0], 1100, 0.78);
+      const caben = files.slice(0, 6 - postFotos.length);
+      if (caben.length < files.length) toast('Caben 6 fotos por publicación.');
+      for (const f of caben) postFotos.push(await readImage(f, 1400, 0.8));
       return render();
     }
     if (R()) {
@@ -1055,12 +1157,18 @@ document.addEventListener('input', (e) => {
     filters[el.dataset.filter][el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value;
     return refreshResults(el.dataset.filter);
   }
+  if (el.dataset.ctpago) {
+    K.borrador.pagos[el.dataset.ctpago][el.dataset.k] = el.value;
+    return sumarPagos();
+  }
+  if ('ctimporte' in el.dataset) sumarPagos();
   if (el.type === 'file') return;
   if (el.id && el.closest('form')) {
     if (el.type === 'radio') el.form.querySelectorAll(`input[name="${el.name}"]`).forEach((r) => (drafts[r.id] = r.checked));
     else drafts[el.id] = val(el);
   }
   if (el.name === 'mode') syncJobForm();
+  if (el.id === 'co-cat') $('#co-text').placeholder = V.pide(el.value);
 });
 
 document.addEventListener('change', async (e) => {

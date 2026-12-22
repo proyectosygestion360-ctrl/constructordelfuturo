@@ -27,6 +27,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'solicitudes/antigua'), { estado: 'publicada', publicadaEn: horas(50), tomadaPor: [], obra: {} });
     await setDoc(doc(db, 'solicitudes/nueva'), { estado: 'nueva', publicadaEn: null, tomadaPor: [], obra: {} });
     await setDoc(doc(db, 'trabajos/t1'), { autor: 'ana', estado: 'abierto', titulo: 'Pintar piso', detalle: '' });
+    await setDoc(doc(db, 'contratos/k1'), { uids: ['ana', 'luis'], estado: 'propuesto', firmas: {} });
+    await setDoc(doc(db, 'contratos/k1/privado/pruebas'), { llave: 'x' });
     await setDoc(doc(db, 'conversaciones/c1'), { miembros: ['ana', 'luis'] });
   });
 });
@@ -91,6 +93,8 @@ test('foro: publicar con tu nombre, sin inflar contadores; avisos solo el equipo
   await assertFails(addDoc(collection(ana, 'foro'), { ...ok, autor: 'luis' }));
   await assertFails(addDoc(collection(ana, 'foro'), { ...ok, likes: 500 }));
   await assertFails(addDoc(collection(ana, 'foro'), { ...ok, categoria: 'avisos' }));
+  await assertSucceeds(addDoc(collection(ana, 'foro'), { ...ok, categoria: 'presentaciones', fotos: Array(6).fill('f') }));
+  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, fotos: Array(7).fill('f') }));
   await assertSucceeds(addDoc(collection(persona('m', 'moderador'), 'foro'), { ...ok, autor: 'm', categoria: 'avisos' }));
 });
 
@@ -161,4 +165,16 @@ test('calendario: lo privado no lo ve nadie más, ni el equipo', async () => {
   // Nada se escribe desde el navegador
   await assertFails(setDoc(doc(ana, 'eventos/nueva'), { autor: 'ana', para: 'todos' }));
   await assertFails(updateDoc(doc(luis, 'eventos/invitacion'), { van: ['luis'] }));
+});
+
+test('los contratos solo los leen las dos partes y el equipo, y nadie los escribe a mano', async () => {
+  await assertSucceeds(getDoc(doc(persona('luis'), 'contratos/k1')));
+  await assertSucceeds(getDocs(query(collection(persona('ana'), 'contratos'), where('uids', 'array-contains', 'ana'))));
+  await assertSucceeds(getDoc(doc(persona('jefe', 'admin'), 'contratos/k1')));
+  await assertFails(getDoc(doc(persona('pepe'), 'contratos/k1')));
+  await assertFails(getDocs(collection(persona('ana'), 'contratos')));
+  await assertFails(getDoc(doc(anonimo(), 'contratos/k1')));
+  await assertFails(updateDoc(doc(persona('ana'), 'contratos/k1'), { estado: 'firmado' }));
+  await assertFails(updateDoc(doc(persona('jefe', 'admin'), 'contratos/k1'), { estado: 'firmado' }));
+  await assertFails(getDoc(doc(persona('ana'), 'contratos/k1/privado/pruebas')));
 });

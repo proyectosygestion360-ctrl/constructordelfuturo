@@ -150,12 +150,98 @@ test('sirve también para un socio gratis, y si no va bien se cambia por otra em
   assert.equal((await socios.gratis.call('verSolicitudes')).lista.length, 0, 'la anterior deja de ver los datos');
 });
 
+const yoA = { nombre: 'Empresa A SL', nif: 'B-12345674', domicilio: 'Calle Mayor 1, 07001 Palma', firmante: 'Marta García Pons' };
+const yoB = { nombre: 'Empresa B', nif: '12345678z', domicilio: 'Calle Menor 2, 07300 Inca', firmante: 'Joan Ferrer Mas' };
+const enDias = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const base = { objeto: 'Alicatar un baño de 5 m² entero.', lugar: 'Calle Sol 3, Palma', inicio: enDias(20), importe: 3000 };
+
+/** Recorre el contrato de una obra entre socios, con sus trampas, hasta que lo firman los dos. */
+async function contratoEntreSocios(trabajo, a, b) {
+  const propone = (terminos, yo = yoA, quien = a) => quien.call('proponerContrato', { origen: 'trabajo', id: trabajo, yo, terminos });
+  const bien = { ...base, comision: 8, cuando: 'final' };
+  await falla(propone(bien, yoA, b), 'permission-denied'); // lo prepara quien pasa la obra
+  await falla(propone(bien, { ...yoA, nif: 'B12345675' }), 'invalid-argument');
+  await falla(propone({ ...bien, inicio: '2020-01-01' }), 'invalid-argument');
+  await falla(propone({ ...bien, comision: 80 }), 'invalid-argument');
+  const { id, llave } = await propone(bien);
+  assert.equal(llave, undefined, 'entre socios no hay enlace secreto');
+  const c = async () => (await D.doc(`contratos/${id}`).get()).data();
+  assert.equal((await c()).modelo, 'cesion');
+  await falla(socios.vip1.call('verContrato', { id }), 'permission-denied');
+  await falla(socios.vip1.call('responderContrato', { id, accion: 'firmar', version: 1, acepto: true, yo: yoB }), 'permission-denied');
+  await falla(a.call('firmarContrato', { id, version: 1, huella: (await c()).huella, acepto: true }), 'failed-precondition'); // antes firma B
+  // Pide un cambio, se corrige, y la versión vieja ya no se puede firmar.
+  await b.call('responderContrato', { id, accion: 'cambios', version: 1, comentario: 'La comisión era del 5 %.' });
+  await propone({ ...bien, comision: 5 });
+  await falla(b.call('responderContrato', { id, accion: 'firmar', version: 1, acepto: true, yo: yoB }), 'aborted');
+  await falla(b.call('responderContrato', { id, accion: 'firmar', version: 2, yo: yoB }), 'failed-precondition');
+  await falla(b.call('responderContrato', { id, accion: 'firmar', version: 2, acepto: true, yo: { ...yoB, nif: yoA.nif } }), 'invalid-argument');
+  await b.call('responderContrato', { id, accion: 'firmar', version: 2, acepto: true, yo: yoB });
+  let d = await c();
+  assert.equal(d.b.nif, '12345678Z');
+  assert.ok(JSON.stringify(d.texto).includes('el 5 % de lo que cobre'));
+  // Si se toca después de firmar, esa firma deja de valer.
+  await propone({ ...bien, comision: 6 });
+  assert.deepEqual([(await c()).estado, (await c()).firmas], ['propuesto', {}]);
+  await b.call('responderContrato', { id, accion: 'firmar', version: 3, acepto: true, yo: yoB });
+  d = await c();
+  await falla(a.call('firmarContrato', { id, version: 3, huella: 'otra', acepto: true }), 'aborted');
+  await falla(b.call('firmarContrato', { id, version: 3, huella: d.huella, acepto: true }), 'permission-denied');
+  await a.call('firmarContrato', { id, version: 3, huella: d.huella, acepto: true });
+  d = await c();
+  assert.deepEqual([d.estado, d.firmas.a.huella === d.firmas.b.huella], ['firmado', true]);
+  await falla(propone(bien), 'failed-precondition'); // firmado: ya no se cambia
+  assert.deepEqual((await D.doc(`trabajos/${trabajo}`).get()).data().contrato, { id, estado: 'firmado' });
+}
+
+test('contrato con el cliente: solo entra con el enlace de su correo, firman los dos y se apuntan los pagos', async () => {
+  const cliente = await como('cliente@x.test');
+  const { id: sol } = await cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Reforma entera del baño.', nombre: 'Laura Riera', email: 'laura@x.es', telefono: '600000002', aceptaPrivacidad: true });
+  await admin.call('repartirSolicitud', { id: sol, para: socios.vip3.uid });
+  const terminos = { ...base, plazo: '3 semanas', materiales: 'incluidos', garantia: 24, pagos: [{ concepto: 'Al empezar', pct: 40 }, { concepto: 'Al terminar', pct: 60 }] };
+  const propone = (t, quien = socios.vip3) => quien.call('proponerContrato', { origen: 'cliente', id: sol, yo: yoA, terminos: t });
+  await falla(propone(terminos, socios.vip2), 'permission-denied');
+  await falla(propone({ ...terminos, pagos: [{ concepto: 'Al empezar', pct: 40 }] }), 'invalid-argument');
+  const uno = await propone(terminos);
+  const { id, llave } = await propone({ ...terminos, importe: 3100 });
+  await falla(cliente.call('verContrato', { id }), 'permission-denied');
+  await falla(cliente.call('verContrato', { id, llave: uno.llave }), 'permission-denied'); // el enlace anterior ya no sirve
+  const v = await cliente.call('verContrato', { id, llave });
+  assert.equal(v.estado, 'propuesto');
+  assert.equal(JSON.stringify(v).includes(socios.vip3.uid), false, 'el cliente no ve datos internos');
+  await cliente.call('responderContrato', { id, llave, accion: 'firmar', version: 2, acepto: true, antes14: true, yo: { ...yoB, nombre: 'Laura Riera', firmante: 'Laura Riera' } });
+  const d = (await D.doc(`contratos/${id}`).get()).data();
+  assert.ok(JSON.stringify(d.texto).includes('14 días'));
+  await falla(cliente.call('firmarContrato', { id, llave, version: 2, huella: d.huella, acepto: true }), 'permission-denied');
+  await falla(socios.vip3.call('avanzarContrato', { id, accion: 'pagado', i: 0 }), 'failed-precondition');
+  await socios.vip3.call('firmarContrato', { id, version: 2, huella: d.huella, acepto: true });
+  await falla(cliente.call('avanzarContrato', { id, llave, accion: 'pagado', i: 0 }), 'permission-denied');
+  await socios.vip3.call('avanzarContrato', { id, accion: 'pagado', i: 0 });
+  const f = (await D.doc(`contratos/${id}`).get()).data();
+  assert.deepEqual([f.pagos[0].importe, !!f.pagos[0].pagado, f.pagos[1].importe, f.pagos[1].pagado], [1240, true, 1860, null]);
+  await socios.vip3.call('avanzarContrato', { id, accion: 'terminado' });
+  assert.equal((await socios.vip3.call('verSolicitudes')).lista.find((x) => x.id === sol).contrato.estado, 'terminado');
+});
+
+test('si el club cambia de empresa, el contrato a medias y su enlace dejan de valer', async () => {
+  const cliente = await como('cliente@x.test');
+  const { id: sol } = await cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Inca', descripcion: 'Cambiar la cocina entera.', nombre: 'Pere Mas', email: 'pere@x.es', aceptaPrivacidad: true });
+  await admin.call('repartirSolicitud', { id: sol, para: socios.vip3.uid });
+  const { id, llave } = await socios.vip3.call('proponerContrato', { origen: 'cliente', id: sol, yo: yoA, terminos: { ...base, plazo: '1 mes', materiales: 'aparte', garantia: 12, pagos: [{ concepto: 'Al terminar', pct: 100 }] } });
+  await admin.call('repartirSolicitud', { id: sol, para: socios.vip4.uid });
+  assert.equal((await D.doc(`contratos/${id}`).get()).data().estado, 'anulado');
+  await falla(cliente.call('verContrato', { id, llave }), 'permission-denied');
+  await falla(socios.vip3.call('proponerContrato', { origen: 'cliente', id: sol, yo: yoA, terminos: base }), 'permission-denied');
+});
+
 test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async () => {
   const ref = await D.collection('trabajos').add({ autor: socios.vip3.uid, estado: 'abierto', titulo: 'Alicatar baño', detalle: '', modalidad: 'comision' });
   await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ de: socios.vip4.uid, autorTrabajo: socios.vip3.uid, mensaje: 'Lo hago', cuando: 'lunes' });
   await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
   await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
   await socios.vip3.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
+  await falla(socios.vip4.call('cerrarTrabajo', { id: ref.id }), 'failed-precondition'); // sin contrato no se cierra
+  await contratoEntreSocios(ref.id, socios.vip3, socios.vip4);
   await socios.vip4.call('cerrarTrabajo', { id: ref.id });
   await falla(socios.gratis.call('valorar', { trabajo: ref.id, estrellas: 1 }), 'permission-denied');
   await socios.vip3.call('valorar', { trabajo: ref.id, estrellas: 5, texto: 'Impecable' });
@@ -227,11 +313,15 @@ test('protección de datos: descargar y borrar mi cuenta', async () => {
   assert.equal(datos.ficha.nombre, 'Empresa gratis');
   assert.equal(datos.usuario.decalogo.version, '2026-12');
   assert.ok(datos.calendario.some((e) => e.id === socios.suya));
+  // Un contrato firmado se conserva; uno a medias, no.
+  await D.doc('contratos/firmado').set({ uids: [socios.gratis.uid], estado: 'firmado' });
+  await D.doc('contratos/medias').set({ uids: [socios.gratis.uid], estado: 'propuesto' });
   await falla(socios.gratis.call('borrarMiCuenta', {}), 'failed-precondition');
   await socios.gratis.call('borrarMiCuenta', { confirmo: 'BORRAR' });
   assert.equal((await D.doc(`socios/${socios.gratis.uid}`).get()).exists, false);
   assert.equal((await D.doc(`usuarios/${socios.gratis.uid}`).get()).exists, false);
   assert.equal((await D.doc(`eventos/${socios.suya}`).get()).exists, false);
   assert.ok(!(await D.doc(`eventos/${socios.club}`).get()).data().van.includes(socios.gratis.uid));
+  assert.deepEqual([(await D.doc('contratos/firmado').get()).exists, (await D.doc('contratos/medias').get()).exists], [true, false]);
   await assert.rejects(A.getUser(socios.gratis.uid));
 });

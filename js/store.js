@@ -35,6 +35,7 @@ function migrate() {
 }
 
 export let state = load() || seed();
+state.contratos ||= [];   // la demo no firma contratos
 
 /** Con base de datos real no se guarda nada en el navegador: lo guarda el servidor. */
 export const modo = { real: false };
@@ -51,11 +52,12 @@ export function save() {
 }
 
 export function adopt(data) {
-  if (valid(data)) state = conAgenda(data);
+  if (valid(data)) { state = conAgenda(data); state.contratos ||= []; }
 }
 
 export function reset() {
   state = seed();
+  state.contratos = [];
   save();
 }
 

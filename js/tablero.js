@@ -7,6 +7,7 @@ import { icon, esc, gremio, emblem, avatar, ago } from './ui.js';
 import { PLANS } from './data.js';
 import { modo } from './store.js';
 import { openReqs, author, authorAvatar, place, linkBtn, planName } from './views.js';
+import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
 
 const R = () => modo.real;
@@ -31,6 +32,7 @@ function secciones() {
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
     ['comunidad', 'chat', 'Comunidad', ['comunidad']],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
+    ['obras', 'doc', 'Obras', ['obras', 'contrato']],
     ['mensajes', 'mail', 'Mensajes', ['mensajes', 'chat'], sinLeer()],
     ...(nube.rol === 'admin' ? [['registro', 'book', 'Cambios', ['registro']]] : []),
   ];
@@ -41,6 +43,7 @@ function secciones() {
     ['comunidad', 'chat', 'Comunidad', ['comunidad']],
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
+    ...(R() ? [['obras', 'doc', 'Mis obras', ['obras', 'contrato'], porFirmar()]] : []),
     ['clientes', level() < 1 ? 'lock' : 'megaphone', 'Clientes', ['clientes'], level() < 1 ? 0 : openReqs().length],
     ['mensajes', 'mail', 'Mensajes', ['mensajes', 'chat'], sinLeer()],
     ['mi-ficha', 'user', 'Mi ficha', ['mi-ficha', 'planes', 'mis-datos']],
@@ -53,6 +56,8 @@ function avisos() {
   const n = (k, uno, varios) => (k === 1 ? uno : `${k} ${varios}`);
   if (enClub() && a) l.push(['altas', 'user', n(a, 'Una persona espera tu aprobación', 'personas esperan tu aprobación')]);
   if (enClub() && s) l.push(['clientes', 'megaphone', n(s, 'Un cliente nuevo pide obra', 'clientes nuevos piden obra')]);
+  const k = enClub() ? 0 : porFirmar();
+  if (k) l.push(['obras', 'doc', n(k, 'Tienes un contrato por hacer o firmar', 'contratos por hacer o firmar')]);
   if (i) l.push(['reuniones', 'handshake', n(i, 'Te han invitado a una reunión', 'invitaciones por contestar')]);
   if (m) l.push(['mensajes', 'mail', n(m, 'Tienes un mensaje sin leer', 'conversaciones sin leer')]);
   return l;
@@ -155,16 +160,17 @@ function notchSocio(c) {
     </a>`;
 }
 
+const faltaContrato = (j) => R() && j.kind !== 'personal' && deTrabajo(j.id)?.estado !== 'firmado';
 function notchJob(j, u) {
   const mine = j.by === u.id;
   const other = mine ? (j.assignedTo ? company(j.assignedTo) : null) : company(j.by);
-  const st = j.status === 'asignado' ? ['busy', mine ? 'En obra' : j.assignedTo === u.id ? 'Te lo asignaron' : 'Asignado a otro']
+  const st = j.status === 'asignado' ? ['busy', faltaContrato(j) && (mine || j.assignedTo === u.id) ? 'Falta el contrato' : mine ? 'En obra' : j.assignedTo === u.id ? 'Es tuya' : 'Asignado a otro']
     : j.status === 'terminado' ? ['done', j.rated || !mine ? 'Terminado' : 'Falta valorar']
     : ['open', mine ? (j.applicants.length ? `${j.applicants.length} ${j.applicants.length === 1 ? 'solicitud' : 'solicitudes'}` : 'Abierto') : 'Esperando respuesta'];
   const mia = mine || j.assignedTo === u.id || j.applicants.some((a) => a.by === u.id);
   if (!mia) st.splice(0, 2, 'open', 'Libre');
   const hot = j.status === 'asignado' && (mine || j.assignedTo === u.id);
-  const act = mine && j.status === 'asignado'
+  const act = mine && j.status === 'asignado' && !faltaContrato(j)
     ? `<button class="rb dark" type="button" data-act="finish" data-job="${j.id}" aria-label="Terminar y valorar">${icon('star', 17)}</button>`
     : mine && j.status === 'terminado' && !j.rated
       ? `<button class="rb dark" type="button" data-act="rate" data-job="${j.id}" aria-label="Valorar">${icon('star', 17)}</button>`
@@ -218,7 +224,7 @@ export function panel() {
   const apuntado = state.jobs.filter((j) => j.applicants.some((a) => a.by === u.id) && j.by !== u.id);
   const libres = state.jobs.filter((j) => j.status === 'abierto' && j.by !== u.id && !apuntado.includes(j));
   const jobs = [...mios, ...apuntado].sort((a, b) => (b.status === 'asignado') - (a.status === 'asignado') || b.date.localeCompare(a.date));
-  const porCerrar = mios.filter((j) => j.status === 'asignado' || (j.status === 'terminado' && !j.rated)).length;
+  const porCerrar = mios.filter((j) => (j.status === 'asignado' && !faltaContrato(j)) || (j.status === 'terminado' && !j.rated)).length;
   const socios = state.companies.filter((c) => c.id !== u.id).sort((a, b) => (rating(b.id).avg || 0) - (rating(a.id).avg || 0)).slice(0, 12);
   const oficios = [...new Set(socios.flatMap((c) => c.gremios))].slice(0, 3);
   const nombre = (u.name || '').split(/\s+/).slice(0, 2).join(' ');
@@ -228,6 +234,7 @@ export function panel() {
   const nuevo = (comp.todo.length >= 4 || !publicado || !quedado) && !mios.length && !apuntado.length;
   const nota = R() && u.estado === 'pendiente'
     ? `<p class="st-nota">${icon('clock', 17)}<span><b>Tu alta está en revisión.</b> Ya puedes usar todo. Tu ficha será pública cuando el club la apruebe.</span></p>`
+    : R() && porFirmar() ? `<p class="st-nota">${icon('doc', 17)}<span><b>${porFirmar() === 1 ? 'Tienes un contrato' : `Tienes ${porFirmar()} contratos`} por hacer o firmar.</b> <a class="textlink" href="#obras">Abrir mis obras</a></span></p>`
     : porCerrar ? `<p class="st-nota">${icon('star', 17)}<span>Tienes <b>${porCerrar} ${porCerrar === 1 ? 'obra' : 'obras'}</b> por cerrar y valorar.</span></p>` : '';
 
   const filaSocios = fila('st-socios', 'Socios', `<a class="cnt" href="#socios">Ver los ${state.companies.length}</a>`,
@@ -258,14 +265,14 @@ export function panel() {
         <div class="st-main">
           ${nuevo ? primeros([
             [comp.todo.length < 4, 'Completa tu ficha', 'Con fotos y teléfono. Es lo que verán clientes y socios.', 'a href="#mi-ficha"'],
-            [publicado, 'Preséntate', 'Di en la comunidad quién eres y qué haces.', 'a href="#comunidad"'],
+            [publicado, 'Preséntate', 'Di en la comunidad quién eres y qué haces.', 'button type="button" data-act="escribir" data-cat="presentaciones"'],
             [quedado, 'Conoce a alguien', 'Apúntate a una reunión, o convoca tú un café.', 'a href="#reuniones"'],
           ]) : filaSocios}
           ${nuevo && !libres.length ? filaSocios : filaTrabajos}
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=19" alt="" width="960" height="640"><video src="video/saludo.mp4?v=19" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=20" alt="" width="960" height="640"><video src="video/saludo.mp4?v=20" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

@@ -45,7 +45,7 @@ gcloud firestore backups schedules list --database='(default)' --project "$P" --
   && ok "Copias" "Diarias, 14 días"
 # Los contadores anti-spam se borran solos.
 # Borrado automático: contadores anti-abuso (2 días) y solicitudes de clientes con su contacto (24 meses).
-for G in limites solicitudes privado; do
+for G in limites solicitudes privado contratos; do
   gcloud firestore fields ttls update caduca --collection-group=$G --enable-ttl --async --project "$P" >/dev/null 2>&1 || true
 done
 

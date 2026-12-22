@@ -4,83 +4,17 @@
 // altas con firma del decálogo, roles y planes, solicitudes de clientes
 // (el club elige una sola empresa, 48 h de ventaja para VIP), valoraciones solo después de
 // una obra cerrada, y los derechos de protección de datos (descargar y borrar).
-import { initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { getStorage } from 'firebase-admin/storage';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
-import { setGlobalOptions } from 'firebase-functions/v2';
-import { defineString } from 'firebase-functions/params';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
-import { RESEND_API_KEY, WEB_URL, enviar, plantilla, esc } from './correo.js';
+import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff } from './base.js';
+import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS, DECALOGO_VERSION, HORAS_VIP, PLANES } from './club.js';
+import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
 
-initializeApp();
-setGlobalOptions({ region: 'europe-southwest1', maxInstances: 10 });
-const db = getFirestore();
-const auth = getAuth();
-
-/** Correos de administración, separados por comas. Quien entra con uno de ellos es admin. */
-const ADMINS = defineString('ADMINS', { default: '' });
-const admins = () => ADMINS.value().toLowerCase().split(/[\s,;]+/)
-  .map((t) => t.replace(/^[<"'(\[]+|[>"')\].]+$/g, '').replace(/^mailto:/, ''))
-  .filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t));
-
-const conCorreo = { secrets: [RESEND_API_KEY] };
-const ahora = () => FieldValue.serverTimestamp();
-
-// ── Comprobaciones comunes ──────────────────────────────────────────────
-
-function sesion(req) {
-  if (!req.auth) throw new HttpsError('unauthenticated', 'Tienes que entrar con tu cuenta.');
-  return req.auth;
-}
-function verificada(req) {
-  const a = sesion(req);
-  if (!a.token.email_verified) throw new HttpsError('failed-precondition', 'Confirma tu correo antes de seguir.');
-  return a;
-}
-function staff(req) {
-  const a = verificada(req);
-  if (!['admin', 'moderador'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para el equipo del club.');
-  return a;
-}
-function admin(req) {
-  const a = verificada(req);
-  if (a.token.rol !== 'admin') throw new HttpsError('permission-denied', 'Solo para administradores.');
-  return a;
-}
-function texto(v, campo, { min = 1, max = 500 } = {}) {
-  const s = typeof v === 'string' ? v.trim() : '';
-  if (s.length < min || s.length > max) throw new HttpsError('invalid-argument', `Revisa el campo «${campo}».`);
-  return s;
-}
-function opcional(v, max = 500) {
-  return typeof v === 'string' ? v.trim().slice(0, max) : '';
-}
-function correo(v) {
-  const s = texto(v, 'correo', { max: 160 }).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) throw new HttpsError('invalid-argument', 'El correo no parece válido.');
-  return s;
-}
-function deLista(v, lista, campo) {
-  if (!lista.includes(v)) throw new HttpsError('invalid-argument', `Elige un valor válido en «${campo}».`);
-  return v;
-}
-const orden = (plan, val = { suma: 0, n: 0 }) => PLANES[plan].orden * 10 + (val.n ? val.suma / val.n : 0);
-
-async function auditar(quien, accion, detalle) {
-  await db.collection('auditoria').add({ quien, accion, detalle, cuando: ahora() });
-}
-async function correosDe(uids) {
-  const res = await Promise.all(uids.map((u) => auth.getUser(u).then((x) => x.email).catch(() => null)));
-  return res.filter(Boolean);
-}
-async function correosStaff() {
-  const snap = await db.collection('usuarios').where('rol', 'in', ['admin', 'moderador']).get();
-  return [...new Set([...snap.docs.map((d) => d.data().email), ...admins()])].filter(Boolean);
-}
+export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato } from './contratos.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -424,7 +358,7 @@ export const verSolicitudes = onCall(async (req) => {
     const visible = mia || plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
     if (s.estado === 'completa' && !mia) continue; // ya tiene empresa
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
-      apuntado: (s.interesados || []).includes(a.uid) };
+      apuntado: (s.interesados || []).includes(a.uid), contrato: mia ? s.contrato || null : null };
     if (!visible) {
       bloqueadas++;
       if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
@@ -504,6 +438,10 @@ export const repartirSolicitud = onCall(conCorreo, async (req) => {
       ...(d.publicadaEn ? {} : { publicadaEn: Timestamp.now(), revisadaPor: a.uid }) });
     return { contacto, obra: d.obra, antes: d.tomadaPor };
   });
+  if (antes.length) {
+    await anularContrato(ref.id, antes);
+    await ref.update({ contrato: FieldValue.delete() });
+  }
   const nombre = socio.data().nombre;
   const [nuevos, viejos] = await Promise.all([correosDe([para]), correosDe(antes)]);
   await Promise.all([
@@ -555,7 +493,10 @@ export const cerrarTrabajo = onCall(async (req) => {
   const d = s.data();
   if (!s.exists || ![d.autor, d.asignadoA].includes(a.uid)) throw new HttpsError('permission-denied', 'Solo las dos partes pueden cerrarlo.');
   if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'Solo se cierra un trabajo asignado.');
-  await ref.update({ estado: 'cerrado', cerradoEn: ahora() });
+  const contrato = await contratoDeTrabajo(ref.id, d);
+  const lote = db.batch().update(ref, { estado: 'cerrado', cerradoEn: ahora(), ...(contrato ? { contrato: { id: contrato.id, estado: 'terminado' } } : {}) });
+  if (contrato) lote.update(contrato, { estado: 'terminado', terminadoEn: ahora() });
+  await lote.commit();
   return { ok: true };
 });
 
@@ -705,13 +646,21 @@ export const likeResta = onDocumentDeleted('foro/{id}/likes/{uid}', contar('like
 export const comentarioSuma = onDocumentCreated('foro/{id}/comentarios/{c}', contar('comentarios', 1));
 export const comentarioResta = onDocumentDeleted('foro/{id}/comentarios/{c}', contar('comentarios', -1));
 
+/** Al borrar una publicación se van también sus respuestas, sus «buen trabajo» y sus fotos. */
+export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
+  const id = e.params.id;
+  await db.recursiveDelete(db.doc(`foro/${id}`));
+  const autor = e.data?.data()?.autor;
+  if (autor) await getStorage().bucket().deleteFiles({ prefix: `foro/${autor}/${id}` }).catch(() => null);
+});
+
 // ── Protección de datos (RGPD / LOPDGDD) ────────────────────────────────
 
 /** Descargar todos mis datos (derecho de acceso y portabilidad). */
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
@@ -719,6 +668,7 @@ export const exportarMisDatos = onCall(async (req) => {
     db.collection('conversaciones').where('miembros', 'array-contains', a.uid).get(),
     db.collection('eventos').where('autor', '==', a.uid).get(),
     db.collection('eventos').where('invitados', 'array-contains', a.uid).get(),
+    contratosDe(a.uid),
   ]);
   const mensajes = [];
   for (const c of conv.docs) {
@@ -734,6 +684,7 @@ export const exportarMisDatos = onCall(async (req) => {
     trabajos: json(trabajos),
     calendario: json(agenda),
     invitaciones: json(invitaciones).map(({ id, titulo, fecha, hora, lugar, van }) => ({ id, titulo, fecha, hora, lugar, voy: van.includes(a.uid) })),
+    contratos: json(contratos),
     mensajes,
   };
 });
@@ -769,6 +720,12 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
       writer.update(d.ref, { invitados: FieldValue.arrayRemove(uid), van: FieldValue.arrayRemove(uid), noVan: FieldValue.arrayRemove(uid) });
     });
   }
+  // Los contratos a medias se borran. Los firmados se guardan: la otra parte los necesita y la ley obliga a conservarlos.
+  const contratos = await contratosDe(uid);
+  contratos.docs.filter((d) => !['firmado', 'terminado'].includes(d.data().estado)).forEach((d) => {
+    writer.delete(d.ref.collection('privado').doc('pruebas'));
+    writer.delete(d.ref);
+  });
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));
   await writer.close();

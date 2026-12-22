@@ -155,11 +155,12 @@ export const PLANS = [
 ];
 
 export const CATS = [
-  { id: 'obras', name: 'Obras terminadas', icon: 'camera' },
-  { id: 'dudas', name: 'Dudas del oficio', icon: 'chat' },
-  { id: 'agenda', name: 'Huecos de agenda', icon: 'calendar' },
-  { id: 'compras', name: 'Compras conjuntas', icon: 'box' },
-  { id: 'avisos', name: 'Avisos del club', icon: 'megaphone' },
+  { id: 'presentaciones', name: 'Preséntate', tag: 'Presentación', icon: 'user', pide: 'Soy… Me dedico a… Trabajo por la zona de… Me vendría bien conocer a…' },
+  { id: 'obras', name: 'Enseña tu obra', tag: 'Obra', icon: 'camera', pide: '¿Qué obra es? Cuenta qué te encontraste, qué hiciste y cuánto tardaste. Con fotos gana mucho.' },
+  { id: 'dudas', name: 'Dudas del oficio', tag: 'Duda', icon: 'chat', pide: '¿Qué duda tienes? Di el material, la medida o el problema, y sube una foto si ayuda.' },
+  { id: 'agenda', name: 'Tengo un hueco', tag: 'Hueco libre', icon: 'calendar', pide: '¿Qué días tienes libres y qué trabajo puedes coger?' },
+  { id: 'compras', name: 'Comprar juntos', tag: 'Compra', icon: 'box', pide: '¿Qué material vas a pedir, cuánto y para cuándo?' },
+  { id: 'avisos', name: 'Avisos', tag: 'Aviso', icon: 'megaphone', pide: 'Escribe el aviso. Les sale a todos a nombre del club.' },
 ];
 
 // Lo que ve un cliente en la portada: la palabra que cambia y los ejemplos de la píldora.

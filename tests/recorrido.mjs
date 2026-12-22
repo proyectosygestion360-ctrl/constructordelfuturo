@@ -120,7 +120,7 @@ try {
 
   paso('Administrador');
   const ad = await pagina('admin');
-  const sinWeb = async (n) => ok(await ad.locator('.rail').count() === 1 && await ad.locator('.menu-b, #nav-links').count() === 0 && !(await ad.locator('#foot').innerText().catch(() => '')).trim(), `${n}: nada de la web dentro de la plataforma`);
+  const sinWeb = async (n) => ok(await ad.locator('.rail').count() === 1 && await ad.locator('.menu-b, #nav-links').count() === 0 && !(await ad.evaluate(() => document.querySelector('#foot')?.innerText || '')).trim(), `${n}: nada de la web dentro de la plataforma`);
   await registrar(ad, 'admin@club.test', '.control');
   await ad.click('.g-carta [data-g=fin]');
   ok(true, 'el admin entra directo a su panel, sin rellenar ficha');

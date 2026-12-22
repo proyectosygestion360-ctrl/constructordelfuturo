@@ -9,7 +9,8 @@ const movil = () => innerWidth < 861;
 let paso = -1, raiz = null, volver = null;
 
 /** [dónde señala, título, frase]. En el móvil el menú es otro, así que los pasos también. */
-function pasos() {
+const pasos = () => todos().filter(([d]) => d === 'ficha' || document.querySelector(d));
+function todos() {
   if (enClub()) return movil() ? [
     ['.tabbar [href="#altas"]', 'Aquí apruebas a los constructores', 'Cada alta espera tu visto bueno. Miras su ficha y decides si entra.'],
     ['.tabbar [href="#clientes"]', 'Aquí llegan los clientes', 'Lees lo que piden y eliges qué empresa del club le llama.'],
@@ -27,13 +28,13 @@ function pasos() {
     ['.tabbar [href="#calendario"]', 'Aquí tienes tu agenda', 'Tus citas y las reuniones del club, día a día.'],
     ['.tabbar .main', 'Aquí pasas una obra', '¿Te sobra trabajo o te falta gente? Publícalo y lo ven los demás.'],
     ['.tabbar [href="#comunidad"]', 'Aquí está la gente', 'Pregunta una duda o enseña lo que has terminado.'],
-    ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, trabajos, mensajes y los clientes que te pase el club.'],
+    ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, tus obras con su contrato, mensajes y los clientes que te pase el club.'],
     ficha,
   ] : [
     ['.rail [href="#socios"]', 'Aquí encuentras a la gente', 'Busca por oficio o municipio, mira sus obras y escríbeles.'],
     ['.rail [href="#trabajos"]', 'Aquí se pasan las obras', '¿Te sobra una? Publícala. ¿Te falta? Coge la que otro no puede hacer.'],
-    ['.rail [href="#calendario"]', 'Aquí tienes tu agenda', 'Tus citas y las reuniones del club, día a día.'],
-    ['.rail [href="#comunidad"]', 'Aquí se pregunta y se enseña', 'Una duda, una obra terminada, un aviso. Lo lee todo el club.'],
+    ['.rail [href="#obras"]', 'Aquí llevas tus obras', 'El contrato, las firmas y los pagos, todo en el mismo sitio.'],
+    ['.rail [href="#comunidad"]', 'Aquí se pregunta y se enseña', 'Preséntate, enseña una obra o pregunta una duda. Lo lee todo el club.'],
     ['.rail [href="#clientes"]', 'Aquí te llegan los clientes', 'Cuando el club te elige para uno, su teléfono aparece aquí.'],
     ficha,
   ];

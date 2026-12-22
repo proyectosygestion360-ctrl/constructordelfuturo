@@ -65,7 +65,7 @@ SERVIDOR_OK=$PRUEBA
 if [ "$RAMA" = "main" ]; then
   puerta() { curl -s -m 40 -X POST -H 'Content-Type: application/json' -d '{"data":{}}' "https://europe-southwest1-${PROJECT}.cloudfunctions.net/$1" | head -c 300; }
   BIEN=0; MAL=""
-  for F in $(grep -oE '^export const [A-Za-z]+ = onCall' functions/index.js | awk '{print $3}'); do
+  for F in $(grep -oE '^export const [A-Za-z]+ = onCall' functions/index.js functions/contratos.js | awk '{print $3}'); do
     if ! puerta "$F" | grep -q '"error"\|"result"'; then
       echo "Reparo el acceso a $F"
       gcloud run services add-iam-policy-binding "$(echo "$F" | tr 'A-Z' 'a-z')" --region europe-southwest1 --project "$P" --member=allUsers --role=roles/run.invoker --quiet >/dev/null 2>/tmp/puerta.log || tail -n 2 /tmp/puerta.log

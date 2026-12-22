@@ -1,4 +1,5 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
+import { botonContrato, deTrabajo, deCliente } from './contrato.js';
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
 import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo } from './store.js';
 import { nube } from './nube.js';
@@ -663,6 +664,17 @@ export function trabajos(f) {
   </section>`;
 }
 
+/** Obra ya asignada: primero el contrato y, cuando está firmado, terminarla. Buscar gente no lo necesita. */
+function enMarcha(j, mia) {
+  const fin = btn('Obra terminada, valorar', `type="button" data-act="finish" data-job="${j.id}"`, 'block');
+  if (!R()) return `<p class="hint">Cuando la obra esté terminada, márcala y valora a tu compañero.</p>${fin}`;
+  const k = deTrabajo(j.id);
+  if (k?.estado === 'firmado') return `<p class="hint ok">${icon('check', 16)}Contrato firmado por los dos.</p>${fin}${botonContrato('trabajo', j.id, mia)}`;
+  const personal = j.kind === 'personal';
+  return `<p class="hint">${k ? 'El contrato está en marcha. Cuando lo firméis los dos, ya se puede empezar.' : mia ? (personal ? 'Si es una obra cerrada, haz aquí el contrato. Si le contratas como trabajador, eso va por tu gestoría.' : 'Ahora prepara el contrato. Lo firmáis aquí los dos y os quedáis una copia.') : 'Te están preparando el contrato. Te llega un correo cuando puedas firmarlo.'}</p>${botonContrato('trabajo', j.id, mia)}${personal ? fin : ''}`;
+}
+const yaValorada = (j, otro) => (j.rated ? `<p class="hint ok">${icon('check', 16)}Ya has valorado esta obra.</p>` : btn('Valorar a ' + esc(otro.name), `type="button" data-act="rate" data-job="${j.id}"`, 'block')) + (R() ? botonContrato('trabajo', j.id, false) : '');
+
 /* =========================================================
    Detalle de un trabajo
    ========================================================= */
@@ -688,14 +700,18 @@ export function trabajo(id) {
     } else if (j.status === 'asignado') {
       side = `<h2>Asignado</h2>
         <a class="who solo" href="#socio-${assigned.id}">${avatar(assigned, 'md')}<span><b>${esc(assigned.name)}</b>${ratingLine(assigned.id)}</span></a>
-        <p class="hint">Cuando la obra esté terminada, márcala y valora a tu compañero.</p>
-        ${btn('Obra terminada, valorar', `type="button" data-act="finish" data-job="${j.id}"`, 'block')}
+        ${enMarcha(j, true)}
         <button class="btn line block" type="button" data-act="message" data-id="${assigned.id}"><span>Enviar mensaje</span></button>`;
     } else {
       side = `<h2>Terminado</h2>
         <a class="who solo" href="#socio-${assigned.id}">${avatar(assigned, 'md')}<span><b>${esc(assigned.name)}</b>${ratingLine(assigned.id)}</span></a>
-        ${j.rated ? `<p class="hint ok">${icon('check', 16)}Ya has valorado esta obra.</p>` : btn('Valorar a ' + esc(assigned.name), `type="button" data-act="rate" data-job="${j.id}"`, 'block')}`;
+        ${yaValorada(j, assigned)}`;
     }
+  } else if (u && j.assignedTo === u.id) {
+    side = `<h2>${j.status === 'terminado' ? 'Terminado' : 'Esta obra es tuya'}</h2>
+      <a class="who solo" href="#socio-${c.id}">${avatar(c, 'md')}<span><b>${esc(c.name)}</b><small>Te la pasa</small></span></a>
+      ${j.status === 'terminado' ? yaValorada(j, c) : enMarcha(j, false)}
+      <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Enviar mensaje</span></button>`;
   } else if (j.status !== 'abierto') {
     side = `<h2>${j.status === 'asignado' ? 'Ya está asignado' : 'Trabajo terminado'}</h2><p class="hint">Este trabajo ya tiene socio. Mira los que siguen abiertos.</p>${linkBtn('Ver trabajos abiertos', '#trabajos', 'block')}`;
   } else if (applied) {
@@ -938,7 +954,7 @@ export function miFicha() {
    Ventanas
    ========================================================= */
 export function rateModal(j) {
-  const c = company(j.assignedTo);
+  const c = company(j.by === me()?.id ? j.assignedTo : j.by);
   return `<form data-form="rate" data-job="${j.id}" class="ratef" novalidate>
       <div class="who solo">${avatar(c, 'md')}<span><small>${esc(j.title)}</small><b>¿Cómo ha trabajado ${esc(c.name)}?</b></span></div>
       <fieldset class="starpick"><legend class="sr">Estrellas</legend>
@@ -973,12 +989,13 @@ export function postCard(p) {
   const liked = p.likes.includes(u.id);
   const name = a.club || !company(a.id) ? `<b>${esc(a.name)}</b>` : `<a href="#socio-${a.id}"><b>${esc(a.name)}</b></a>`;
   return `<article class="post neo" id="post-${p.id}">
-      <header>${authorAvatar(a, 'md')}<div>${name}<small>${a.club ? 'Equipo del club' : esc(a.zona || '')} · ${ago(p.date)}</small></div><span class="tag">${icon(c.icon, 14)}${c.name}</span></header>
+      <header>${authorAvatar(a, 'md')}<div>${name}<small>${a.club ? 'Equipo del club' : esc(a.zona || '')} · ${ago(p.date)}</small></div><span class="tag">${icon(c.icon, 14)}${c.tag}</span></header>
       <p class="about">${esc(p.text)}</p>
-      ${p.photo ? `<img class="p-photo" src="${p.photo}" alt="Foto de la publicación de ${esc(a.name)}" loading="lazy">` : ''}
+      ${fotosDe(p).length ? `<div class="p-fotos n${fotosDe(p).length}">${fotosDe(p).map((f, i) => `<button type="button" data-act="ver-foto" data-id="${p.id}" data-i="${i}" aria-label="Ver la foto ${i + 1}"><img src="${f}" alt="Foto ${i + 1} de ${esc(a.name)}" loading="lazy"></button>`).join('')}</div>` : ''}
       <footer>
         <button type="button" class="like" data-act="like" data-id="${p.id}" aria-pressed="${liked}">${icon('thumb', 17)}<span>Buen trabajo</span><b>${p.likes.length}</b></button>
         <span class="cc">${icon('chat', 16)}${p.comments.length} ${p.comments.length === 1 ? 'respuesta' : 'respuestas'}</span>
+        ${p.by === u.id || (R() && esStaff()) ? `<button type="button" class="p-x" data-act="borrar-post" data-id="${p.id}" aria-label="Borrar esta publicación">${icon('trash', 16)}</button>` : ''}
       </footer>
       ${p.comments.length ? `<ul class="comments">${p.comments.map((m) => { const ma = author(m.by); return `<li>${authorAvatar(ma, 'xs')}<div><b>${esc(ma.name)}</b><small>${ago(m.date)}</small><p>${esc(m.text)}</p></div></li>`; }).join('')}</ul>` : ''}
       <form class="reply" data-form="comment" data-id="${p.id}" novalidate>
@@ -989,46 +1006,99 @@ export function postCard(p) {
     </article>`;
 }
 
+export const pide = (id) => cat(id).pide;
+const fotosDe = (p) => p.photos || (p.photo ? [p.photo] : []);
+export const fotoModal = (p, i) => `<img class="zoomed" src="${fotosDe(p)[i]}" alt="Foto de ${esc(author(p.by).name)}">`;
+
+/** Obras con fotos: se ven como un muro. Al tocar una se abre entera, con sus respuestas. */
+const enMuro = (p) => { const a = author(p.by); return `<button type="button" class="obra-m" data-act="ver-post" data-id="${p.id}">
+    <img src="${fotosDe(p)[0]}" alt="" loading="lazy">${fotosDe(p).length > 1 ? `<em>${icon('image', 14)}${fotosDe(p).length}</em>` : ''}
+    <span>${authorAvatar(a, 'xs')}<span><b>${esc(a.name)}</b><small>${esc(p.text)}</small></span></span></button>`; };
+
 export function feed(f) {
   const list = state.posts.filter((p) => !f.cat || p.cat === f.cat).sort((a, b) => b.date.localeCompare(a.date));
-  if (!list.length) return `<div class="empty neo">${icon('chat', 28)}<h3>Nadie ha publicado aquí todavía</h3><p>Estrena tú la categoría.</p></div>`;
-  return list.map(postCard).join('');
+  if (!list.length) {
+    const c = cat(f.cat || 'presentaciones');
+    const t = { presentaciones: ['Aún no se ha presentado nadie', 'Sé tú quien empiece. Con dos frases basta.'], obras: ['Aquí irán las obras de todos', 'Sube la primera: una reforma, un tejado, un muro bien hecho.'],
+      dudas: ['Nadie tiene dudas de momento', 'Pregunta lo que sea. Aquí hay gente de todos los oficios.'], agenda: ['Nadie ha dicho que tenga un hueco', '¿Tienes días libres? Dilo y que te llamen.'],
+      compras: ['Aún no hay ningún pedido en marcha', 'Si pedís juntos, sale mejor de precio.'], avisos: ['El club no ha publicado avisos', 'Cuando haya algo que debas saber, saldrá aquí.'] }[c.id];
+    const puede = c.id !== 'avisos' || (R() && esStaff());
+    return `<div class="empty neo">${icon(c.icon, 28)}<h3>${t[0]}</h3><p>${t[1]}</p>${puede ? `<button class="btn sm" type="button" data-act="escribir" data-cat="${c.id}"><span>Escribir</span><i class="chip">${icon('edit', 14)}</i></button>` : ''}</div>`;
+  }
+  if (f.cat !== 'obras') return list.map(postCard).join('');
+  const con = list.filter((p) => fotosDe(p).length);
+  return `${con.length ? `<div class="muro">${con.map(enMuro).join('')}</div>` : ''}${list.filter((p) => !fotosDe(p).length).map(postCard).join('')}`;
 }
 
-export function comunidad(f, photo) {
+/** La bienvenida de Alex, siempre arriba. Cuando ya te has presentado, se queda en una línea. */
+function bienvenida(u) {
+  const hecho = u.club || state.posts.some((p) => p.by === u.id);
+  return `<section class="bienv ${hecho ? 'corta' : ''}" aria-label="Bienvenida de Alex Castells">
+    <img src="img/web/alex-perfil.webp" width="200" height="200" alt="Alex Castells">
+    <div><p class="b-q"><b>Alex Castells</b><span>Fundador del club</span></p>
+      ${hecho ? '<p class="b-t">Aquí nos ayudamos entre todos: enseña, pregunta y contesta.</p>'
+        : `<h2>Qué bien que estés aquí.</h2>
+      <p class="b-t">Este sitio es para conocernos y ayudarnos. Empieza por lo fácil: di <b>quién eres, qué haces y por dónde trabajas</b>. Luego enseña una obra o pregunta lo que quieras.</p>
+      <div class="row"><button class="btn" type="button" data-act="escribir" data-cat="presentaciones"><span>Presentarme</span><i class="chip">${icon('arrow', 15)}</i></button>
+        <button class="btn line" type="button" data-act="ver-alex"><span>Ver su vídeo</span></button></div>`}</div>
+  </section>`;
+}
+
+/** Quien más responde a los demás en el último mes. Solo sale cuando hay al menos tres. */
+function ayudan() {
+  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+  const n = {};
+  state.posts.forEach((p) => p.comments.forEach((c) => { if (c.by !== p.by && c.date > desde && company(c.by)) n[c.by] = (n[c.by] || 0) + 1; }));
+  const l = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (l.length < 3) return '';
+  return `<div class="neo block"><h2>Quién más ayuda</h2><p class="hint">Respuestas a otros en el último mes.</p><ul class="ayudan">${l.map(([id, k]) => `<li><a href="#socio-${id}">${avatar(company(id), 'xs')}<b>${esc(company(id).name)}</b><em>${k}</em></a></li>`).join('')}</ul></div>`;
+}
+
+export function comunidad(f, fotos = [], elegida) {
   const u = me();
-  const chips = [{ id: '', name: 'Todo', icon: 'grid' }, ...CATS]
-    .map((c) => `<button type="button" data-act="post-cat" data-cat="${c.id}" aria-pressed="${f.cat === c.id}">${icon(c.icon, 15)}${c.name}</button>`).join('');
-  const norms = [4, 5, 8].map((i) => `<li><b>${String(i + 1).padStart(2, '0')}</b><span>${DECALOGO[i][0]}</span></li>`).join('');
+  const chips = [{ id: '', name: 'Todo', icon: 'grid' }, ...CATS].map((c) => {
+    const n = c.id ? state.posts.filter((p) => p.cat === c.id).length : 0;
+    return `<button type="button" data-act="post-cat" data-cat="${c.id}" aria-pressed="${f.cat === c.id}">${icon(c.icon, 15)}${c.name}${n ? `<em>${n}</em>` : ''}</button>`;
+  }).join('');
+  const norms = [4, 5, 8].map((i) => `<li>${icon('check', 16)}<span>${DECALOGO[i][0]}</span></li>`).join('');
+  const presentado = state.posts.some((p) => p.by === u.id);
+  const actual = elegida || (u.club ? 'avisos' : presentado ? 'obras' : 'presentaciones');
+  const socios = state.companies.filter((c) => c.estado !== 'suspendido' && c.estado !== 'rechazado').sort((a, b) => (b.joined || '').localeCompare(a.joined || ''));
+  const prox = G.proximos().find((e) => e.para !== 'yo');
   return `<section class="page">
     <div class="wrap">
-      <header class="page-h"><div><h1>El foro del club</h1><p class="sub">Enseña una obra terminada, pregunta una duda del oficio, avisa de un hueco en tu agenda o junta un pedido con otros socios.</p></div></header>
+      <header class="page-h"><div><h1>La comunidad</h1><p class="sub">Preséntate, enseña tus obras y pregunta. Aquí estamos todos los socios.</p></div></header>
       <div class="feed-grid">
         <div class="feed-main">
+          ${bienvenida(u)}
           <form class="neo block composer" data-form="post" novalidate>
             <div class="c-top">${avatar(u, 'md')}
-              <div class="f"><label class="sr" for="co-text">Escribe a la comunidad</label><textarea id="co-text" name="text" rows="3" maxlength="900" placeholder="¿Qué quieres compartir con los socios?" required></textarea></div></div>
-            ${photo ? `<div class="c-photo"><img src="${photo}" alt="Foto que vas a publicar"><button type="button" data-act="drop-post-photo" aria-label="Quitar la foto">${icon('x', 14)}</button></div>` : ''}
+              <div class="f"><label class="sr" for="co-text">Escribe a la comunidad</label><textarea id="co-text" name="text" rows="3" maxlength="900" placeholder="${esc(pide(actual))}" required></textarea></div></div>
+            ${fotos.length ? `<div class="c-fotos">${fotos.map((p, i) => `<div class="c-photo"><img src="${p}" alt="Foto ${i + 1} que vas a publicar"><button type="button" data-act="drop-post-photo" data-i="${i}" aria-label="Quitar la foto ${i + 1}">${icon('x', 14)}</button></div>`).join('')}</div>` : ''}
             <p class="err" id="co-err" role="alert" hidden></p>
             <div class="c-bar">
-              <label class="sr" for="co-cat">Categoría</label>
-              <select id="co-cat" name="cat">${opt(CATS.filter((c) => c.id !== 'avisos' || (R() && esStaff())), u.club ? 'avisos' : 'obras')}</select>
-              <label class="up" for="co-photo">${icon('image', 16)}Foto<input id="co-photo" type="file" accept="image/*" data-upload="post"></label>
+              <label class="sr" for="co-cat">Dónde lo publicas</label>
+              <select id="co-cat" name="cat">${opt(CATS.filter((c) => c.id !== 'avisos' || (R() && esStaff())), actual)}</select>
+              ${fotos.length < 6 ? `<label class="up" for="co-photo">${icon('image', 16)}${fotos.length ? 'Más fotos' : 'Fotos'}<input id="co-photo" type="file" accept="image/*" multiple data-upload="post"></label>` : ''}
               ${btn('Publicar', 'type="submit"', 'sm')}
             </div>
           </form>
-          <div class="catbar" role="group" aria-label="Categorías">${chips}</div>
+          <div class="catbar" role="group" aria-label="Espacios">${chips}</div>
           <div id="results" class="feed">${feed(f)}</div>
         </div>
         <aside class="feed-side">
+          <div class="neo block dentro">
+            <h2>${socios.length === 1 ? '1 socio dentro' : `${socios.length} socios dentro`}</h2>
+            ${socios.length ? `<div class="caras">${socios.slice(0, 10).map((c) => `<a href="#socio-${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)}">${avatar(c, 'sm')}</a>`).join('')}</div>` : '<p class="hint">Los primeros están a punto de entrar.</p>'}
+            <a class="btn line sm" href="#socios"><span>Ver a todos</span></a>
+          </div>
+          <div class="neo block prox-c"><h2>Próxima reunión</h2>${prox ? `<p>${G.resumen(prox)}</p><button class="btn line sm" type="button" data-act="ev-ver" data-id="${prox.id}"><span>Ver y apuntarme</span></button>`
+            : `<p class="hint">No hay ninguna. Un café es un buen comienzo.</p><button class="btn line sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button>`}</div>
+          ${ayudan()}
           <div class="neo block norms">
             <h2>${icon('shield', 19)}Aquí se viene a sumar</h2>
             <ol>${norms}</ol>
-            <a class="btn line sm" href="#decalogo"><span>Ver el decálogo</span></a>
-          </div>
-          <div class="neo block">
-            <h2>De qué se habla</h2>
-            <ul class="catcount">${CATS.map((c) => `<li>${icon(c.icon, 16)}<span>${c.name}</span><b>${state.posts.filter((p) => p.cat === c.id).length}</b></li>`).join('')}</ul>
+            <a class="btn line sm" href="#decalogo"><span>Ver las 10 normas</span></a>
           </div>
         </aside>
       </div>
@@ -1049,9 +1119,9 @@ function reqCard(r) {
   const early = left > 0;
   const locked = !mine && (lvl < 1 || (early && lvl < 2));
   const wants = !!r.wants?.includes(u.id);
-  const slots = `<span class="slots"><span>${mine ? 'El club te ha elegido' : full ? 'Ya tiene empresa' : 'El club elige una empresa'}</span></span>`;
+  const slots = `<span class="slots"><span>${mine ? (deCliente(r.id) ? 'Contrato en marcha' : 'Llámale y prepara el contrato') : full ? 'Ya tiene empresa' : 'El club elige una empresa'}</span></span>`;
   let cta;
-  if (mine) cta = `<span class="hint ok">${icon('check', 16)}Llámale</span>`;
+  if (mine) cta = R() ? botonContrato('cliente', r.id, true, 'sm') : `<span class="hint ok">${icon('check', 16)}Llámale</span>`;
   else if (lvl < 1) cta = `<a class="btn sm" href="#planes"><span>Abrir con Premium</span><i class="chip">${icon('lock', 14)}</i></a>`;
   else if (early && lvl < 2) cta = `<span class="hint">${icon('clock', 15)} Para Premium en ${left} h</span>`;
   else if (full) cta = '<span class="st done">Cerrada</span>';

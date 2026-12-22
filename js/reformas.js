@@ -197,7 +197,7 @@ dlg.addEventListener('submit', async (e) => {
   } catch (err) {
     b.disabled = false; b.firstChild.textContent = 'Pedir presupuesto ';
     const conocido = ['functions/invalid-argument', 'functions/failed-precondition', 'functions/resource-exhausted'].includes(err.code);
-    fallo(s, conocido ? err.message : 'No se ha podido enviar. Mira si tienes conexión y vuelve a pulsar.');
+    fallo(s, conocido ? err.message.replace(/\s*\[\d{3}\]$/, '') : 'No se ha podido enviar. Mira si tienes conexión y vuelve a pulsar.');
   }
 });
 
