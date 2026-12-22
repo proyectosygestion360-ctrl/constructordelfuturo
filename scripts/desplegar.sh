@@ -5,12 +5,13 @@ set -uo pipefail
 export NO_COLOR=1 FORCE_COLOR=0 CI=1
 # Si algo falla, deja las últimas líneas como aviso visible en GitHub.
 correr() {
-  "$@" > /tmp/salida.log 2>&1; local r=$?
+  # Con límite de tiempo y a la vista: si se cuelga, se corta y se sabe en qué paso.
+  timeout -k 20 "${LIMITE:-600}" "$@" 2>&1 | tee /tmp/salida.log; local r=${PIPESTATUS[0]}
+  [ $r -eq 124 ] && echo "::error title=Despliegue::Sin respuesta tras ${LIMITE:-600} s. Último: $(tail -n 1 /tmp/salida.log | cut -c1-200)"
   if [ $r -ne 0 ]; then
     sed 's/\x1b\[[0-9;]*m//g' /tmp/salida.log | grep -iE 'error|denied|fail|permission|must|invalid|not found|unable' | grep -v '^\s*$' | tail -n 9 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=Despliegue::$l"; done
-    exit $r
+    return $r
   fi
-  cat /tmp/salida.log
 }
 P="$PROJECT"
 # firebase-tools desde el lockfile de tests/: versiones fijas, sin depender de lo que se publique hoy en npm
@@ -32,14 +33,19 @@ DOMINIO_FILE=config/dominio.txt
 } > functions/.env
 
 npm ci --prefix functions || npm i --prefix functions
-correr $FB deploy --only firestore,storage,functions --project "$P" --force --non-interactive
-echo "::notice title=Servidor::Reglas, índices y funciones desplegados"
+# El servidor es uno solo: lo publica main. Dos despliegues a la vez se bloquean entre sí.
+if [ "$RAMA" = "main" ]; then
+  LIMITE=240 correr $FB deploy --only firestore,storage --project "$P" --force --non-interactive || exit 1
+  LIMITE=540 correr $FB deploy --only functions --project "$P" --force --non-interactive \
+    || { echo "Segundo intento de las funciones"; sleep 30; LIMITE=540 correr $FB deploy --only functions --project "$P" --force --non-interactive; } || exit 1
+  echo "::notice title=Servidor::Reglas, índices y funciones desplegados"
+fi
 
 if [ "$RAMA" = "main" ]; then
-  correr $FB deploy --only hosting --project "$P" --non-interactive
+  correr $FB deploy --only hosting --project "$P" --non-interactive || exit 1
   URL="$WEB"
 else
-  correr $FB hosting:channel:deploy pruebas --expires 30d --project "$P" --json
+  correr $FB hosting:channel:deploy pruebas --expires 30d --project "$P" --json || exit 1
   cp /tmp/salida.log /tmp/canal.json
   URL=$(node -e "const r=require('/tmp/canal.json').result;console.log(Object.values(r)[0].url)")
 fi
