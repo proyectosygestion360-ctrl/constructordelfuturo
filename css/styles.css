@@ -1668,3 +1668,10 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
 @media (hover: hover) { .ncard:hover { transform: translateY(-4px); } }
 :focus-visible { outline: 3px solid rgba(243, 177, 17, .7); outline-offset: 3px; }
 ::selection { background: rgba(243, 177, 17, .35); }
+
+/* versión de lectura (buscadores y sin JavaScript): se ve un instante hasta que carga la aplicación */
+.lectura { max-width: 720px; margin: 0 auto; padding: 120px 24px 80px; color: #1D1D1F; font-size: 17px; line-height: 1.55; }
+.lectura h1 { font-size: clamp(30px, 5vw, 48px); font-weight: 400; letter-spacing: -.03em; line-height: 1.1; margin-bottom: 18px; }
+.lectura h2 { font-size: 21px; font-weight: 600; letter-spacing: -.02em; margin: 30px 0 8px; }
+.lectura ul { display: grid; gap: 8px; padding-left: 18px; list-style: disc; }
+.lectura a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

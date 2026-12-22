@@ -147,7 +147,7 @@ function titleFor(r) {
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
   if (r.name === 'trabajo') return `${job(r.id)?.title || 'Trabajo'} · ${base}`;
-  return t ? `${t} · ${base}` : `${base} · Mallorca`;
+  return t ? `${t} · ${base}` : `${base} · Empresas de construcción y reformas en Mallorca`;
 }
 
 function refreshResults(scope) {
