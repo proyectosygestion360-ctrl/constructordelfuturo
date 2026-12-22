@@ -7,6 +7,7 @@ import * as G from './agenda.js';
 
 const R = () => modo.real;
 const esStaff = () => ['admin', 'moderador'].includes(nube.rol);
+import { tarjetaWeb } from './miweb.js';
 import { icon, esc, gremio, emblem, seal, brand, stars, ratingLine, avatar, cover, planBadge, trustBadges, ago } from './ui.js';
 
 const opt = (list, sel, first) =>
@@ -88,7 +89,7 @@ const footer = (grande = false) => {
   const alta = u ? '#panel' : '#alta';
   return `<footer class="pie">
     ${grande ? `<section class="pie-foto" aria-labelledby="pie-h">
-      <img src="img/web/club-juntos-2.webp" alt="Constructores del club, juntos en una obra de Mallorca" loading="lazy" width="1568" height="672">
+      <img src="img/web/club-juntos-3.webp" alt="Constructores del club, juntos en una obra de Mallorca" loading="lazy" width="1920" height="1078">
       <i class="pie-velo" aria-hidden="true"></i>
       <div class="pie-cta">
         <p class="eyebrow">Constructores de Mallorca</p>
@@ -602,7 +603,8 @@ export function socio(id) {
               <div><dt>Equipo</dt><dd>${esc(SIZES.find((s) => s.id === c.size)?.name || '')}</dd></div>
               <div><dt>Zona</dt><dd>${esc(c.zona)}</dd></div>
               <div><dt>En el club</dt><dd>${ago(c.joined)}</dd></div>
-              <div><dt>Decálogo</dt><dd class="okk">${icon('shield', 15)}Firmado</dd></div>
+              <div><dt>Decálogo</dt>${c.unsigned ? '<dd>Pendiente de firmar</dd>' : `<dd class="okk">${icon('shield', 15)}Firmado</dd>`}</div>
+              ${c.page ? `<div><dt>Página</dt><dd><a href="/empresa/${esc(c.page)}" target="_blank" rel="noopener">Ver su página web</a></dd></div>` : ''}
               ${c.web ? `<div><dt>Web</dt><dd><a href="https://${esc(c.web.replace(/^https?:\/\//, ''))}" rel="noopener">${esc(c.web.replace(/^https?:\/\//, ''))}</a></dd></div>` : ''}
               ${c.phone ? `<div><dt>Teléfono</dt><dd>${esc(c.phone)}</dd></div>` : ''}
             </dl>
@@ -909,6 +911,7 @@ export function miFicha() {
       <a class="backlink" href="#panel">${icon('back', 16)}Inicio</a>
       <header class="page-h"><div><p class="kicker">Mi ficha</p><h1>Así te ven los socios</h1><p class="sub">Una ficha con fotos y servicios claros recibe más trabajo.</p></div>
         <a class="btn line" href="#socio-${u.id}"><span>Ver mi ficha</span></a></header>
+      ${R() ? tarjetaWeb() : ''}
 
       <div class="neo block photos">
         <h2>Fotos</h2>

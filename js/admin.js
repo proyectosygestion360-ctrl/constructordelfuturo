@@ -46,12 +46,13 @@ function deDonde(o) {
 export const CLASES = { listo: 'Listo para llamar', falta: 'Le falta algo', mira: 'Solo mira' };
 const veredicto = (f) => (CLASES[f?.clase] ? `<div class="filtro-ia ${f.clase}"><b><i></i>${CLASES[f.clase]}</b><p>${esc(f.motivo)}</p>${f.falta?.length ? `<p class="fi-falta">Pregúntale: ${f.falta.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>` : '');
 
-/** Socios ordenados de más a menos adecuados para una obra: quién la quiere, su oficio, su zona y sus estrellas. */
+/** Socios ordenados de más a menos adecuados para una obra: quién la quiere, su oficio, su zona y sus estrellas.
+    Quien aún no tiene opiniones cuenta como un 3,5: ser nuevo no es ser malo. */
 export function candidatos(r) {
   const o = r?.obra || {}, oficio = r?.filtro?.gremio || o.gremio, ya = r?.tomadaPor || [];
   const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
   const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
-  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + rating(c.id).avg / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1 : 0);
+  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1 : 0);
   const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
   return { l, quiere, antes, esOficio };
 }
@@ -72,7 +73,7 @@ export function cartaObra(r, _, __, entera = false) {
   const st = { nueva: ['open', 'Sin empresa'], publicada: ['busy', q ? `${q} ${q === 1 ? 'interesado' : 'interesados'}` : 'Preguntando a socios'], completa: ['done', 'Con empresa'], descartada: ['open', 'Descartado'] }[r.estado] || ['open', r.estado];
   return `<article class="ncard job-n obra-n ${r.estado === 'nueva' ? 'hot' : ''} ${entera ? 'entera' : ''}" data-st="${esc(r.estado)}">
       ${entera ? '' : `<a class="nar" href="#clientes" aria-label="Ver esta obra">${icon('arrow', 18)}</a>`}
-      <p class="dl"><span>Llegó ${ago(r.creada)}${deDonde(r.origen)}${r.porChat ? ' · Por el chat' : ''}</span></p>
+      <p class="dl"><span>Llegó ${ago(r.creada)}${r.directa ? ' · Desde la página web de la empresa' : deDonde(r.origen)}${r.porChat ? ' · Por el chat' : ''}</span></p>
       <h3><span>${icon(gremio(o.gremio).icon, 20)}${esc(gremio(o.gremio).name)} en ${esc(o.zona)}</span></h3>
       ${n ? '' : veredicto(r.filtro)}
       <p class="desc">${esc(o.descripcion)}</p>
@@ -83,7 +84,7 @@ export function cartaObra(r, _, __, entera = false) {
       ${entera && !n && r.estado !== 'descartada' ? propuestos(r) : ''}
       <div class="jfoot">${entera && r.estado === 'nueva' ? '' : `<span class="stp ${st[0]}"><i></i>${st[1]}</span>`}
         ${r.estado === 'nueva' ? `<span class="jb"><button class="rb" type="button" data-act="adm-descartar" data-id="${r.id}" aria-label="Descartar" title="Descartar">${icon('x', 17)}</button>${entera ? `<button class="btn sm claro" type="button" data-act="adm-publicar" data-id="${r.id}"><span>Preguntar a socios</span></button>` : ''}</span>` : ''}
-        ${r.estado !== 'descartada' ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? 'Cambiar empresa' : entera ? 'Ver todas' : 'Elegir empresa'}</span></button>` : ''}</div>
+        ${r.estado !== 'descartada' && !(r.directa && n) ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? 'Cambiar empresa' : entera ? 'Ver todas' : 'Elegir empresa'}</span></button>` : ''}</div>
     </article>`;
 }
 

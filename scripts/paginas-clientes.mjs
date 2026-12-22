@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
 
-const V = 23;
+const V = 24;
 const WEB = 'https://elclubdelconstructor.org';
 export const TIPOS = [
   { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',

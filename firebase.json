@@ -38,6 +38,12 @@
       ".github/**"
     ],
     "cleanUrls": true,
+    "rewrites": [
+      {
+        "source": "/empresa/*",
+        "destination": "/empresa/index.html"
+      }
+    ],
     "headers": [
       {
         "source": "/",

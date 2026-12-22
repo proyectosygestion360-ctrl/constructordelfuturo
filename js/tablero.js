@@ -5,7 +5,8 @@ import { dudasNuevas, resumen } from './secretaria.js';
 import { esfera } from './chat.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
-import { icon, esc, gremio, emblem, avatar, ago } from './ui.js';
+import { avisoFirma } from './miweb.js';
+import { nombreCorto, icon, esc, gremio, emblem, avatar, ago } from './ui.js';
 import { PLANS } from './data.js';
 import { modo } from './store.js';
 import { openReqs, author, authorAvatar, place, linkBtn, planName } from './views.js';
@@ -50,7 +51,7 @@ function secciones() {
     ...(R() ? [['obras', 'doc', 'Mis obras', ['obras', 'contrato'], porFirmar()]] : []),
     ['clientes', level() < 1 ? 'lock' : 'megaphone', 'Clientes', ['clientes'], level() < 1 ? 0 : openReqs().length],
     ['mensajes', 'mail', 'Mensajes', ['mensajes', 'chat'], sinLeer()],
-    ['mi-ficha', 'user', 'Mi ficha', ['mi-ficha', 'planes', 'mis-datos']],
+    ['mi-ficha', 'user', 'Mi ficha', ['mi-ficha', 'mi-web', 'planes', 'mis-datos']],
   ];
 }
 
@@ -71,7 +72,7 @@ function avisos() {
 
 const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><small>${enClub() ? (nube.rol === 'admin' ? 'Administrador' : 'Moderador') : `Plan ${planName(u.plan)}`}</small></span></header>
   ${esStaff() && !u.club ? `<button type="button" data-act="cambiar-panel">${icon('swap', 18)}${enClub() ? 'Ir al panel de mi empresa' : 'Ir al control del club'}</button>` : ''}
-  ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a><a href="#planes">${icon('crown', 18)}Mi plan</a>`}
+  ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a>${R() ? `<a href="#mi-web">${icon('web', 18)}Mi página web</a>` : ''}<a href="#planes">${icon('crown', 18)}Mi plan</a>`}
   ${R() ? `<a href="#mis-datos">${icon('lock', 18)}Mis datos y mi cuenta</a>` : ''}
   <button type="button" data-act="ver-guia">${icon('eye', 18)}Ver la guía otra vez</button>
   <a href="#decalogo">${icon('shield', 18)}Las 10 normas</a>
@@ -232,7 +233,7 @@ export function panel() {
   const porCerrar = mios.filter((j) => (j.status === 'asignado' && !faltaContrato(j)) || (j.status === 'terminado' && !j.rated)).length;
   const socios = state.companies.filter((c) => c.id !== u.id).sort((a, b) => (rating(b.id).avg || 0) - (rating(a.id).avg || 0)).slice(0, 12);
   const oficios = [...new Set(socios.flatMap((c) => c.gremios))].slice(0, 3);
-  const nombre = (u.name || '').split(/\s+/).slice(0, 2).join(' ');
+  const nombre = nombreCorto(u.name);
   const reus = G.proximos().filter((e) => e.para !== 'yo').length;
   const publicado = state.posts.some((p) => p.by === u.id);
   const quedado = state.events.some((e) => e.van.includes(u.id) && e.para !== 'yo');
@@ -264,7 +265,7 @@ export function panel() {
           ${dato('#clientes', lvl < 1 ? `<span class="reel lock">${icon('lock', 26)}</span>` : reel(openReqs().length, 'reqs'), 'Clientes', lvl < 1 ? 'con Premium' : 'piden presupuesto')}
         </ul>
       </header>
-      ${nota}
+      ${u.unsigned ? avisoFirma() : ''}${nota}
       <div class="solo-movil">${G.barra()}</div>
       <div class="st-grid">
         <div class="st-main">
@@ -277,7 +278,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=23" alt="" width="960" height="640"><video src="video/saludo.mp4?v=23" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=24" alt="" width="960" height="640"><video src="video/saludo.mp4?v=24" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -331,6 +332,7 @@ function control() {
           ${dato('#socios', reel(socios.length, 'socios'), 'Socios', recientes ? `${recientes} ${recientes === 1 ? 'nuevo' : 'nuevos'} esta semana` : 'en el club')}
         </ul>
       </header>
+      ${me()?.unsigned ? avisoFirma() : ''}
       ${piden ? `<p class="st-nota">${icon('crown', 17)}<span><b>${piden === 1 ? 'Un socio pide' : `${piden} socios piden`} otro plan.</b> <a class="textlink" href="#socios">Ver quién</a></span></p>` : ''}
       <div class="solo-movil">${G.barra()}</div>
       <div class="solo-movil">${resumen()}</div>
@@ -338,7 +340,7 @@ function control() {
         <div class="st-main">${fila1}${fila2}</div>
         <aside class="st-side">
           <div class="vent foto">
-            <img src="img/web/club-juntos-2.webp" alt="">
+            <img src="img/web/club-juntos-3.webp" alt="">
             <span class="v-top"><i></i>${prox ? 'Próxima reunión del club' : 'Reuniones del club'}</span>
             <span class="v-pie">${prox ? G.resumen(prox) : '<b>Todavía no hay ninguna</b><small>Un desayuno es un buen comienzo.</small>'}
               <button type="button" class="btn sm" ${prox ? `data-act="ev-ver" data-id="${prox.id}"` : 'data-act="ev-nuevo" data-club="1"'}><span>${prox ? 'Ver' : 'Convocar'}</span></button></span>

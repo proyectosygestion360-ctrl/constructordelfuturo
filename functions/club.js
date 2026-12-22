@@ -2,6 +2,20 @@
 // Deben coincidir con js/data.js (la web). Si cambias uno, cambia el otro.
 
 export const DECALOGO_VERSION = '2026-12';
+/** Las 10 normas, tal como están en la web: van en el correo de bienvenida y en el PDF. */
+export const DECALOGO = [
+  ['Somos honestos, incluso cuando nos cuesta dinero.', 'Cumplimos lo pactado y reconocemos nuestros errores aunque nadie más los haya visto.'],
+  ['Cuidamos lo que se ve y lo que queda oculto.', 'Ponemos el mismo esmero en una instalación que mañana taparemos que en el último remate.'],
+  ['Hablamos claro desde el primer día.', 'Detallamos precios, plazos y calidades. Antes de hacer un cambio, explicamos cuánto costará, cómo afectará al plazo y pedimos la conformidad del cliente.'],
+  ['Sabemos hasta dónde podemos llegar.', 'Aceptamos las obras que podemos atender bien y confiamos cada oficio a profesionales cualificados que trabajen con seguridad.'],
+  ['Nos echamos una mano.', 'Si a un compañero le falta un oficial o se le complica una obra, le ofrecemos nuestro tiempo, nuestra experiencia o un contacto de confianza.'],
+  ['Compartimos oportunidades.', 'Cuando no podemos asumir una obra, ayudamos al cliente a encontrar a un compañero que pueda hacerla bien y a tiempo.'],
+  ['Honramos la confianza de quien nos recomienda.', 'Cuidamos al cliente que nos presenta un compañero, respetamos su relación con él y cumplimos los acuerdos de colaboración.'],
+  ['Nos respetamos también cuando competimos.', 'Cada socio dirige su empresa y fija sus precios. Defendemos nuestro trabajo sin desacreditar el de los demás.'],
+  ['Compartimos lo que sabemos.', 'Enseñamos el oficio a quienes empiezan y seguimos aprendiendo de quienes trabajan de otra manera.'],
+  ['Damos la cara después de entregar las llaves.', 'Si surge un problema, escuchamos al cliente, revisamos la obra y corregimos lo que nos corresponde.'],
+];
+
 export const HORAS_VIP = 48;
 
 // orden: cuánto suben en el directorio.

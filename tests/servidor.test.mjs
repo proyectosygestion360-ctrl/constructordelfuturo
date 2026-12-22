@@ -452,6 +452,73 @@ test('cada cliente llega ya filtrado: listo, le falta algo o solo mira', async (
   assert.equal((await D.doc(`solicitudes/${d}`).get()).data().filtro, undefined, 'sin IA, el cliente llega igual');
 });
 
+test('el decálogo: las mismas 10 normas en la web y en el servidor, PDF firmado y firma pendiente', async () => {
+  const [web, srv, { pdfDecalogo }] = await Promise.all([import('../js/data.js'), import('../functions/club.js'), import('../functions/decalogo-pdf.js')]);
+  assert.deepEqual(srv.DECALOGO, web.DECALOGO);
+  assert.equal(srv.DECALOGO.length, 10);
+  const pdf = await pdfDecalogo({ empresa: 'Obras 😀 «Ñandú», S.L.', firma: 'Miquel Àngel Güell', en: new Date() });
+  assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+  assert.equal((pdf.toString('latin1').match(/\/Type \/Page\b/g) || []).length, 1, 'cabe en una página');
+  // Quien se dio de alta lo descarga cuando quiera.
+  const d = await socios.premium.call('miDecalogo');
+  assert.match(d.nombre, /\.pdf$/);
+  assert.equal(Buffer.from(d.pdf, 'base64').subarray(0, 5).toString(), '%PDF-');
+  await falla(socios.premium.call('firmarDecalogo', { firma: 'Otra Vez Yo', decalogo: '2026-12', aceptaCondiciones: true, aceptaPrivacidad: true }), 'already-exists');
+  // Una ficha que ha preparado el club: su dueño la firma con un toque.
+  const f = await como('fundador@x.test');
+  await f.call('miSesion');
+  const firma = { firma: 'Fundador De Prueba', decalogo: '2026-12', aceptaCondiciones: true, aceptaPrivacidad: true };
+  await falla(f.call('firmarDecalogo', firma), 'failed-precondition');
+  await D.doc(`socios/${f.uid}`).set({ nombre: 'Fundadora', estado: 'activo', zona: 'Inca', gremios: ['reformas'], sinFirma: true });
+  await falla(f.call('miDecalogo'), 'failed-precondition');
+  await falla(f.call('firmarDecalogo', { ...firma, aceptaPrivacidad: false }), 'failed-precondition');
+  await f.call('firmarDecalogo', firma);
+  assert.equal((await D.doc(`socios/${f.uid}`).get()).data().sinFirma, undefined);
+  assert.equal((await D.doc(`usuarios/${f.uid}`).get()).data().decalogo.firmadoPor, 'Fundador De Prueba');
+  assert.ok((await f.call('miDecalogo')).pdf);
+  socios.fundador = f;
+});
+
+test('página web propia: opcional, dirección única, y el cliente que escribe ahí va directo a esa empresa', async () => {
+  const f = socios.fundador, otra = await como('otraweb@x.test');
+  const base = { activa: true, direccion: 'fundadora', frase: 'Tu casa, *bien hecha*', fondo: 'oscuro', color: 'azul' };
+  await falla(otra.call('guardarPagina', base), 'failed-precondition'); // sin ficha
+  await otra.call('miSesion');
+  await otra.call('completarAlta', ficha('Otra Web'));
+  await falla(otra.call('guardarPagina', { ...base, direccion: 'otra-web' }), 'failed-precondition'); // sin aprobar no se publica
+  await otra.call('guardarPagina', { ...base, activa: false, direccion: 'otra-web' });                 // pero se puede preparar
+  for (const mala of ['Mi Web', 'año', 'ab', '-hola', 'a/b', '../x']) await falla(f.call('guardarPagina', { ...base, direccion: mala }), 'invalid-argument');
+  await falla(f.call('guardarPagina', { ...base, direccion: 'admin' }), 'already-exists');
+  await falla(f.call('guardarPagina', { ...base, color: 'rojo' }), 'invalid-argument');
+  await f.call('guardarPagina', base);
+  await falla(otra.call('guardarPagina', { ...base, activa: false }), 'already-exists');
+  assert.equal((await D.doc(`socios/${f.uid}`).get()).data().pagina, 'fundadora');
+
+  await Promise.all((await D.collection('limites').get()).docs.map((x) => x.ref.delete()));
+  const obra = { empresa: 'fundadora', gremio: 'reformas', zona: 'Inca', descripcion: 'Quiero cambiar el baño entero de casa.', nombre: 'Neus Pol', telefono: '600111222', email: 'neus@x.es', aceptaPrivacidad: true };
+  const { id } = await otra.call('nuevaSolicitud', obra);
+  const s = (await D.doc(`solicitudes/${id}`).get()).data();
+  assert.deepEqual([s.directa, s.estado, s.tomadaPor], [true, 'completa', [f.uid]]);
+  assert.match((await D.doc(`solicitudes/${id}/privado/contacto`).get()).data().consentimiento.texto, /Fundadora/);
+  await A.setCustomUserClaims(f.uid, { rol: 'socio', plan: 'gratis' });
+  await f.refrescar();
+  const mia = (await f.call('verSolicitudes')).lista.find((x) => x.id === id);
+  assert.deepEqual([mia.contacto.telefono, mia.directa], ['600111222', true], 've al cliente aunque tenga el plan gratis');
+  assert.ok(!(await socios.vip1.call('verSolicitudes')).lista.some((x) => x.id === id), 'nadie más lo ve');
+  await falla(admin.call('repartirSolicitud', { id, para: socios.vip1.uid }), 'failed-precondition'); // solo dio permiso a esa empresa
+
+  // Cambia de dirección: la vieja queda libre. Apagada, ya no recibe clientes.
+  await f.call('guardarPagina', { ...base, direccion: 'fundadora-mallorca' });
+  assert.equal((await D.doc('paginas/fundadora').get()).exists, false);
+  await falla(otra.call('nuevaSolicitud', obra), 'not-found');
+  await f.call('guardarPagina', { ...base, activa: false, direccion: 'fundadora-mallorca' });
+  await falla(otra.call('nuevaSolicitud', { ...obra, empresa: 'fundadora-mallorca' }), 'not-found');
+  assert.equal((await D.doc(`socios/${f.uid}`).get()).data().pagina, '');
+  assert.equal((await f.call('exportarMisDatos')).paginaWeb[0].id, 'fundadora-mallorca');
+  await f.call('borrarMiCuenta', { confirmo: 'BORRAR' });
+  assert.equal((await D.doc('paginas/fundadora-mallorca').get()).exists, false);
+});
+
 test('protección de datos: descargar y borrar mi cuenta', async () => {
   const datos = await socios.gratis.call('exportarMisDatos');
   assert.equal(datos.ficha.nombre, 'Empresa gratis');

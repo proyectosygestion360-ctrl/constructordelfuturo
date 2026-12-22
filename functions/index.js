@@ -14,10 +14,12 @@ import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
+import { empresaDe, paginasDe } from './paginas.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
-export { completarAlta, pedirAlta, verAlta, confirmarAlta } from './alta.js';
+export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
+export { guardarPagina } from './paginas.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -191,20 +193,27 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
     presupuesto: opcional(d.presupuesto, 40),
     plazo: opcional(d.plazo, 40),
   };
+  // Si viene de la página web de una empresa, el cliente ya la ha elegido: va directo a ella.
+  const directa = d.empresa ? await empresaDe(d.empresa) : null;
   const contacto = {
     nombre: texto(d.nombre, 'nombre', { min: 2, max: 80 }),
     email: correo(d.email),
     telefono: opcional(d.telefono, 30),
-    consentimiento: { privacidad: ahora(), texto: 'Acepto que el club dé mis datos a la empresa socia que elija para mi obra, y a otra si esa no me encaja.' },
+    consentimiento: { privacidad: ahora(), texto: directa ? `Acepto que el club dé mis datos a ${directa.nombre} para que me contacte por mi obra.` : 'Acepto que el club dé mis datos a la empresa socia que elija para mi obra, y a otra si esa no me encaja.' },
   };
   const ref = db.collection('solicitudes').doc();
   // Se borran solas a los 24 meses (política de privacidad).
   const caduca = Timestamp.fromMillis(Date.now() + 730 * 864e5);
   await db.batch()
-    .set(ref, { obra, origen: deDonde(d.origen), porChat: d.porChat === true, estado: 'nueva', tomadaPor: [], interesados: [], creada: ahora(), publicadaEn: null, caduca })
+    .set(ref, { obra, origen: deDonde(d.origen), porChat: d.porChat === true, estado: 'nueva', tomadaPor: [], interesados: [], creada: ahora(), publicadaEn: null, caduca,
+      ...(directa ? { directa: true, estado: 'completa', tomadaPor: [directa.uid], publicadaEn: Timestamp.now(), asignadaEn: Timestamp.now() } : {}) })
     .set(ref.collection('privado').doc('contacto'), { ...contacto, caduca })
     .commit();
 
+  if (directa) {
+    await avisarDirecta(directa, obra, contacto);
+    return { ok: true, id: ref.id };
+  }
   await marcarCharla(d.charla, { resultado: 'obra', quien: 'cliente', nombre: contacto.nombre, solicitud: ref.id });
   // Al equipo le avisa filtrarCliente (asistente.js), que mira antes si está listo para llamar.
   await enviar({
@@ -222,6 +231,28 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   });
   return { ok: true, id: ref.id };
 });
+
+/** El cliente ha escrito desde la web de esa empresa: se entera ella, y a él le queda copia de lo que ha pedido. */
+const avisarDirecta = async (e, obra, contacto) => Promise.all([
+  correosDe([e.uid]).then(([to]) => enviar({
+    a: to, responderA: contacto.email,
+    asunto: `Te piden presupuesto desde tu web, en ${obra.zona}`,
+    html: plantilla({
+      titulo: 'Un cliente te escribe <b>desde tu web</b>',
+      parrafos: [`«${esc(obra.descripcion)}»`, `<b>${esc(contacto.nombre)}</b> · ${esc(contacto.telefono || contacto.email)}`, 'Llámale cuanto antes. Desde la plataforma le puedes preparar el contrato y firmarlo por internet.'],
+      boton: { texto: 'Ver el cliente', url: `${WEB_URL.value()}/#clientes` },
+    }),
+  })),
+  enviar({
+    a: contacto.email,
+    asunto: `${e.nombre} ha recibido tu obra`,
+    html: plantilla({
+      titulo: `Gracias, ${esc(contacto.nombre)}`,
+      parrafos: [`<b>${esc(e.nombre)}</b> ya tiene lo que necesitas y te llamará o te escribirá. Nadie más tiene tus datos.`, `«${esc(obra.descripcion.slice(0, 400))}»`, 'Es una empresa de El Club del Constructor. Si algo no va bien, responde a este correo y lo hablamos nosotros con ella.'],
+      pie: `Recibes este correo porque has pedido presupuesto en la web de ${esc(e.nombre)}.`,
+    }),
+  }),
+]);
 
 /** El equipo publica una solicitud revisada. VIP la recibe al momento. */
 export const publicarSolicitud = onCall(conCorreo, async (req) => {
@@ -272,7 +303,7 @@ export const verSolicitudes = onCall(async (req) => {
     const visible = mia || plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
     if (s.estado === 'completa' && !mia) continue; // ya tiene empresa
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
-      apuntado: (s.interesados || []).includes(a.uid), contrato: mia ? s.contrato || null : null };
+      apuntado: (s.interesados || []).includes(a.uid), contrato: mia ? s.contrato || null : null, ...(mia && s.directa ? { directa: true } : {}) };
     if (!visible) {
       bloqueadas++;
       if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
@@ -345,6 +376,8 @@ export const repartirSolicitud = onCall(conCorreo, async (req) => {
     if (!s.exists) throw new HttpsError('not-found', 'Esa solicitud no existe.');
     const d = s.data();
     if (!['nueva', 'publicada', 'completa'].includes(d.estado)) throw new HttpsError('failed-precondition', 'Esta solicitud está cerrada.');
+    // Quien escribió desde la web de una empresa solo dio permiso para que le llame esa.
+    if (d.directa) throw new HttpsError('failed-precondition', 'Este cliente escribió a esa empresa desde su web. Si quiere otra, tiene que pedirlo en la web del club.');
     if (d.tomadaPor.includes(para)) throw new HttpsError('already-exists', 'Ese socio ya la tiene.');
     const contacto = (await tx.get(ref.collection('privado').doc('contacto'))).data();
     tx.update(ref, { tomadaPor: [para], estado: 'completa', asignadaEn: Timestamp.now(), asignadaPor: a.uid,
@@ -574,7 +607,7 @@ export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, dudas] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, paginas, dudas] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
@@ -583,6 +616,7 @@ export const exportarMisDatos = onCall(async (req) => {
     db.collection('eventos').where('autor', '==', a.uid).get(),
     db.collection('eventos').where('invitados', 'array-contains', a.uid).get(),
     contratosDe(a.uid),
+    paginasDe(a.uid),
     a.token.email_verified ? db.collection('dudas').where('email', '==', a.token.email).get() : { docs: [] },
   ]);
   const mensajes = [];
@@ -600,6 +634,7 @@ export const exportarMisDatos = onCall(async (req) => {
     calendario: json(agenda),
     invitaciones: json(invitaciones).map(({ id, titulo, fecha, hora, lugar, van }) => ({ id, titulo, fecha, hora, lugar, voy: van.includes(a.uid) })),
     contratos: json(contratos),
+    paginaWeb: json(paginas),
     dudas: json(dudas).map(({ duda, respuesta, creada }) => ({ duda, respuesta, creada })),
     mensajes,
   };
@@ -644,6 +679,7 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
   });
   // Lo que dejó por el asistente de la web: sus dudas y su petición de alta.
   for (const c of ['dudas', 'altas']) (await db.collection(c).where('email', '==', email).get()).forEach((d) => writer.delete(d.ref));
+  (await paginasDe(uid)).forEach((d) => writer.delete(d.ref));
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));
   await writer.close();

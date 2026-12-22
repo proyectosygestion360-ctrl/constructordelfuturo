@@ -232,18 +232,20 @@ body[data-shell="web"] #nav { padding: 0; }
 /* ---------- Pie (en toda la web) ---------- */
 .pie { --e: cubic-bezier(.2, .7, .2, 1); position: relative; background: #0B0C0E; color: #fff; font-family: "Inter Tight", system-ui, sans-serif; overflow: hidden; }
 .pie-foto { position: relative; height: min(92vh, 860px); min-height: 520px; display: flex; align-items: flex-end; overflow: hidden; isolation: isolate; }
-.pie-foto img { position: absolute; left: 0; top: -6%; width: 100%; height: 112%; object-fit: cover; object-position: 60% 35%; z-index: -2; will-change: transform; }
-.pie-velo { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0B0C0E 0%, rgba(11, 12, 14, .78) 22%, rgba(11, 12, 14, .15) 55%, rgba(11, 12, 14, .35) 100%), linear-gradient(90deg, rgba(11, 12, 14, .7) 0%, rgba(11, 12, 14, 0) 55%); }
-.pie-cta { width: min(1180px, 100%); margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px) clamp(40px, 7vh, 80px); }
-.pie-cta .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+.pie-foto img { position: absolute; left: 0; top: -6%; width: 100%; height: 112%; object-fit: cover; object-position: 100% 62%; z-index: -2; will-change: transform; }
+.pie-velo { position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0B0C0E 0%, rgba(11, 12, 14, 0) 20%), linear-gradient(90deg, rgba(11, 12, 14, .82) 0%, rgba(11, 12, 14, .62) 30%, rgba(11, 12, 14, 0) 56%), linear-gradient(180deg, rgba(11, 12, 14, .3), rgba(11, 12, 14, 0) 22%); }
+.pie-cta { width: min(1180px, calc(100% - 24px)); margin: 0 auto; padding: 0 0 clamp(56px, 11vh, 110px) 16px; }
+.pie-cta > * { max-width: min(36vw, 540px); }
+.pie-cta > p:not(.eyebrow) { max-width: min(32vw, 440px); }
+.pie-cta .eyebrow { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
 .pie-cta .eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: #F3B111; }
-.pie-cta h2 { margin-top: 18px; font-size: clamp(46px, 7vw, 108px); line-height: .92; font-weight: 660; letter-spacing: -.048em; }
+.pie-cta h2 { margin: 18px 0 0 -.05em; font-size: clamp(40px, 5vw, 84px); line-height: .94; white-space: nowrap; font-weight: 660; letter-spacing: -.048em; }
 .pie-cta h2 em { font-style: normal; color: #FFD44B; }
-.pie-cta > p { margin-top: 20px; max-width: 30em; font-size: clamp(16px, 1.4vw, 20px); line-height: 1.5; color: rgba(255, 255, 255, .78); }
-.pie-cta .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.pie-cta > p { margin-top: 20px; font-size: clamp(16px, 1.25vw, 19px); line-height: 1.5; color: rgba(255, 255, 255, .86); }
+.pie-cta .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
 .pie .lx-btn.ghost { height: 54px; padding: 0 24px; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); font-size: 15.5px; }
 .pie .lx-btn.ghost:hover { background: rgba(255, 255, 255, .18); }
-.pie-in { width: min(1180px, 100%); margin: 0 auto; padding: clamp(48px, 8vh, 80px) clamp(20px, 5vw, 64px) 28px; }
+.pie-in { width: min(1180px, calc(100% - 24px)); margin: 0 auto; padding: clamp(48px, 8vh, 80px) 0 28px; }
 .pie-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr); gap: 48px; padding: 32px; border-radius: 32px; background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 0 0 1px rgba(255, 255, 255, .06); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .pie-marca { display: grid; gap: 16px; align-content: start; }
 .pie-marca .lx-logo { font-size: 14px; }
@@ -264,9 +266,12 @@ body[data-shell="web"] #nav { padding: 0; }
 .pie .demo .textlink { color: rgba(255, 255, 255, .75); }
 @media (max-width: 860px) {
   .pie-foto { height: auto; min-height: 0; display: block; }
-  .pie-foto img { position: relative; top: 0; height: 58svh; object-position: 64% 40%; transform: none !important; }
-  .pie-velo { bottom: auto; height: 58svh; background: linear-gradient(0deg, #0B0C0E 0%, rgba(11, 12, 14, 0) 30%), linear-gradient(180deg, rgba(11, 12, 14, .55) 0%, rgba(11, 12, 14, 0) 22%); }
-  .pie-cta { margin-top: -28px; position: relative; padding-bottom: 10px; }
+  .pie-foto img { position: relative; top: 0; height: auto; aspect-ratio: 1.02; object-position: 89% 50%; transform: none !important; }
+  .pie-velo { bottom: auto; height: auto; aspect-ratio: 1.02; background: linear-gradient(0deg, #0B0C0E 0%, rgba(11, 12, 14, 0) 30%), linear-gradient(180deg, rgba(11, 12, 14, .55) 0%, rgba(11, 12, 14, 0) 22%); }
+  .pie-in { width: 100%; padding-inline: 20px; }
+  .pie-cta { width: 100%; margin-top: -10px; position: relative; padding: 0 20px 10px; }
+  .pie-cta > *, .pie-cta > p:not(.eyebrow) { max-width: none; }
+  .pie-cta h2 { font-size: clamp(46px, 13.4vw, 84px); }
   .pie-cta .ctas { flex-direction: column; align-items: stretch; }
   .pie-cta .lx-btn { justify-content: space-between; }
   .pie-cta .lx-btn.ghost { justify-content: center; }
@@ -414,3 +419,6 @@ body[data-route="entrar"] .ambient { display: none; }
   .ac-foto img, .ac-k, .acceso h1, .ac-dots, .ac-card, .ac-card > * { animation: none; opacity: 1; transform: none; }
 }
 html.menu-on, html.menu-on body { overflow: hidden; }
+
+/* El menú ya estaba abierto y solo se ha repintado: no se repite la animación. */
+.nav.ya.open, .nav.ya.open * { animation: none !important; transition: none !important; }

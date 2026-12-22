@@ -58,6 +58,13 @@ service cloud.firestore {
       }
     }
 
+    // ── Página web de cada empresa ──────────────────────────────────────
+    // Opcional. Se ve si está encendida; la escribe el servidor, que comprueba la dirección.
+    match /paginas/{slug} {
+      allow read: if resource.data.activa == true || (signedIn() && resource.data.uid == request.auth.uid) || isStaff();
+      allow write: if false;
+    }
+
     // ── Asistente de la web ─────────────────────────────────────────────
     // Charlas, dudas y altas preparadas: el equipo las lee; solo las escribe el servidor.
     match /charlas/{id} { allow read: if isStaff(); allow write: if false; }

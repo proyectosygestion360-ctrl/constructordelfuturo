@@ -2,7 +2,7 @@
 // Sale sola una vez por cuenta. Se puede repetir desde «Mi cuenta».
 import { state, save, me, modo } from './store.js';
 import { nube, acc } from './nube.js';
-import { icon, esc, avatar } from './ui.js';
+import { nombreCorto, icon, esc, avatar } from './ui.js';
 import { enClub } from './tablero.js';
 
 const movil = () => innerWidth < 861;
@@ -51,13 +51,14 @@ function apunta() {
 
 /** Se llama cada vez que se pinta el inicio: arranca la primera vez, y si ya está abierta la recoloca. */
 export function guia(ruta) {
-  if (raiz) { if (ruta !== 'panel') return cierra(); return pinta(true); }
+  if (raiz) { if (ruta !== 'panel') return cierra(paso === 0); return pinta(true); }
   if (ruta !== 'panel' || !me() || vista() || document.querySelector('#modal-root > *')) return undefined;
   return abre();
 }
 
 export function abre() {
   if (raiz) return;
+  document.querySelectorAll('.guia').forEach((x) => x.remove()); // la anterior podía estar aún desvaneciéndose
   volver = document.activeElement;
   paso = 0;
   raiz = document.createElement('div');
@@ -77,17 +78,18 @@ export function abre() {
   pinta();
 }
 
-export function cierra() {
+/** `sinVer`: la pantalla cambió sola antes de que la leyera (pasa al terminar el alta). No cuenta como vista. */
+export function cierra(sinVer = false) {
   if (!raiz) return;
   const r = raiz;
   raiz = null;
-  apunta();
+  if (!sinVer) apunta();
   removeEventListener('resize', recoloca);
   removeEventListener('keydown', tecla);
   document.body.classList.remove('con-guia');
   fondo(false);
   r.classList.add('fuera');
-  setTimeout(() => r.remove(), 380);
+  if (sinVer) r.remove(); else setTimeout(() => r.remove(), 380);
   volver?.isConnected && volver.focus?.({ preventScroll: true });
 }
 
@@ -113,7 +115,7 @@ function pinta(quieta = false) {
   const foto = donde === 'ficha', lista = foto && !!u.logo;
   carta.classList.toggle('foto', foto);
   carta.innerHTML = `<div class="g-in ${quieta ? 'ya' : ''}">
-    ${paso === 0 ? `<p class="g-hola">Hola, <b>${esc((u.name || '').split(/\s+/).slice(0, 2).join(' '))}</b>. Esto es un minuto.</p>` : ''}
+    ${paso === 0 ? `<p class="g-hola">Hola, <b>${esc(nombreCorto(u.name))}</b>. Esto es un minuto.</p>` : ''}
     ${foto ? `<label class="g-foto" for="g-logo">${avatar(u, 'xl')}<i>${icon('camera', 18)}</i><span class="sr">Subir tu foto o tu logo</span><input id="g-logo" type="file" accept="image/*" data-upload="logo"></label>` : ''}
     <h2 id="g-t">${lista ? 'Así te ven los demás' : titulo}</h2><p id="g-p">${lista ? 'Ahora cuenta qué haces y sube fotos de tus obras.' : frase}</p>
     <footer>${lista ? '' : `<span class="g-puntos" role="img" aria-label="Paso ${paso + 1} de ${l.length}">${l.map((_, i) => `<i class="${i === paso ? 'on' : i < paso ? 'ya' : ''}"></i>`).join('')}</span>`}

@@ -3,12 +3,12 @@
 import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 
-const de = (f) => fileURLToPath(new URL(`./fonts/${f}`, import.meta.url));
+export const de = (f) => fileURLToPath(new URL(`./fonts/${f}`, import.meta.url));
 const NOMBRES = { cesion: 'Contrato para pasar una obra', subcontrata: 'Contrato para hacer una obra', cliente: 'Contrato de obra' };
-const TINTA = '#1D1D1F', TEXTO = '#424245', GRIS = '#6E6E73', LINEA = '#E3E3E8', ORO = '#F3B111', M = 56;
-const cuando = (t) => (t?.toDate ? t.toDate() : new Date(t)).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long', timeStyle: 'short' });
+export const TINTA = '#1D1D1F', TEXTO = '#424245', GRIS = '#6E6E73', LINEA = '#E3E3E8', ORO = '#F3B111', M = 56;
+export const cuando = (t) => (t?.toDate ? t.toDate() : new Date(t)).toLocaleString('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long', timeStyle: 'short' });
 /** La letra incluida cubre el alfabeto latino. Lo que no conoce (emojis, otros alfabetos) se quita para no dejar cuadros vacíos. */
-const limpio = (s) => String(s ?? '').normalize('NFC').replace(/[^\n\x20-\x7E\u00A0-\u00FF\u0131\u0152\u0153\u02C6\u02DA\u02DC\u2013\u2014\u2018-\u201E\u2022\u2026\u2039\u203A\u20AC\u2122]/g, '').replace(/ {2,}/g, ' ');
+export const limpio = (s) => String(s ?? '').normalize('NFC').replace(/[^\n\x20-\x7E\u00A0-\u00FF\u0131\u0152\u0153\u02C6\u02DA\u02DC\u2013\u2014\u2018-\u201E\u2022\u2026\u2039\u203A\u20AC\u2122]/g, '').replace(/ {2,}/g, ' ');
 
 export const nombrePdf = (c) => `Contrato ${c.firmas?.a && c.firmas?.b ? 'firmado' : 'sin firmar'} - ${limpio(c.titulo).replace(/\s+/g, ' ').replace(/[^\p{L}\p{N} -]/gu, '').trim().slice(0, 60) || 'obra'}.pdf`;
 

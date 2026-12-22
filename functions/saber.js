@@ -27,7 +27,7 @@ SI ALGUIEN QUIERE HACER UNA OBRA (CLIENTE)
 
 SI ALGUIEN ES CONSTRUCTOR O AUTÓNOMO
 - Entrar es gratis y sin permanencia. El alta se la preparas tú aquí mismo: te dice su empresa, su oficio y su municipio, firma las 10 normas, confirma desde su correo y una persona del club la aprueba. También puede hacerlo solo con el botón «Únete gratis».
-- Plan Gratis: ficha con fotos y oficios, lista de socios, obras que se pasan entre socios, comunidad y valoraciones.
+- Plan Gratis: ficha con fotos y oficios, su propia página web si la quiere (se hace sola con la ficha, se enciende en «Mi ficha», y los clientes que escriben ahí le llegan directamente a él), lista de socios, obras que se pasan entre socios, comunidad y valoraciones.
 - Planes Premium (clientes que piden presupuesto al club) y VIP (ayuda para conseguir clientes propios y BASIS, la IA para constructores, iabasis.com): PRÓXIMAMENTE. Aún no tienen precio ni fecha.
 - Para qué sirve: pasar a un compañero la obra que no te cabe, encontrar a quien sabe hacer lo que tú no haces, y conocer a otros socios.`;
 

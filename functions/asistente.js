@@ -163,7 +163,7 @@ const CLASES = { listo: 'Listo para llamar', falta: 'Le falta algo', mira: 'Solo
 /** Cada cliente nuevo se clasifica solo y se avisa al equipo. Si la IA no contesta, el aviso sale igual. */
 export const filtrarCliente = onDocumentCreated({ document: 'solicitudes/{id}', timeoutSeconds: 120, ...conCorreo }, async (e) => {
   const s = e.data?.data();
-  if (!s?.obra) return;
+  if (!s?.obra || s.directa) return; // la que llega desde la web de una empresa ya tiene dueña
   const { gremio, zona, descripcion, presupuesto, plazo } = s.obra;
   let filtro = null;
   const r = (await quedaIA()) ? await preguntar('filtro', {

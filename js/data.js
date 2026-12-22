@@ -142,7 +142,7 @@ export const FASES = [
 export const PLANS = [
   {
     id: 'gratis', level: 0, name: 'Gratis', tag: 'Para entrar hoy', price: '0 €', per: '', year: 'Sin permanencia',
-    perks: ['Tu ficha, con tus fotos y tus oficios', 'La lista de socios, para saber a quién llamar', 'Trabajos que se pasan los socios', 'Foro para preguntar y enseñar tus obras', 'Estrellas de quien ha trabajado contigo'],
+    perks: ['Tu ficha, con tus fotos y tus oficios', 'Tu propia página web, si la quieres', 'La lista de socios, para saber a quién llamar', 'Trabajos que se pasan los socios', 'Foro para preguntar y enseñar tus obras', 'Estrellas de quien ha trabajado contigo'],
   },
   {
     id: 'premium', level: 1, name: 'Premium', tag: 'Para que te lleguen clientes del club', price: 'Próximamente', per: '', year: 'Precio por anunciar', pronto: true,

@@ -1,11 +1,13 @@
 // Las altas de socios. Dos caminos y un mismo final: la persona rellena su ficha en la web,
 // o se la prepara el asistente y ella la confirma desde su correo. La aprobación la da siempre una persona del equipo.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { logger } from 'firebase-functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
-import { GREMIOS, ZONAS, DECALOGO_VERSION } from './club.js';
+import { GREMIOS, ZONAS, DECALOGO, DECALOGO_VERSION } from './club.js';
+import { pdfDecalogo, PDF_DECALOGO } from './decalogo-pdf.js';
 import { marcarCharla } from './charlas.js';
 
 /** Comprueba la ficha que llega de la web y la deja como se guarda. */
@@ -38,6 +40,16 @@ function comprobarRol(prev) {
   if (prev.rol === 'pausado') throw new HttpsError('permission-denied', 'Tu cuenta está en pausa. Escríbenos para hablarlo.');
 }
 
+/** El decálogo llega siempre a quien lo firma: las 10 normas en el correo y el PDF firmado, adjunto. */
+async function mandarDecalogo(email, firmado, { asunto, titulo, parrafos }) {
+  // Si el PDF fallara, el correo sale igual: las normas van escritas dentro.
+  const pdf = await pdfDecalogo(firmado).catch((e) => { logger.error('Decálogo en PDF', e); return null; });
+  return enviar({
+    a: email, asunto, adjuntos: pdf ? [{ nombre: PDF_DECALOGO, datos: pdf }] : [],
+    html: plantilla({ titulo, parrafos, boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` }, lista: DECALOGO, nota: 'Guarda este correo. También puedes descargar tu decálogo cuando quieras en la plataforma, en «Mis datos».' }),
+  });
+}
+
 /** Guarda el alta, pone el rol y avisa a la persona y al equipo. */
 async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones, textoVersion, asistente = false }) {
   const ref = db.doc(`usuarios/${uid}`);
@@ -46,7 +58,7 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
   const rol = prev.rol === 'admin' ? 'admin' : 'socio';
   const plan = prev.plan || 'gratis';
   const estado = rol === 'admin' ? 'activo' : 'pendiente';
-  const cuando = firmadoEn || ahora();
+  const cuando = firmadoEn || Timestamp.now();
   await db.batch()
     .set(ref, {
       email: email.toLowerCase(), rol, plan, estado, alta: ahora(), porAsistente: asistente,
@@ -59,17 +71,14 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
   await auth.setCustomUserClaims(uid, { rol, plan });
 
   await Promise.all([
-    enviar({
-      a: email,
-      asunto: 'Bienvenido al Club del Constructor',
-      html: plantilla({
-        titulo: `Bienvenido, ${esc(ficha.nombre)}`,
-        parrafos: [
-          'Has firmado el decálogo del club. Ya puedes entrar en la plataforma, completar tu ficha con fotos y hablar con otros socios.',
-          'Revisamos cada alta a mano. En cuanto la aprobemos, tu ficha aparecerá en el directorio público.',
-        ],
-        boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` },
-      }),
+    mandarDecalogo(email, { empresa: ficha.nombre, firma, en: cuando }, {
+      asunto: 'Bienvenido al Club del Constructor: tu decálogo firmado',
+      titulo: `Bienvenido, <b>${esc(ficha.nombre)}</b>`,
+      parrafos: [
+        'Ya puedes entrar en la plataforma, completar tu ficha con fotos y hablar con otros socios.',
+        ...(estado === 'activo' ? [] : ['Una persona del club revisa cada alta. En cuanto aprobemos la tuya, tu ficha será pública.']),
+        `Estas son las <b>10 normas</b> que has firmado. Las tienes también en PDF, con tu nombre y la fecha.`,
+      ],
     }),
     correosStaff().then((to) => enviar({
       a: to,
@@ -90,6 +99,38 @@ export const completarAlta = onCall(conCorreo, async (req) => {
   const firma = comprobarFirma(d);
   await guardarAlta(a.uid, a.token.email, { ficha: leerFicha(d), firma, comunicaciones: d.comunicaciones, textoVersion: opcional(d.textoVersion, 20) });
   return { ok: true, refrescar: true };
+});
+
+// ── El decálogo de quien ya está dentro ─────────────────────────────────
+/** Firma quien tiene ficha pero aún no ha firmado (la que prepara el club, o una versión nueva de las normas). */
+export const firmarDecalogo = onCall(conCorreo, async (req) => {
+  const a = verificada(req);
+  const firma = comprobarFirma(req.data || {});
+  const ref = db.doc(`usuarios/${a.uid}`), refFicha = db.doc(`socios/${a.uid}`);
+  const en = Timestamp.now();
+  const empresa = await db.runTransaction(async (tx) => {
+    const [u, f] = [await tx.get(ref), await tx.get(refFicha)];
+    if (!f.exists) throw new HttpsError('failed-precondition', 'Primero crea la ficha de tu empresa.');
+    if (u.data()?.decalogo?.version === DECALOGO_VERSION) throw new HttpsError('already-exists', 'Ya habías firmado el decálogo.');
+    tx.set(ref, { decalogo: { version: DECALOGO_VERSION, firmadoPor: firma, firmadoEn: en }, consentimientos: { condiciones: en, privacidad: en } }, { merge: true });
+    tx.update(refFicha, { sinFirma: FieldValue.delete(), actualizado: ahora() });
+    return f.data().nombre;
+  });
+  await mandarDecalogo(a.token.email, { empresa, firma, en }, {
+    asunto: 'Tu decálogo firmado · El Club del Constructor',
+    titulo: 'Tu decálogo, <b>firmado</b>',
+    parrafos: [`<b>${esc(firma)}</b> ha firmado por <b>${esc(empresa)}</b>. Estas son las 10 normas. Las tienes también en PDF.`],
+  });
+  return { ok: true };
+});
+
+/** Descarga su decálogo firmado. */
+export const miDecalogo = onCall(async (req) => {
+  const a = verificada(req);
+  const [u, f] = await Promise.all([db.doc(`usuarios/${a.uid}`).get(), db.doc(`socios/${a.uid}`).get()]);
+  const d = u.data()?.decalogo;
+  if (!d?.firmadoEn) throw new HttpsError('failed-precondition', 'Todavía no has firmado el decálogo.');
+  return { nombre: PDF_DECALOGO, pdf: (await pdfDecalogo({ empresa: f.data()?.nombre || '', firma: d.firmadoPor, en: d.firmadoEn })).toString('base64') };
 });
 
 // ── El alta que prepara el asistente ────────────────────────────────────

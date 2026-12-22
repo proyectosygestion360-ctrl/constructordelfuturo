@@ -187,3 +187,18 @@ test('lo del asistente solo lo lee el equipo y no lo escribe nadie desde el nave
   }
   await assertFails(updateDoc(doc(persona('vip1', 'socio', 'vip'), 'solicitudes/reciente'), { filtro: { clase: 'mira' } }));
 });
+
+test('página de empresa: pública solo si está encendida, y nadie la escribe a mano', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'paginas/encendida'), { uid: 'ana', activa: true });
+    await setDoc(doc(c.firestore(), 'paginas/apagada'), { uid: 'ana', activa: false });
+  });
+  await assertSucceeds(getDoc(doc(anonimo(), 'paginas/encendida')));
+  await assertFails(getDoc(doc(anonimo(), 'paginas/apagada')));
+  await assertFails(getDoc(doc(persona('luis'), 'paginas/apagada')));
+  await assertSucceeds(getDocs(query(collection(persona('ana'), 'paginas'), where('uid', '==', 'ana'))));
+  await assertFails(getDocs(collection(anonimo(), 'paginas')));
+  for (const db of [anonimo(), persona('ana'), persona('jefa', 'admin')]) await assertFails(setDoc(doc(db, 'paginas/encendida'), { uid: 'ana', activa: true }));
+  await assertFails(updateDoc(doc(persona('ana'), 'socios/ana'), { pagina: 'otra' }));
+  await assertFails(updateDoc(doc(persona('ana'), 'socios/ana'), { sinFirma: false }));
+});

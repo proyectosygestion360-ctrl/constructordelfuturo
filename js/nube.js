@@ -15,6 +15,7 @@ export const nube = {
   rol: '',
   plan: 'gratis',
   admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} },
+  pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
@@ -65,7 +66,7 @@ function vaciar() {
 async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
-  nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
+  nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
   nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} };
   nube.listo = false; nube.contratosListos = false;
   vaciar();
@@ -116,6 +117,7 @@ function escuchar() {
     raw.valoraciones = s.docs.map((d) => ({ id: d.id, to: d.ref.parent.parent.id, ...d.data() })); refrescar();
   });
   if (!socio) return;
+  on(query(collection(db, 'paginas'), where('uid', '==', u.uid)), (s) => { nube.pagina = s.docs[0] ? { slug: s.docs[0].id, ...s.docs[0].data() } : null; refrescar(); });
 
   // Quiénes son del equipo, para que sus mensajes salgan a nombre del club.
   on(fb.doc(db, 'club', 'equipo'), (d) => {
@@ -201,6 +203,7 @@ function volcar() {
     available: d.disponible !== false, status: d.estadoAgenda || 'Disponible', hue: hue(id), joined: iso(d.creado),
     signed: iso(d.creado), signedBy: '', web: d.web || '', phone: d.telefono || '', email: '', about: d.sobre || '',
     services: d.servicios || [], logo: d.logo || null, cover: d.portada || null, gallery: d.fotos || [], estado: d.estado,
+    page: d.pagina || '', unsigned: !!d.sinFirma,
   }));
 
   const trabajoTitulo = (id) => raw.trabajos[id]?.titulo || 'Trabajo del club';
@@ -255,7 +258,7 @@ function volcar() {
     const horas = (Date.now() - new Date(r.publicadaEn).getTime()) / 36e5;
     return {
       id: r.id, title: r.bloqueada ? 'Solicitud reservada a VIP' : (first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first),
-      gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: 'Web del club',
+      gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: r.directa ? 'Desde tu página web' : 'Web del club',
       date: r.publicadaEn, early: horas < 48, takers: r.mia ? [me] : [], wants: r.apuntado ? [me] : [],
       desc: r.bloqueada ? 'Los socios VIP la ven primero. Se abre para Premium cuando acaben sus 48 horas.' : desc,
       contact: r.contacto ? { name: r.contacto.nombre, email: r.contacto.email, phone: r.contacto.telefono || '', via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
@@ -334,6 +337,12 @@ export const acc = {
     await auth.currentUser.getIdToken(true);
     await sesion(auth.currentUser);
   },
+
+  // Las 10 normas
+  async firmar(firma) { await llamar('firmarDecalogo', { firma, decalogo: '2026-12', aceptaCondiciones: true, aceptaPrivacidad: true }); if (nube.perfil) nube.perfil.decalogo = { version: '2026-12', firmadoPor: firma }; },
+  decalogo: () => llamar('miDecalogo'),
+  // Página web propia
+  pagina: (d) => llamar('guardarPagina', d),
 
   // Ficha
   async ficha(c) {

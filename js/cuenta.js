@@ -1,6 +1,7 @@
 // Pantallas de la cuenta real: crear cuenta, confirmar correo, ficha y firma, entrar,
 // cuenta en pausa y "mis datos". Solo se usan cuando hay base de datos.
 import { GREMIOS, ZONAS, VALORES } from './data.js';
+import { me } from './store.js';
 import { icon, esc, seal } from './ui.js';
 import { nube } from './nube.js';
 
@@ -98,7 +99,7 @@ export function alta() {
       <fieldset class="sign">
         <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
         <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" required></div>
-        <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo" target="_blank">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>.</span></label>
+        <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo" target="_blank">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>. Me llega una copia en PDF a mi correo.</span></label>
       </fieldset>
       <label class="check" for="al-legal"><input id="al-legal" name="legal" type="checkbox" required><i>${icon('check', 14)}</i><span>He leído y acepto las <a class="textlink" href="#condiciones" target="_blank">condiciones de uso</a> y la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
       <label class="check" for="al-com"><input id="al-com" name="com" type="checkbox"><i>${icon('check', 14)}</i><span>Quiero recibir por correo las novedades y los eventos del club. <small>Opcional. Lo puedes quitar cuando quieras.</small></span></label>
@@ -192,6 +193,11 @@ export function misDatos() {
         <p class="hint">Correo: <b>${esc(u?.email || '')}</b></p>
         <p class="hint">Rol: <b>${esc(nube.rol || 'sin alta')}</b> · Plan: <b>${esc(nube.plan)}</b></p>
       </article>
+      ${me() && !me().club ? `<article class="neo block">
+        <h2>${icon('shield', 19)}Mi decálogo</h2>
+        <p class="hint">${me().unsigned ? 'Todavía no has firmado las 10 normas del club.' : 'Las 10 normas del club, con tu nombre y la fecha en que las firmaste.'}</p>
+        ${me().unsigned ? '<button class="btn" type="button" data-act="firmar"><span>Leer y firmar</span></button>' : `<button class="btn line" type="button" data-act="mi-decalogo"><span>Descargar en PDF</span><i class="chip">${icon('download', 15)}</i></button>`}
+      </article>` : ''}
       <article class="neo block">
         <h2>${icon('download', 19)}Descargar mis datos</h2>
         <p class="hint">Un archivo con tu cuenta, tu ficha, tus publicaciones, tus trabajos y tus mensajes.</p>

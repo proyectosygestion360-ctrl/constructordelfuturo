@@ -17,6 +17,7 @@ const P = {
   tiles: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/>',
   mountain: '<path d="m3 19 6-10 4 6 2-3 6 7H3Z"/>',
   key: '<circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8.5-8.5M16 7.5l2.5 2.5M13.5 10l2 2"/>',
+  web: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M3 9.5h18M6.5 7h.01M9.5 7h.01"/>',
   window: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>',
   crane: '<path d="M7 21V4.5M7 4.5 20 8H7M7 4.5 3.5 8H7M16.5 8v4"/><path d="M4 21h7"/><rect x="15" y="12" width="3" height="3" rx=".6"/>',
   pool: '<path d="M3 15.5c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2M3 19.8c1.5 0 1.5 1.2 3 1.2s1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2 1.5 1.2 3 1.2 1.5-1.2 3-1.2"/><path d="M8 12.5V5.8a2.3 2.3 0 0 1 4.5-.6M15 12.5V5.8a2.3 2.3 0 0 1 4.5-.6M8 9h7"/>',
@@ -102,6 +103,14 @@ export function ratingLine(id, big = false) {
 export function initials(name) {
   const w = name.replace(/[·|]/g, ' ').split(/\s+/).filter(Boolean);
   return ((w[0]?.[0] || '') + (w[1]?.[0] || '')).toUpperCase();
+}
+
+/** El nombre corto para saludar: dos palabras, sin dejarlo a medias («Proyectos y» → «Proyectos y Gestión»). */
+export function nombreCorto(n) {
+  const w = String(n || '').trim().split(/\s+/);
+  let i = 2;
+  while (i < w.length && /^(y|i|e|&|de|del|d|la|las|el|los|les|els)$/i.test(w[i - 1])) i++;
+  return w.slice(0, i).join(' ');
 }
 
 export function avatar(c, cls = '') {

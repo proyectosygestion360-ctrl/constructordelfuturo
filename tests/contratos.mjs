@@ -132,7 +132,7 @@ await ir(j, `contrato-${cid}`); await texto(j, 'Lo ves como equipo'); ok(!(await
 await ir(j, 'clientes'); await j.waitForSelector(`a[href="#contrato-${cid}"]`); await j.captura('16-control-clientes');
 
 console.log('\n▸ Comunidad');
-const FOTOS = ['fase-3', 'fase-4', 'club-cuadrilla'].map((n) => new URL(`../img/web/${n}.webp`, import.meta.url).pathname);
+const FOTOS = ['fase-3', 'fase-4', 'club-cuadrilla-2'].map((n) => new URL(`../img/web/${n}.webp`, import.meta.url).pathname);
 await Promise.all([ir(a, 'comunidad'), ir(b, 'comunidad')]);
 await a.waitForSelector('.bienv:not(.corta)'); await a.captura('20-comunidad'); await b.waitForSelector('.bienv'); await b.captura('21-comunidad-movil'); await b.cabe('comunidad en el móvil');
 await a.click('.bienv [data-act=escribir]'); ok((await a.getAttribute('#co-text', 'placeholder')).startsWith('Soy…'), 'el botón de Alex deja listo para presentarse');

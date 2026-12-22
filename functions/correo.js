@@ -10,8 +10,8 @@ export const WEB_URL = defineString('WEB_URL', { default: 'https://constructor-d
 export const RESPONDER_A = defineString('RESPONDER_A', { default: '' });
 
 /** Plantilla de marca: la misma tarjeta para todos los correos (ver marco-correo.js). */
-export function plantilla({ titulo, parrafos = [], boton, nota, pie }) {
-  return marco({ web: WEB_URL.value(), titulo, parrafos, boton, nota, pie });
+export function plantilla({ titulo, parrafos = [], boton, lista, nota, pie }) {
+  return marco({ web: WEB_URL.value(), titulo, parrafos, boton, lista, nota, pie });
 }
 
 /** Envía un correo. Si falla, lo apunta en el registro y no rompe la operación. `adjuntos`: [{ nombre, datos: Buffer }]. */

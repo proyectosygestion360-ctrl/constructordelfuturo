@@ -8,7 +8,7 @@ import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=23';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=24';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -17,6 +17,7 @@ import * as V from './views.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
 import * as K from './contrato.js';
+import * as W from './miweb.js';
 import { leerPersona, euros, guardarPdf } from './contrato-papel.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -39,7 +40,7 @@ const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['confirmar', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
 const EQUIPO = ['asistente', 'altas', 'registro', 'directorio'];
-const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
@@ -52,7 +53,7 @@ function parse() {
   return { name: 'inicio', anchor: h };
 }
 
-let verificando = false;
+let verificando = false, repinta = false;
 /** Cambia de pantalla sin dejar la anterior en el botón «atrás». */
 const ir = (hash) => { history.replaceState(null, '', '#' + hash); render(); };
 const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; };
@@ -78,7 +79,8 @@ function render() {
   if (EQUIPO.includes(route.name) && !staff()) return ir('panel');
   if (EQUIPO.includes(route.name)) T.tb.modo = 'club';
   if (route.name === 'registro' && nube.rol !== 'admin') return ir('panel');
-  if (me()?.club && ['mi-ficha', 'publicar'].includes(route.name)) return ir('panel');
+  if (me()?.club && ['mi-ficha', 'mi-web', 'publicar'].includes(route.name)) return ir('panel');
+  if (route.name === 'mi-web' && !R()) return ir('mi-ficha');
   if (me()?.club && route.name === 'socio' && route.id === state.me) return ir('panel');
   // Al confirmar el correo, quien administra va directo a su panel. La ficha de empresa la añade luego si quiere.
   if (route.name === 'alta' && nube.user && !nube.user.emailVerified) verificando = true;
@@ -128,6 +130,7 @@ function render() {
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
     'mi-ficha': () => V.miFicha(),
+    'mi-web': () => W.miWeb(),
     entrar: () => C.entrar(),
     'mis-datos': () => C.misDatos(),
     ...Object.fromEntries(LEGAL.map((n) => [n, () => L.legal(n)])),
@@ -137,6 +140,16 @@ function render() {
   pintar(route, html, me() && route.name !== 'inicio' ? 'app' : R() && nube.user && route.name !== 'inicio' ? 'acceso' : 'web');
 }
 
+function abreMenu(nav, open, quieto = false) {
+  const b = nav?.querySelector('.menu-b');
+  if (!b) return;
+  nav.classList.toggle('ya', quieto); // al repintar, sin repetir la animación
+  nav.classList.toggle('open', open);
+  b.setAttribute('aria-expanded', open);
+  b.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
+  pausaScroll(open);
+}
+
 /** Pone la pantalla sin perder el campo en el que se estaba escribiendo. */
 function pintar(route, html, shell) {
   const activo = document.activeElement;
@@ -144,12 +157,16 @@ function pintar(route, html, shell) {
   const key = route.name + (route.id || '');
   const changed = key !== lastRoute;
   const y = window.scrollY;
-  view.innerHTML = html;
+  // Mientras prepara su página web no se repinta: se perdería lo escrito y la vista previa volvería a cargar.
+  if (!(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = html;
+  repinta = false;
   document.documentElement.classList.remove('pre');
   view.dataset.route = route.name;
   document.body.dataset.route = route.name;
   document.body.dataset.shell = shell;
+  const menuAbierto = !changed && shell !== 'app' && $('#nav .nav.open'); // llegan datos con el menú abierto: sigue abierto
   $('#nav').innerHTML = shell === 'app' ? T.armazon(route) : V.nav(route, shell);
+  if (menuAbierto) abreMenu($('#nav .nav'), true, true);
   $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
   if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', false, h), { mid: true }) });
   applyDrafts();
@@ -184,7 +201,7 @@ function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
-    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
+    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
@@ -339,6 +356,16 @@ const actions = {
     if (ok && $('#en-err')?.hidden) { ok.textContent = `Si hay una cuenta con ${email}, te llega un correo para cambiar la contraseña.`; ok.hidden = false; }
   },
 
+  firmar() { openModal(W.firmaModal(), { mid: true }); },
+  async 'mi-decalogo'(el) {
+    const r = await servidor(() => acc.decalogo(), { el });
+    if (r) { guardarPdf(r); toast('Descargado.'); }
+  },
+  async 'copiar-web'() {
+    const url = W.enlace(nube.pagina?.slug || '');
+    try { await navigator.clipboard.writeText(url); toast('Enlace copiado. Ponlo en tu Instagram o mándalo por WhatsApp.'); } catch { toast(url); }
+  },
+
   async exportar(el) {
     const datos = await servidor(() => acc.exportar(), { el });
     if (datos) { descargar('mis-datos-club-del-constructor.json', datos); toast('Descargado.'); }
@@ -473,10 +500,7 @@ const actions = {
 
   menu(el) {
     const nav = el.closest('.nav');
-    const open = nav.classList.toggle('open');
-    el.setAttribute('aria-expanded', open);
-    el.setAttribute('aria-label', open ? 'Cerrar el menú' : 'Abrir el menú');
-    pausaScroll(open);
+    abreMenu(nav, !nav.classList.contains('open'));
   },
 
   scroll(el) {
@@ -821,6 +845,30 @@ const forms = {
     toast('Decálogo firmado. Ya estás dentro del club.', { href: '#mi-ficha', label: 'Completar mi ficha' });
     go(after || 'panel');
     after = null;
+  },
+
+  async firmar(form, d) {
+    const firma = d.get('firma').trim();
+    if (firma.length < 5) return fail('fi-err', 'Escribe tu nombre y tus apellidos.');
+    if (!d.get('ok')) return fail('fi-err', 'Marca la casilla para firmar.');
+    if (!(await servidor(async () => { await acc.firmar(firma); return true; }, { el: form, err: 'fi-err' }))) return;
+    clearDrafts(form);
+    closeModal();
+    toast('Firmado. Te hemos mandado una copia a tu correo.');
+    render();
+  },
+
+  async miweb(form, d) {
+    const activa = !!d.get('activa'), direccion = W.direccion(d.get('direccion')), antes = nube.pagina?.activa;
+    if (direccion.length < 3) return fail('mw-err', 'La dirección necesita al menos 3 letras.');
+    const datos = { activa, direccion, frase: d.get('frase').trim(), fondo: d.get('fondo'), color: d.get('color') };
+    const r = await servidor(() => acc.pagina(datos), { el: form, err: 'mw-err' });
+    if (!r) return;
+    nube.pagina = { slug: r.slug, activa: r.activa, frase: datos.frase, fondo: datos.fondo, color: datos.color };
+    clearDrafts(form);
+    repinta = true;
+    render();
+    toast(activa ? (antes ? 'Cambios publicados.' : 'Ya está publicada.') : antes ? 'Página apagada. Nadie la ve.' : 'Guardada. Cuando quieras, publícala.', activa ? { href: `/empresa/${r.slug}`, label: 'Abrir mi página' } : undefined);
   },
 
   async ficha(form, d) {
