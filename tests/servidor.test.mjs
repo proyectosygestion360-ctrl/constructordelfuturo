@@ -368,6 +368,9 @@ test('el asistente resuelve dudas y prepara la obra sin guardar ni ver datos per
   assert.deepEqual([r.obra.gremio, r.obra.zona, r.obra.plazo], ['reformas', 'Inca', 'Lo antes posible']);
   const guardado = JSON.stringify((await D.doc(`charlas/${a.charla}`).get()).data());
   assert.ok(!/612|pep@x/.test(guardado), 'teléfono y correo se tapan');
+  await p.call('hablar', { charla: a.charla, nombre: 'Pep Riera 612 34 56 78' });
+  assert.match((await D.doc(`charlas/${a.charla}`).get()).data().nombre, /^Pep Riera(?!.*612)/, 'el nombre se guarda con la charla, y solo el nombre');
+  await p.call('hablar', { charla: 'x'.repeat(32), nombre: 'Nadie' }); assert.equal((await D.doc(`charlas/${'x'.repeat(32)}`).get()).exists, false);
   assert.ok((await D.doc(`charlas/${a.charla}`).get()).data().caduca.toMillis() < Date.now() + 31 * 864e5);
 });
 

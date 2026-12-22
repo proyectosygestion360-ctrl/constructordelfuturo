@@ -16,12 +16,14 @@ const algo = (o) => !!o && Object.values(o).some((v) => (Array.isArray(v) ? v.le
 const aMedias = (c) => !c.resultado && ((c.quien === 'cliente' && algo(c.obra)) || (c.quien === 'constructor' && algo(c.alta)));
 const fin = (c) => FIN[c.resultado] || ['', !aMedias(c) ? 'Solo preguntaba' : c.quien === 'cliente' ? 'No llegó a pedirla' : 'No terminó el alta'];
 const contesto = (c) => (c.mensajes || []).find((m) => m.de === 'ia')?.t.replace(/\s+/g, ' ').trim() || '';
-function titulo(c) {
-  if (c.quien === 'constructor') return `${c.nombre || c.alta?.nombre || 'Un constructor'}${c.alta?.zona ? ` · ${c.alta.zona}` : ''}`;
-  if (c.obra?.que) return c.obra.que;
-  if (c.obra?.gremio) return `${gremio(c.obra.gremio).name}${c.obra.zona ? ` en ${c.obra.zona}` : ''}`;
-  return c.mensajes?.find((m) => m.de !== 'ia')?.t || 'Conversación';
+/** Lo que quería, en una línea. */
+function queria(c) {
+  const primera = c.mensajes?.find((m) => m.de !== 'ia')?.t || '', o = c.obra || {}, empresa = c.empresa || c.alta?.nombre;
+  if (c.quien === 'constructor') return `Quiere entrar en el club${empresa ? ` con su empresa, ${empresa}` : ''}`;
+  if (o.que || o.gremio) return `Quiere una obra${o.zona ? ` en ${o.zona}` : ''}: ${o.que ? `«${o.que}»` : gremio(o.gremio).name.toLowerCase()}`;
+  return primera ? `Preguntó: «${primera}»` : 'Abrió el chat';
 }
+const cuando = (f) => { const d = new Date(f), hoy = new Date(); return `${ago(f)}${Date.now() - d < 864e5 && d.getDate() === hoy.getDate() ? ` a las ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : ''}`; };
 
 /** Lo que ha hecho en los últimos 7 días, contado en personas. */
 export function semana() {
@@ -40,12 +42,21 @@ const carta = (d) => `<article class="as-duda">
       <div class="as-b"><button type="button" class="textlink" data-act="as-fuera" data-id="${esc(d.id)}">Ya le he contestado</button><button class="btn sm" type="submit"><span>Contestar</span><i class="chip">${icon('send', 14)}</i></button></div>
     </form></article>`;
 
+/** Cómo seguir con esa persona: a dónde escribirle, o que no hace falta hacer nada. */
+function seguir(c) {
+  const d = c.resultado === 'duda' && nube.admin.dudas.find((x) => x.id === c.duda);
+  if (c.resultado === 'obra') return ['Dejó su teléfono o su correo al pedir presupuesto. Los tienes en Clientes.', '<a class="btn sm" href="#clientes"><span>Ver el cliente</span></a>'];
+  if (c.resultado === 'alta') return ['Ha firmado las normas y ha pedido entrar en el club.', '<a class="btn sm" href="#altas"><span>Ver las altas</span></a>'];
+  if (d) return [`Su correo es <a class="textlink" href="mailto:${esc(d.email)}">${esc(d.email)}</a>.${d.estado === 'nueva' ? ' Le puedes contestar aquí arriba.' : ' Ya está contestada.'}`, ''];
+  return ['No dejó teléfono ni correo, así que no le puedes escribir. No tienes que hacer nada.', ''];
+}
 function charla(c) {
-  const abierta = ui.abierta === c.id, [cls, t] = fin(c);
+  const abierta = ui.abierta === c.id, [cls, t] = fin(c), nombre = c.nombre || '', [sigue, boton] = seguir(c);
   return `<li class="${abierta ? 'on' : ''}"><button type="button" data-act="as-charla" data-id="${esc(c.id)}" aria-expanded="${abierta}">
-      <span><b>${esc(titulo(c))}</b>${contesto(c) ? `<small class="as-t">Le contestó: «${esc(contesto(c))}»</small>` : ''}<small>${[{ cliente: 'Busca una reforma', constructor: 'Es constructor' }[c.quien], c.obra?.que && c.obra.zona ? esc(c.obra.zona) : '', ago(c.actualizada)].filter(Boolean).join(' · ').replace(/^./, (x) => x.toUpperCase())}</small></span><em class="${cls}">${t}</em><i>${icon('arrow', 16)}</i></button>
-    ${abierta ? `<div class="as-m">${(c.mensajes || []).map((m) => `<p class="${m.de === 'ia' ? 'ia' : 'yo'}">${esc(m.t)}</p>`).join('')}
-      ${c.resultado === 'obra' ? '<a class="btn sm" href="#clientes"><span>Ver el cliente</span></a>' : ''}${c.resultado === 'alta' ? '<a class="btn sm" href="#altas"><span>Ver las altas</span></a>' : ''}</div>` : ''}</li>`;
+      <u class="as-ini ${nombre ? '' : 'no'}" aria-hidden="true">${nombre ? esc([...nombre][0].toUpperCase()) : '?'}</u>
+      <span><b>${esc(nombre || 'No dijo su nombre')}</b><small class="as-que">${esc(queria(c))}</small>${contesto(c) && !c.quien ? `<small class="as-t">El asistente contestó: «${esc(contesto(c))}»</small>` : ''}<small>${cuando(c.actualizada).replace(/^./, (x) => x.toUpperCase())}</small></span><em class="${cls}">${t}</em><i>${icon('arrow', 16)}</i></button>
+    ${abierta ? `<div class="as-m">${(c.mensajes || []).map((m) => `<h4 class="${m.de === 'ia' ? '' : 'yo'}">${m.de === 'ia' ? 'Asistente' : esc(nombre || 'Visitante')}</h4><p class="${m.de === 'ia' ? 'ia' : 'yo'}">${esc(m.t)}</p>`).join('')}
+      <p class="as-con">${sigue}</p>${boton}</div>` : ''}</li>`;
 }
 
 export function asistente() {
@@ -66,8 +77,8 @@ export function asistente() {
       ${d.length ? `<div class="as-g">${d.map(carta).join('')}</div>` : '<p class="hint">Si le preguntan algo que no sabe, la pregunta sale aquí y te llega un correo.</p>'}
       ${contestadas.length ? `<details class="as-ya"><summary>${n(contestadas.length, 'duda contestada', 'dudas contestadas')}</summary>${contestadas.map((x) => `<p><b>${esc(x.duda)}</b><span>${x.respuesta ? esc(x.respuesta) : 'Contestada fuera del panel.'}</span></p>`).join('')}</details>` : ''}</article>
     ${e.length ? `<article class="neo block"><h2>Altas a medio camino</h2><p class="hint">El asistente las ha preparado. A cada una le falta abrir su correo y elegir contraseña.</p><ul class="adm-list flat">${e.map(esperando).join('')}</ul></article>` : ''}
-    <article class="neo block"><h2>Lo que le ha preguntado la gente</h2>
-      ${todas.length ? `<p class="hint">Es solo para que lo sepas. Toca una y lees la conversación entera.</p><div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
+    <article class="neo block"><h2>Quién ha hablado con él</h2>
+      ${todas.length ? `<p class="hint">Cada fila es una persona que ha escrito en el chat de tu web. Tócala para leer lo que hablaron.</p><div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
         ${l.length ? `<ul class="as-l">${l.map(charla).join('')}</ul>` : '<p class="vacio">Ninguna de este tipo.</p>'}
         <p class="hint">A los 30 días se borran solas.</p>` : '<p class="hint">Cuando alguien hable con el asistente en la web, lo verás aquí.</p>'}</article>
   </div></section>`;

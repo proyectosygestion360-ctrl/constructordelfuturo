@@ -12,6 +12,16 @@ const claro = (e, si) => (/^functions\/(invalid|failed|resource)/.test(e?.code) 
 const SALE = 'cubic-bezier(.16,1,.3,1)';
 /** Muelle suave: llega, se pasa un poco y se posa. Donde no se entiende, la curva de siempre. */
 const MUELLE = globalThis.CSS?.supports?.('transition-timing-function', 'linear(0, 1)') ? 'linear(0, .05 3%, .29 9%, .62 17%, .87 26%, 1.01 36%, 1.045 45%, 1.035 56%, 1.01 72%, 1)' : SALE;
+/** Lo que se escribe cuando se pregunta el nombre: el nombre limpio, '' si no lo quiere decir, o null si está hablando de otra cosa. */
+const NO_ES = /^(s[ií]|no|hola|buenas|vale|ok|gracias|nada|nadie|an[oó]nimo|qu[eé]|qui[eé]n|c[oó]mo|cu[aá]nto|cu[aá]ndo|d[oó]nde|por|para|un|una|quiero|quer[ií]a|necesito|busco|tengo|hacer|pedir|entrar|reformar?|obras?|presupuesto|precio|ba[ñn]o|cocina|casa|piso|tejado|ayuda|persona|constructor|aut[oó]nomo|empresa)$/i;
+const CALLA = 'Prefiero no decirlo';
+export function leeNombre(t) {
+  if (t === CALLA || /^(no|paso|prefiero no|mejor no)\b/i.test(t)) return '';
+  const n = t.replace(/^(hola|buenas)[\s,.!]+/i, '').replace(/^(yo )?(soy|me llamo|mi nombre es)\s+/i, '').replace(/[.!\s]+$/, '').replace(/\s+/g, ' ');
+  const p = n.split(' ');
+  if (!/^[\p{L}'’.\- ]{2,50}$/u.test(n) || p.length > 4 || p.some((w) => NO_ES.test(w))) return null;
+  return n === n.toLowerCase() ? p.map((w) => (/^(de|del|la|las|los|i|y)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(' ') : n;
+}
 const DECALOGO = '2026-12'; // la misma versión que exige el servidor
 
 /** La cara del asistente: una esfera de luz. Con la clase `piensa`, se acelera. */
@@ -31,6 +41,7 @@ export const cuerpoCharla = (id) => `<div class="ch-l" data-lenis-prevent role="
  */
 export function crearCharla(raiz, o) {
   let charla = null, ocupado = false, ficha = null, tocada = false;
+  let nombre = null, espera = null; // nombre: null si aún no se ha preguntado, '' si no lo quiso decir
   const cola = [];
   const lista = raiz.querySelector('.ch-l'), campo = raiz.querySelector('.ch-f textarea');
 
@@ -111,20 +122,27 @@ export function crearCharla(raiz, o) {
     quita();
     vuela(pon(h(`<p class="ch-m yo">${esc(t)}</p>`)), de);
     campo.value = ''; alto();
+    if (espera) { const n = leeNombre(t); if (n === null) cola.push(t); return espera(n || ''); }
     if (ocupado) { cola.push(t); return; } // se puede seguir escribiendo mientras contesta
     ocupado = true;
     raiz.classList.add('pensando');
-    const voz = escribiendo();
+    // La primera vez se pregunta el nombre, como haría cualquiera al teléfono. Mientras, la respuesta ya se está preparando.
+    let dicho = '', voz = null, saludo = '';
+    const nueva = !charla, pinta = () => { if (dicho) voz.llega(saludo + dicho); };
+    const viene = o.llamar('hablar', { charla, mensaje: t, pagina: o.pagina, ...(charla || !o.obra ? {} : { obra: o.obra }) }, (x) => { dicho = x.t; if (voz) pinta(); });
+    if (nombre === null) { nombre = await preguntaNombre(viene); if (nombre) saludo = `Mucho gusto, ${nombre.split(' ')[0]}. `; raiz.classList.add('pensando'); }
+    voz = escribiendo(); pinta();
     try {
-      const r = await o.llamar('hablar', { charla, mensaje: t, pagina: o.pagina, ...(charla || !o.obra ? {} : { obra: o.obra }) }, (x) => voz.llega(x.t));
+      const r = await viene;
       if (r.charla) charla = r.charla;
+      if (nueva && charla && nombre) o.llamar('hablar', { charla, nombre }).catch(() => {}); // va aparte: la IA no lo recibe
       if (r.lleno) { await voz.cierra('Hemos hablado mucho ya. Si te queda algo, se lo paso a una persona del club.'); duda(); }
       else if (r.apagado) {
         if (o.alCaer?.()) { voz.quita(); return; }
         await voz.cierra('Ahora mismo no puedo contestarte yo. Déjame aquí tu pregunta y te contesta una persona del club.'); duda(t);
       } else {
         o.alSaber?.(r.obra);
-        await voz.cierra(r.respuesta);
+        await voz.cierra(saludo + r.respuesta);
         if (cola.length) return;
         if (r.altaLista) alta(r.alta); else if (r.lista) datos(r.obra); else if (r.pasarDuda) duda(t); else opciones(r.opciones);
       }
@@ -138,6 +156,20 @@ export function crearCharla(raiz, o) {
       ocupado = false; raiz.classList.remove('pensando');
       if (cola.length) { const junto = cola.splice(0).join('\n'); responde(junto); }
     }
+  }
+  /** «¿Cómo te llamas?» Lo siguiente que escriba es su nombre. Si habla de otra cosa o no lo quiere decir, se sigue igual. */
+  async function preguntaNombre(viene) {
+    const q = escribiendo();
+    const cae = viene.then((r) => !!r.apagado && !!o.alCaer, () => !!o.alCaer); // sin IA y con formulario: no se pregunta, se pasa a él
+    if (await Promise.race([cae, new Promise((s) => { setTimeout(s, quieto() ? 0 : 620, false); })])) { q.quita(); return null; }
+    const n = new Promise((s) => { espera = s; });
+    cae.then((c) => { if (c) espera?.(null); });
+    raiz.classList.remove('pensando');
+    await q.cierra('Te ayudo con eso. ¿Cómo te llamas?');
+    if (espera) { opciones([CALLA]); campo.placeholder = 'Tu nombre'; campo.autocomplete = 'given-name'; }
+    const v = await n;
+    espera = null; campo.placeholder = 'Escribe aquí'; campo.autocomplete = 'off';
+    return v;
   }
   /** Contesta a lo que se escribió mientras hablaba, sin volver a pintar los mensajes. */
   function responde(t) { const ult = [...lista.querySelectorAll('.ch-m.yo')]; const n = t.split('\n').length; ult.slice(-n).forEach((x) => x.remove()); manda(t); }
@@ -160,7 +192,7 @@ export function crearCharla(raiz, o) {
     if (!ficha) {
       ficha = h(`<form class="ch-c" novalidate><h3>Esto es lo que mandamos al club</h3><div class="ch-r"></div>
         <label><span>Tu obra</span><textarea name="que" rows="3" maxlength="1600"></textarea></label>
-        <label><span>Tu nombre</span><input name="nombre" type="text" maxlength="80" autocomplete="name"></label>
+        <label><span>Tu nombre</span><input name="nombre" type="text" maxlength="80" autocomplete="name" value="${esc(nombre || '')}"></label>
         <label><span>Tu teléfono <small>(si prefieres que te llamen)</small></span><input name="telefono" type="tel" maxlength="30" autocomplete="tel" inputmode="tel"></label>
         <label><span>Tu correo</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
         ${acepta(`Acepto que el club dé mis datos a la empresa que elija para mi obra, y a otra si esa no me encaja. ${PRIV}`)}
@@ -193,7 +225,7 @@ export function crearCharla(raiz, o) {
     const f = h(`<form class="ch-c ch-alta" novalidate><h3>Tu alta, lista para firmar</h3>
       <div class="ch-r">${[a.tipo === 'autonomo' ? 'Autónomo' : 'Empresa', o.nombres.gremio(a.gremio), a.zona, 'Gratis'].map((x) => `<span>${esc(x)}</span>`).join('')}</div>
       <label><span>Tu empresa</span><input name="nombre" type="text" maxlength="80" autocomplete="organization" value="${esc(a.nombre)}"></label>
-      <label><span>Nombre y apellidos de quien firma</span><input name="firma" type="text" maxlength="80" autocomplete="name"></label>
+      <label><span>Nombre y apellidos de quien firma</span><input name="firma" type="text" maxlength="80" autocomplete="name" value="${esc(nombre || '')}"></label>
       <label><span>Tu correo</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
       ${acepta('Firmo las <a href="/#decalogo" target="_blank" rel="noopener">10 normas del club</a> y me comprometo a cumplirlas.', 'normas')}
       ${acepta(`Acepto las <a href="/#condiciones" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="/#privacidad" target="_blank" rel="noopener">política de privacidad</a>.`)}
@@ -220,15 +252,17 @@ export function crearCharla(raiz, o) {
     lista.querySelectorAll('.ch-d').forEach((x) => x.remove());
     const f = h(`<form class="ch-c ch-d" novalidate><h3>Te contesta una persona</h3>
       <label><span>Tu pregunta</span><textarea name="duda" rows="2" maxlength="1500">${esc(t)}</textarea></label>
+      <label><span>Tu nombre</span><input name="nombre" type="text" maxlength="80" autocomplete="name" value="${esc(nombre || '')}"></label>
       <label><span>Tu correo</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
       ${acepta(`Usad mi correo solo para contestarme. ${PRIV}`)}<p class="ch-e" role="alert" hidden></p><button type="submit">Enviar mi pregunta</button></form>`);
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       const d = f.duda.value.trim(), m = f.elements.email.value.trim();
       if (d.length < 5) return error(f, 'Escribe tu pregunta.', f.duda);
+      if (f.elements.nombre.value.trim().length < 2) return error(f, 'Escribe tu nombre.', f.elements.nombre);
       if (correoMal(m)) return error(f, 'Escribe un correo válido para poder contestarte.', f.elements.email);
       if (!f.elements.ok.checked) return error(f, 'Marca la casilla para que podamos contestarte.', f.elements.ok);
-      envia(f, 'mandarDuda', { duda: d, email: m, aceptaPrivacidad: true }, () => hecho(f, 'Enviada.', 'Te contestamos por correo.'));
+      envia(f, 'mandarDuda', { duda: d, nombre: f.elements.nombre.value.trim(), email: m, aceptaPrivacidad: true }, () => hecho(f, 'Enviada.', 'Te contestamos por correo.'));
     });
     pon(f);
   }
@@ -279,7 +313,7 @@ export function montarChat(o) {
     <section class="ch-v" id="ch-v" role="dialog" aria-label="Asistente del club" hidden>
       ${LUZ}<header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button type="button" class="ch-x" aria-label="Cerrar el chat">${ico(X, 19)}</button></header>
       ${cuerpoCharla('ch-t')}
-      <p class="ch-p">Se puede equivocar. No escribas aquí datos personales. <a href="/#privacidad" target="_blank" rel="noopener">Privacidad</a></p>
+      <p class="ch-p">Se puede equivocar. No escribas aquí tu teléfono ni tu correo. <a href="/#privacidad" target="_blank" rel="noopener">Privacidad</a></p>
     </section></div>`);
   document.body.append(raiz);
   const $ = (s) => raiz.querySelector(s);

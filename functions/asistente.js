@@ -97,6 +97,12 @@ export const hablar = onCall({ timeoutSeconds: 60, maxInstances: 5 }, async (req
   if (d.web) return { apagado: true }; // Campo trampa: solo lo rellenan los robots.
   // Al abrir el chat se despierta el servidor, para que la primera respuesta no tarde.
   if (d.hola === true) { await Promise.all([calentar(), db.doc('limites/hola').get()]); return { hola: true }; }
+  // Cómo se llama quien habla. Va aparte de los mensajes: se guarda con la charla y la IA no lo recibe.
+  if (d.nombre !== undefined) {
+    await limitar(req, 'charla-nombre', 30, 'Prueba más tarde.');
+    await marcarCharla(d.charla, { nombre: tapar(corto(d.nombre, 50)) });
+    return { ok: true };
+  }
   const mensaje = tapar(texto(d.mensaje, 'mensaje', { max: 700 }));
   const ref = db.doc(`charlas/${esCharla(d.charla) ? d.charla : randomBytes(24).toString('base64url')}`);
   const [, previa, hay] = await Promise.all([
@@ -132,7 +138,7 @@ export const mandarDuda = onCall(conCorreo, async (req) => {
   const email = correo(d.email), duda = texto(d.duda, 'tu duda', { min: 5, max: 1500 }), nombre = opcional(d.nombre, 80);
   await limitar(req, 'duda', 5, 'Ya nos has escrito varias veces hoy. Te contestamos en cuanto podamos.');
   const ref = await db.collection('dudas').add({ duda, email, nombre, estado: 'nueva', charla: esCharla(d.charla) ? d.charla : '', creada: ahora(), caduca: Timestamp.fromMillis(Date.now() + 365 * 864e5) });
-  await marcarCharla(d.charla, { resultado: 'duda', duda: ref.id });
+  await marcarCharla(d.charla, { resultado: 'duda', duda: ref.id, ...(nombre ? { nombre } : {}) });
   await enviar({
     a: await correosStaff(), responderA: email, asunto: `Una duda desde la web${nombre ? ` · ${nombre}` : ''}`,
     html: plantilla({ titulo: 'Te preguntan algo', parrafos: [`«${esc(duda)}»`, `${nombre ? `<b>${esc(nombre)}</b> · ` : ''}${esc(email)}`, 'Contéstale desde tu panel, o responde a este correo y le llega a esa persona.'], boton: { texto: 'Contestar', url: `${WEB_URL.value()}/#asistente` }, pie: 'Llega desde el chat de la web.' }),

@@ -72,7 +72,7 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
 .mk b { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); padding: 3px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 640; line-height: 1.25; font-variant-numeric: tabular-nums; color: #fff; background: #121214; }
 .mk[style^="left:0%"] b { left: 14px; transform: none; } .mk[style^="left:100%"] b { left: auto; right: 14px; transform: none; }
 .barra.drag, .barra.drag * { cursor: grabbing !important; }
-@media (max-width: 1180px) { .tb .bt { display: none; } .tb .barra { padding-left: 8px; } }
+@media (max-width: 1180px) { .tb .bt { display: none; } .tb .barra { padding-left: 8px; grid-template-columns: auto minmax(0, 1fr) auto; } }
 
 /* ---------- inicio ---------- */
 .studio .wrap, body[data-shell="app"] .page.studio .wrap { width: min(1560px, 100% - 44px); margin-inline: auto; }
@@ -406,8 +406,11 @@ body[data-shell] .modal .post-m   .post { grid-template-columns: minmax(0, 1fr);
 .as-l b { display: block; font-size: 16.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .as-l small { display: block; font-size: 14px; color: #5C5C63; margin-top: 2px; } .as-l .as-t { font-size: 15px; color: #3C3C43; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .as-l em { flex: none; font-style: normal; font-size: 13.5px; font-weight: 600; padding: 6px 13px; border-radius: 99px; background: #EFEFF3; color: #44444B; } .as-l em.si { background: var(--gold); color: #17171A; } .as-l em.ojo { background: #FFF1CC; color: #5E3D00; }
 .as-l button > i { transition: transform .35s; } .as-l .on button > i { transform: rotate(90deg); }
+.as-ini { flex: none; align-self: flex-start; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 650; text-decoration: none; color: #17171A; background: linear-gradient(180deg, #FFDC7E, #F3B111); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 8px 16px -10px rgba(120, 80, 0, .7); } .as-ini.no { color: #6A6A72; background: #ECECF1; box-shadow: none; }
+.as-l .as-que { font-size: 16px; color: #1D1D1F; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.as-m h4 { margin: 8px 4px -3px; font-size: 13.5px; font-weight: 640; color: #5C5C63; } .as-m h4.yo { align-self: flex-end; background: none; color: #5C5C63; } .as-m .as-con { max-width: none; align-self: stretch; margin-top: 10px; background: #FFF6DC; color: #3D2B00; }
 .as-m { display: flex; flex-direction: column; gap: 8px; padding: 4px 6px 20px; } .as-m p { max-width: 76%; margin: 0; padding: 11px 16px; border-radius: 20px; font-size: 15.5px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; } .as-m .ia { align-self: flex-start; background: #F1F1F5; border-bottom-left-radius: 7px; } .as-m .yo { align-self: flex-end; background: #17171A; color: #fff; border-bottom-right-radius: 7px; } .as-m .btn { align-self: flex-start; margin-top: 6px; }
-@media (max-width: 760px) { .as-n { grid-template-columns: 1fr 1fr; } .as-h .orbe { --d: 58px; } .as-n b { font-size: 32px; } .as-l > li > button { flex-wrap: wrap; row-gap: 8px; } .as-l button > span { flex: 1 1 calc(100% - 40px); } .as-l button > i { order: 1; } .as-l em { order: 2; } .as-m p { max-width: 90%; } }
+@media (max-width: 760px) { .as-n { grid-template-columns: 1fr 1fr; } .as-h .orbe { --d: 58px; } .as-n b { font-size: 32px; } .as-l > li > button { flex-wrap: wrap; row-gap: 8px; } .as-l button > span { flex: 1 1 calc(100% - 110px); } .as-l button > i { order: 1; } .as-l em { order: 2; margin-left: 60px; } .as-m p { max-width: 90%; } }
 
 /* confirmar el alta que preparó el asistente */
 .cf-l { list-style: none; margin: 4px 0 18px; padding: 0; } .cf-l li { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-top: 1px solid var(--hair, #E4E4EA); font-size: 16px; } .cf-l li:first-child { border-top: 0; } .cf-l small { font-size: 15px; color: #5C5C63; } .cf-l b { font-weight: 600; text-align: right; overflow-wrap: anywhere; }

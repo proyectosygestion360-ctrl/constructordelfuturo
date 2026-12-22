@@ -164,7 +164,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
     email, ficha, firma, firmadoEn: Timestamp.now(), estado: 'esperando', creada: ahora(), caduca: Timestamp.fromMillis(Date.now() + DIAS * 864e5),
   });
   await lote.commit();
-  await marcarCharla(d.charla, { resultado: 'alta', quien: 'constructor', nombre: ficha.nombre });
+  await marcarCharla(d.charla, { resultado: 'alta', quien: 'constructor', nombre: firma, empresa: ficha.nombre });
   await enviar({
     a: email, asunto: 'Confirma tu alta · El Club del Constructor',
     html: plantilla({

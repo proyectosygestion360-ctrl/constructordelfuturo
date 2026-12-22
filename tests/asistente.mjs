@@ -38,6 +38,8 @@ async function pagina(url, movil) {
   p.dice = (t) => p.locator('.ch-l').getByText(t, { exact: false }).last().waitFor({ timeout: 15000 });
   p.pulsa = (t) => p.locator('.ch-o button', { hasText: t }).click();
   p.escribe = async (t, c = '#ch-t') => { await p.fill(c, t); await p.press(c, 'Enter'); };
+  /** Lo primero que pregunta es el nombre. */
+  p.meLlamo = async (t, c = '#ch-t') => { await p.dice('¿Cómo te llamas?'); await p.locator('.ch-o button', { hasText: 'Prefiero no decirlo' }).waitFor(); if (t) await p.escribe(t, c); else await p.pulsa('Prefiero no decirlo'); };
   await p.goto(WEB + url);
   return p;
 }
@@ -47,12 +49,13 @@ async function cliente(movil, n) {
   if (movil) { await c.captura(`${n}-arriba`); await c.evaluate(() => scrollTo(0, 1100)); }
   await c.waitForSelector('.ch-b'); await c.captura(`${n}-boton`);
   await c.click('.ch-b'); await c.dice('Pregúntame lo que quieras'); await c.captura(`${n}-abierto`);
-  await c.pulsa('¿Cuánto cuesta pedirlo?'); await c.dice('es gratis');
+  await c.pulsa('¿Cuánto cuesta pedirlo?'); await c.dice('¿Cómo te llamas?'); await c.captura(`${n}-nombre`); await c.meLlamo('soy laura'); await c.dice('Mucho gusto, Laura.'); await c.dice('es gratis'); await c.captura(`${n}-gusto`);
   await c.pulsa('Quiero pedir presupuesto'); await c.pulsa('Reformar el baño'); await c.pulsa('Cambiar bañera por ducha');
   await c.dice('municipio'); await c.captura(`${n}-charla`);
   await c.escribe('Inca'); await c.pulsa('Lo antes posible'); await c.pulsa('6.000 a 15.000');
   await c.dice('Esto es lo que mandamos'); await c.captura(`${n}-resumen`);
   ok((await c.inputValue('.ch-c [name=que]')).includes('plato de ducha'), 'la obra sale ya escrita');
+  ok(await c.inputValue('.ch-c [name=nombre]') === 'Laura', 'el nombre ya viene puesto en la ficha');
   await c.fill('.ch-c [name=nombre]', `Laura ${x}`); await c.fill('.ch-c [name=email]', 'mal'); await c.click('.ch-c [type=submit]'); await c.dice('Escribe un correo válido');
   await c.fill('.ch-c [name=email]', `laura-${x}@x.test`); await c.click('.ch-c [type=submit]'); await c.dice('Marca la casilla'); await c.captura(`${n}-aviso`);
   await c.click('.ch-c .ch-ok input'); await c.click('.ch-c [type=submit]'); await c.dice('Enviado. Gracias.'); await c.captura(`${n}-enviado`);
@@ -65,7 +68,7 @@ async function ventana(movil, n) {
   await c.click('[data-campo=donde] .bf'); await c.click('[data-zona=Inca]'); await c.click('[data-cuando="Lo antes posible"]');
   await c.click('.busca [type=submit]'); await c.waitForSelector('.ficha[open] .charla'); await c.dice('reformar el baño en Inca, lo antes posible'); await c.captura(`${n}-abre`);
   await c.locator('.charla .varias button').first().click(); await c.locator('.charla .varias button').nth(1).click(); await c.captura(`${n}-marca`); await c.click('.charla .sigue');
-  await c.dice('?'); await c.escribe('Quiero plato de ducha', '#fi-t'); await c.pulsa('6.000 a 15.000');
+  await c.meLlamo('Marga Riera', '#fi-t'); await c.dice('Mucho gusto, Marga.'); await c.captura(`${n}-gusto`); await c.escribe('Quiero plato de ducha', '#fi-t'); await c.pulsa('6.000 a 15.000');
   await c.dice('Esto es lo que mandamos'); await c.captura(`${n}-resumen`);
   await c.fill('.ch-c [name=nombre]', `Marga ${x}`); await c.fill('.ch-c [name=email]', `marga-${x}@x.test`); await c.click('.ch-c .ch-ok input'); await c.click('.ch-c [type=submit]');
   await c.dice('Enviado. Gracias.'); await c.captura(`${n}-enviado`); ok(true, 'la ventana de pedir termina con la obra mandada');
@@ -77,7 +80,7 @@ async function ventana(movil, n) {
 /** Un constructor entra en el club hablando: charla, firma, correo y contraseña. */
 async function constructor(movil, n) {
   const p = await pagina('?emu', movil), email = `biel-${x}@x.test`;
-  await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.click('.ch-b'); await p.pulsa('Quiero entrar en el club'); await p.dice('¿Cómo se llama');
+  await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.click('.ch-b'); await p.pulsa('Quiero entrar en el club'); await p.meLlamo('Biel'); await p.dice('¿Cómo se llama');
   await p.escribe(`Se llama Pons ${x}`); await p.pulsa('Soy autónomo'); await p.pulsa('Electricista'); await p.pulsa('Inca');
   await p.dice('Tu alta, lista para firmar'); await p.captura(`${n}-alta`);
   await p.fill('.ch-alta [name=firma]', 'Biel'); await p.click('.ch-alta [type=submit]'); await p.dice('nombre y apellidos de quien');
@@ -93,8 +96,8 @@ async function portadaMovil() { const p = await pagina('?emu', true); await p.wa
 async function portada() {
   const p = await pagina('?emu', false);
   await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.captura('3-portada');
-  await p.click('.ch-b'); await p.escribe('¿Trabajáis en Marte?'); await p.dice('Te contesta una persona'); await p.captura('3-duda');
-  await p.fill('.ch-d [name=email]', 'curioso@x.test'); await p.click('.ch-d .ch-ok input'); await p.click('.ch-d [type=submit]'); await p.dice('Te contestamos por correo'); ok(true, 'lo que no sabe se lo pasa a una persona');
+  await p.click('.ch-b'); await p.escribe('¿Trabajáis en Marte?'); await p.meLlamo(''); await p.dice('Te contesta una persona'); await p.captura('3-duda');
+  await p.fill('.ch-d [name=nombre]', `Tomeu ${x}`); await p.fill('.ch-d [name=email]', 'curioso@x.test'); await p.click('.ch-d .ch-ok input'); await p.click('.ch-d [type=submit]'); await p.dice('Te contestamos por correo'); ok(true, 'lo que no sabe se lo pasa a una persona');
   await p.escribe('ia caída'); await p.dice('Ahora mismo no puedo'); ok(true, 'si la IA se cae, ofrece escribir a una persona');
   await p.click('.ch-x'); await p.evaluate(() => { location.hash = 'entrar'; }); await p.fill('#en-email', jefe.email); await p.fill('#en-pass', 'clave-segura-123'); await p.click('form[data-form=entrar] [type=submit]');
   await p.waitForSelector('body[data-shell=app]', { timeout: 20000 }); ok(!(await p.isVisible('.ch-b')), 'dentro de la plataforma no estorba');
@@ -121,6 +124,10 @@ console.log('\n▸ El asistente en el panel');
 await j.evaluate(() => { location.hash = 'panel'; }); await j.waitForSelector('.st-dark .as-r'); await j.waitForTimeout(700); await j.screenshot({ path: `${OUT}/8-inicio.png` });
 await j.click('.st-dark .as-r'); await j.waitForSelector('.as-duda'); await j.waitForTimeout(500);
 await j.locator('.as-l > li > button', { hasText: `Pons ${x}` }).click(); await j.waitForSelector('.as-m'); await j.screenshot({ path: `${OUT}/8-asistente.png`, fullPage: true });
+const quienes = await j.locator('.as-l b').allTextContents();
+ok(quienes.includes('Biel Pons Mas') && quienes.includes(`Laura ${x}`) && quienes.includes(`Tomeu ${x}`), 'de cada conversación se sabe con quién fue');
+await j.setViewportSize({ width: 1000, height: 780 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-asistente-mediano.png` });
+ok(await j.evaluate(() => document.querySelector('.tb .bp').offsetWidth > 300), 'la agenda de arriba se ve también en una ventana mediana'); await j.setViewportSize({ width: 1440, height: 900 });
 const duda = j.locator('.as-duda', { hasText: 'Marte' }).first();
 await duda.locator('textarea').fill('Todavía no. Trabajamos en toda Mallorca.'); await duda.locator('[type=submit]').click(); await j.getByText('Le llega a su correo').waitFor({ timeout: 15000 }); ok(true, 'la duda se contesta desde el panel');
 await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-asistente-movil.png`, fullPage: true });

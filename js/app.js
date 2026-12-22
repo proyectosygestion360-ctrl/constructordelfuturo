@@ -8,7 +8,7 @@ import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=25';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=26';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
