@@ -1,4 +1,5 @@
 // Panel del equipo del club: altas, solicitudes de clientes, planes, roles y registro.
+import { admClub } from './agenda.js';
 import { PLANS } from './data.js';
 import { state } from './store.js';
 import { icon, esc, gremio, ago } from './ui.js';
@@ -135,6 +136,7 @@ export function admin() {
       <div class="panel-grid">
         <div class="col">
           <article class="neo block"><h2>${icon('user', 19)}Altas pendientes</h2>${altas(pend)}</article>
+          <article class="neo block"><h2>${icon('calendar', 19)}Reuniones del club</h2>${admClub()}</article>
           <article class="neo block"><h2>${icon('megaphone', 19)}Solicitudes de clientes</h2>
             <p class="hint">Revisa que sea una obra real antes de publicarla. Al publicar, los VIP del oficio reciben un aviso y tienen 48 horas de ventaja.</p>
             ${solicitudes()}</article>

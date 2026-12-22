@@ -458,7 +458,7 @@ export function seed() {
     },
     {
       id: 'c4', title: 'Cambio de cubierta en casa de pueblo', gremio: 'cubiertas', zona: 'Sineu', budget: '16.000 – 20.000 €', when: 'Abril de 2027',
-      origin: 'Campaña en redes', date: daysAgo(4), early: false, takers: ['cubernor'],
+      origin: 'Web del club', date: daysAgo(4), early: false, takers: ['cubernor'],
       desc: 'Casa de 120 m² de planta. Teja árabe sobre cañizo en mal estado. Quieren aislar y recuperar la teja que se pueda.',
     },
     {
@@ -473,5 +473,18 @@ export function seed() {
     },
   ];
 
-  return { v: 2, me: null, companies, reviews, jobs, threads, posts, clientReqs };
+  // Días en la hora de quien mira, para que el calendario de ejemplo siempre tenga algo cerca.
+  const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const cita = (x) => ({ tipo: 'socio', para: 'todos', detalle: '', dura: 60, lugar: '', enlace: '', inv: [], van: [x.by], noVan: [], cancelada: false, ...x });
+  const events = [
+    cita({ id: 'e1', by: 'brava', tipo: 'club', title: 'Desayuno de socios', fecha: dia(2), hora: '08:00', dura: 90, lugar: 'Cafetería del polígono, Marratxí', van: ['brava', 'tubex', 'voltia', 'nivelia'], detalle: 'Para conocernos los que acabamos de entrar. Cada uno cuenta en dos minutos qué hace y qué le falta.' }),
+    cita({ id: 'e2', by: 'nivelia', para: 'yo', title: 'Medir la cocina de Son Espanyolet', fecha: dia(1), hora: '09:30', lugar: 'Palma' }),
+    cita({ id: 'e3', by: 'tubex', para: 'invitados', title: 'Ver los dos baños antes de presupuestar', fecha: dia(3), hora: '16:00', lugar: 'Palma', inv: ['nivelia'], detalle: 'Quedamos en el portal y subimos juntos. Llevo el plano de las bajantes.' }),
+    cita({ id: 'e4', by: 'cubernor', title: 'Pedido conjunto de teja y aislante', fecha: dia(6), hora: '19:00', enlace: 'https://meet.google.com/', van: ['cubernor', 'brava'], detalle: 'Si pedimos entre varios, sale mejor de precio. Trae cuántos metros necesitas.' }),
+    cita({ id: 'e5', by: 'nivelia', para: 'yo', title: 'Entrega de llaves en Santa Catalina', fecha: dia(8), hora: '12:00', lugar: 'Palma' }),
+    cita({ id: 'e6', by: 'brava', tipo: 'club', title: 'Reunión mensual del club', fecha: dia(13), hora: '18:30', dura: 90, lugar: 'Palma', van: ['brava', 'cubernor', 'voltia'] }),
+    cita({ id: 'e7', by: 'brava', title: 'Visita a obra: estructura de hormigón', fecha: dia(-5), hora: '10:00', dura: 120, lugar: 'Llucmajor', van: ['brava', 'nivelia', 'hormipilar'] }),
+  ];
+
+  return { v: 2, me: null, companies, reviews, jobs, threads, posts, clientReqs, events };
 }

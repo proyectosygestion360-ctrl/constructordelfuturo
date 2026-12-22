@@ -136,3 +136,29 @@ test('registro de administración: solo lo lee admin y nadie lo escribe', async 
   await assertSucceeds(getDocs(collection(persona('a', 'admin'), 'auditoria')));
   await assertFails(addDoc(collection(persona('a', 'admin'), 'auditoria'), { x: 1 }));
 });
+
+test('calendario: lo privado no lo ve nadie más, ni el equipo', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const e = (x) => ({ titulo: 'x', fecha: '2027-01-10', invitados: [], van: [], noVan: [], ...x });
+    await setDoc(doc(db, 'eventos/abierta'), e({ autor: 'ana', para: 'todos' }));
+    await setDoc(doc(db, 'eventos/invitacion'), e({ autor: 'ana', para: 'invitados', invitados: ['luis'] }));
+    await setDoc(doc(db, 'eventos/privada'), e({ autor: 'ana', para: 'yo' }));
+  });
+  const luis = persona('luis'), otro = persona('otro'), ana = persona('ana'), jefe = persona('jefe', 'admin');
+  await assertSucceeds(getDoc(doc(otro, 'eventos/abierta')));
+  await assertSucceeds(getDoc(doc(luis, 'eventos/invitacion')));
+  await assertFails(getDoc(doc(otro, 'eventos/invitacion')));
+  await assertSucceeds(getDoc(doc(ana, 'eventos/privada')));
+  await assertFails(getDoc(doc(luis, 'eventos/privada')));
+  await assertFails(getDoc(doc(jefe, 'eventos/privada')));
+  await assertFails(getDoc(doc(anonimo(), 'eventos/abierta')));
+  // Las tres lecturas que hace la plataforma
+  await assertSucceeds(getDocs(query(collection(otro, 'eventos'), where('para', 'in', ['todos', 'club']), where('fecha', '>=', '2026-12-01'))));
+  await assertSucceeds(getDocs(query(collection(luis, 'eventos'), where('invitados', 'array-contains', 'luis'))));
+  await assertSucceeds(getDocs(query(collection(ana, 'eventos'), where('autor', '==', 'ana'))));
+  await assertFails(getDocs(collection(otro, 'eventos')));
+  // Nada se escribe desde el navegador
+  await assertFails(setDoc(doc(ana, 'eventos/nueva'), { autor: 'ana', para: 'todos' }));
+  await assertFails(updateDoc(doc(luis, 'eventos/invitacion'), { van: ['luis'] }));
+});

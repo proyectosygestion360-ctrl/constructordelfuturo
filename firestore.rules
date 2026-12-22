@@ -136,6 +136,17 @@ service cloud.firestore {
       }
     }
 
+    // ── Calendario y reuniones ──────────────────────────────────────────
+    // Las del club y las abiertas las ven todos los socios; las demás, quien
+    // las convoca y sus invitados. Lo apuntado «solo para mí» no lo ve nadie más,
+    // tampoco el equipo. Se crean, contestan y anulan desde el servidor.
+    match /eventos/{id} {
+      allow read: if isSocio() && (resource.data.para in ['todos', 'club']
+        || resource.data.autor == request.auth.uid
+        || request.auth.uid in resource.data.invitados);
+      allow write: if false;
+    }
+
     // ── Mensajes privados entre socios ──────────────────────────────────
     match /conversaciones/{id} {
       allow read: if signedIn() && request.auth.uid in resource.data.miembros;

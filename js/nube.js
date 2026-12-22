@@ -21,7 +21,7 @@ export const nube = {
 let fb, auth, db, fns, st, REGION;
 let pintar = () => {};
 let subs = [];
-let raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {} };
+let raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
 let timer = 0;
 
 const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
@@ -58,13 +58,13 @@ export async function arrancar(render) {
 }
 
 function vaciar() {
-  state.companies = []; state.reviews = []; state.jobs = []; state.threads = []; state.posts = []; state.clientReqs = [];
+  state.companies = []; state.reviews = []; state.jobs = []; state.threads = []; state.posts = []; state.clientReqs = []; state.events = [];
   state.me = null;
 }
 
 async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
-  raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {} };
+  raw = { socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} } };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
   nube.admin = { solicitudes: [], usuarios: [], auditoria: [], contactos: {} };
   nube.listo = false;
@@ -132,6 +132,12 @@ function escuchar() {
   on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'asc'), limit(600)), (s) => {
     raw.comentarios = s.docs.map((d) => d.data()); refrescar();
   });
+  // Calendario: lo abierto a todos (desde hace dos meses), lo mío y a lo que me invitan.
+  const desde = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const eventos = (clave) => (s) => { raw.eventos[clave] = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); };
+  on(query(collection(db, 'eventos'), where('para', 'in', ['todos', 'club']), where('fecha', '>=', desde), orderBy('fecha'), limit(300)), eventos('todos'));
+  on(query(collection(db, 'eventos'), where('autor', '==', u.uid)), eventos('mios'));
+  on(query(collection(db, 'eventos'), where('invitados', 'array-contains', u.uid)), eventos('invitado'));
   // Los mensajes de una conversación se escuchan cuando el servidor ya la tiene
   // (si es nueva y aún se está guardando, las reglas no la verían todavía).
   subs.push(fb.onSnapshot(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), { includeMetadataChanges: true }, (s) => {
@@ -199,6 +205,12 @@ function volcar() {
       text: d.texto, photo: d.fotos?.[0] || null,
     };
   });
+
+  state.events = Object.entries({ ...raw.eventos.todos, ...raw.eventos.invitado, ...raw.eventos.mios }).map(([id, d]) => ({
+    id, by: d.autor, tipo: d.para === 'club' ? 'club' : 'socio', para: d.para === 'club' ? 'todos' : d.para, title: d.titulo, detalle: d.detalle || '',
+    fecha: d.fecha, hora: d.hora, dura: d.dura || 60, lugar: d.lugar || '', enlace: d.enlace || '',
+    inv: d.invitados || [], van: d.van || [], noVan: d.noVan || [], cancelada: !!d.cancelada,
+  }));
 
   // Una conversación que se acaba de abrir y aún no tiene mensajes solo existe en pantalla.
   const abiertas = state.threads.filter((t) => !t.msgs.length && !raw.conv[[t.a, t.b].sort().join('_')]);
@@ -353,6 +365,11 @@ export const acc = {
     await fb.updateDoc(ref, { ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
   },
   visto: (id, n) => fb.updateDoc(fb.doc(db, 'conversaciones', id), { [`leido.${uid()}`]: n }).catch(() => null),
+
+  // Calendario y reuniones
+  evento: (d) => llamar('crearEvento', d),
+  responder: (id, respuesta) => llamar('responderEvento', { id, respuesta }),
+  anular: (id) => llamar('anularEvento', { id }),
 
   // Clientes
   solicitud: (d) => llamar('nuevaSolicitud', d),

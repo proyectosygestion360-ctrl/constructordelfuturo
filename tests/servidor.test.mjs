@@ -164,13 +164,49 @@ test('recuperar contraseña: sin sesión, no revela si la cuenta existe y valida
   await falla(call({ email: 'esto no es un correo' }), 'invalid-argument');
 });
 
+test('calendario: convocar, invitar, contestar y anular', async () => {
+  const { gratis, premium, vip1 } = socios;
+  const f = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
+  const base = { para: 'invitados', titulo: 'Ver una obra', fecha: f, hora: '10:30', dura: 60, lugar: 'Inca', enlace: '', invitados: [premium.uid] };
+  await falla(gratis.call('crearEvento', { ...base, fecha: '2020-01-01' }), 'invalid-argument');
+  await falla(gratis.call('crearEvento', { ...base, fecha: '2027-02-31' }), 'invalid-argument');
+  await falla(gratis.call('crearEvento', { ...base, enlace: 'javascript:alert(1)' }), 'invalid-argument');
+  await falla(gratis.call('crearEvento', { ...base, invitados: [] }), 'invalid-argument');
+  await falla(gratis.call('crearEvento', { ...base, para: 'club' }), 'permission-denied');
+  const { id } = await gratis.call('crearEvento', base);
+  await falla(vip1.call('responderEvento', { id, respuesta: 'si' }), 'not-found');
+  await premium.call('responderEvento', { id, respuesta: 'si' });
+  assert.deepEqual((await D.doc(`eventos/${id}`).get()).data().van.sort(), [gratis.uid, premium.uid].sort());
+  await premium.call('responderEvento', { id, respuesta: 'no' });
+  const e = (await D.doc(`eventos/${id}`).get()).data();
+  assert.deepEqual([e.van, e.noVan], [[gratis.uid], [premium.uid]]);
+  await falla(premium.call('anularEvento', { id }), 'permission-denied');
+  await gratis.call('anularEvento', { id });
+  assert.equal((await D.doc(`eventos/${id}`).get()).data().cancelada, true);
+  await falla(premium.call('responderEvento', { id, respuesta: 'si' }), 'failed-precondition');
+
+  const privado = await gratis.call('crearEvento', { ...base, para: 'yo' });
+  await falla(admin.call('anularEvento', { id: privado.id }), 'permission-denied');
+  await gratis.call('anularEvento', { id: privado.id });
+  assert.equal((await D.doc(`eventos/${privado.id}`).get()).exists, false);
+
+  const club = await admin.call('crearEvento', { ...base, para: 'club', titulo: 'Desayuno de socios' });
+  await gratis.call('responderEvento', { id: club.id, respuesta: 'si' });
+  // Queda una de cada para comprobar después que borrar la cuenta las limpia.
+  socios.club = club.id;
+  socios.suya = (await gratis.call('crearEvento', { ...base, para: 'todos' })).id;
+});
+
 test('protección de datos: descargar y borrar mi cuenta', async () => {
   const datos = await socios.gratis.call('exportarMisDatos');
   assert.equal(datos.ficha.nombre, 'Empresa gratis');
   assert.equal(datos.usuario.decalogo.version, '2026-12');
+  assert.ok(datos.calendario.some((e) => e.id === socios.suya));
   await falla(socios.gratis.call('borrarMiCuenta', {}), 'failed-precondition');
   await socios.gratis.call('borrarMiCuenta', { confirmo: 'BORRAR' });
   assert.equal((await D.doc(`socios/${socios.gratis.uid}`).get()).exists, false);
   assert.equal((await D.doc(`usuarios/${socios.gratis.uid}`).get()).exists, false);
+  assert.equal((await D.doc(`eventos/${socios.suya}`).get()).exists, false);
+  assert.ok(!(await D.doc(`eventos/${socios.club}`).get()).data().van.includes(socios.gratis.uid));
   await assert.rejects(A.getUser(socios.gratis.uid));
 });

@@ -1,12 +1,14 @@
 // Movimiento del panel de inicio de la plataforma:
-// cifras en rodillos que cuentan al entrar, menú "Nuevo", filtros por chips y búsqueda,
-// y filas de tarjetas que se arrastran de lado.
+// cifras en rodillos que cuentan al entrar, barra de agenda con marcador que se arrastra,
+// filtros por chips y filas de tarjetas que se arrastran de lado.
+import { tiraDia, ui } from './agenda.js';
+
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let offs = [];
 let introHecha = false;
 const visto = new Map();   // cifra ya mostrada por rodillo: al repintar no vuelve a contar desde cero
-const filtro = { socios: { q: '', g: '' }, jobs: { s: '' } };
+const filtro = { socios: { g: '' }, jobs: { s: '' } };
 
 const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); };
 
@@ -23,20 +25,7 @@ export function startPanel() {
   rodillos(root);
   restaurar(root);
 
-  // menú "Nuevo"
-  const menu = root.querySelector('.st-menu');
-  const bt = root.querySelector('[data-act="st-menu"]');
-  const cerrar = () => { if (!menu.hidden) { menu.hidden = true; bt.setAttribute('aria-expanded', 'false'); bt.classList.remove('on'); } };
-  on(bt, 'click', (e) => {
-    e.stopPropagation();
-    const abrir = menu.hidden;
-    menu.hidden = !abrir;
-    bt.setAttribute('aria-expanded', String(abrir));
-    bt.classList.toggle('on', abrir);
-    if (abrir) menu.querySelector('a')?.focus({ preventScroll: true });
-  });
-  on(document, 'click', (e) => { if (!e.target.closest('.st-new')) cerrar(); });
-  on(document, 'keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+  tira(root);
 
   // chips y búsqueda
   on(root, 'click', (e) => {
@@ -48,27 +37,19 @@ export function startPanel() {
     if (c.dataset.stS !== undefined) filtro.jobs.s = c.dataset.stS;
     aplicar(root);
   });
-  on(root, 'input', (e) => {
-    if (!e.target.matches('[data-st-q]')) return;
-    filtro.socios.q = e.target.value.trim().toLowerCase();
-    aplicar(root);
-  });
-
   root.querySelectorAll('.nrow').forEach(arrastre);
 }
 
 /** Vuelve a dejar los filtros como estaban antes de repintar. */
 function restaurar(root) {
-  const q = root.querySelector('[data-st-q]');
-  if (q && filtro.socios.q) q.value = filtro.socios.q;
   root.querySelectorAll('[data-st-g]').forEach((c) => c.classList.toggle('on', c.dataset.stG === filtro.socios.g));
   root.querySelectorAll('[data-st-s]').forEach((c) => c.classList.toggle('on', c.dataset.stS === filtro.jobs.s));
   aplicar(root, true);
 }
 
 function aplicar(root, sinAnim) {
-  const { q, g } = filtro.socios;
-  mostrar(root.querySelectorAll('.socio-n'), (el) => (!g || el.dataset.g.split(' ').includes(g)) && (!q || el.dataset.q.includes(q)), sinAnim);
+  const { g } = filtro.socios;
+  mostrar(root.querySelectorAll('.socio-n'), (el) => !g || el.dataset.g.split(' ').includes(g), sinAnim);
   const s = filtro.jobs.s;
   mostrar(root.querySelectorAll('.job-n'), (el) => !s || el.dataset.st === s, sinAnim);
   root.querySelectorAll('.nrow').forEach((row) => {
@@ -135,4 +116,45 @@ function arrastre(row) {
   on(row, 'pointercancel', fin);
   // tras arrastrar no se abre la tarjeta
   on(row, 'click', (e) => { if (movido) { e.preventDefault(); e.stopPropagation(); movido = false; } }, true);
+}
+
+
+/** Barra de agenda: el marcador se arrastra de día en día y debajo salen las citas de ese día. */
+function tira(root) {
+  const p = root.querySelector('.tira-p');
+  const lista = root.querySelector('#tira-l');
+  if (!p) return;
+  const dias = [...p.querySelectorAll('[data-k]')];
+  let act = ui.tira, id = null, x0 = 0, movido = false;
+  const visibles = () => dias.filter((d) => d.offsetWidth);
+  const ir = (k) => {
+    if (k === act) return;
+    act = k;
+    ui.tira = k;
+    dias.forEach((d) => d.classList.toggle('on', +d.dataset.k === k));
+    lista.innerHTML = tiraDia(k);
+    if (!still()) lista.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' });
+  };
+  const pos = (e) => {
+    const r = p.getBoundingClientRect();
+    const n = visibles().length;
+    return Math.min(n - 1, Math.max(0, ((e.clientX - r.left) / r.width) * n - 0.5));
+  };
+  const fijar = (v) => p.style.setProperty('--i', v);
+  if (act >= visibles().length) { act = -1; ir(0); }
+  fijar(act);
+  on(p, 'pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = e.clientX; movido = false; });
+  on(p, 'pointermove', (e) => {
+    if (id !== e.pointerId) return;
+    if (!movido && Math.abs(e.clientX - x0) > 5) { movido = true; p.setPointerCapture(id); p.classList.add('drag'); }
+    if (movido) { const v = pos(e); fijar(v); ir(Math.round(v)); }
+  });
+  const soltar = (e) => { if (id !== e.pointerId) return; id = null; p.classList.remove('drag'); fijar(act); };
+  on(p, 'pointerup', soltar);
+  on(p, 'pointercancel', soltar);
+  on(p, 'click', (e) => {
+    if (movido) { movido = false; return; }
+    const d = e.target.closest('[data-k]');
+    if (d) { ir(+d.dataset.k); fijar(act); }
+  });
 }

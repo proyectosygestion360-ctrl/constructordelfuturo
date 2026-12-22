@@ -91,7 +91,7 @@ export const miSesion = onCall(async (req) => {
   const snap = await ref.get();
   const email = (a.token.email || '').toLowerCase();
   if (!snap.exists) {
-    await ref.set({ email, rol: null, plan: null, estado: 'sin-alta', creado: ahora(), avisos: { solicitudes: true, comunidad: true } });
+    await ref.set({ email, rol: null, plan: null, estado: 'sin-alta', creado: ahora(), avisos: { solicitudes: true, comunidad: true, reuniones: true } });
   }
   let data = (await ref.get()).data();
   if (a.token.email_verified && admins().includes(email) && data.rol !== 'admin') {
@@ -418,7 +418,7 @@ export const verSolicitudes = onCall(async (req) => {
     const horas = (ahoraMs - s.publicadaEn.toMillis()) / 36e5;
     const visible = plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
-      plazas: s.maxEmpresas - s.tomadaPor.length, tomadas: s.tomadaPor.length, completa: s.estado === 'completa' };
+      plazas: (s.maxEmpresas || MAX_EMPRESAS) - s.tomadaPor.length, tomadas: s.tomadaPor.length, completa: s.estado === 'completa' };
     if (!visible) {
       bloqueadas++;
       if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
@@ -455,7 +455,7 @@ export const tomarSolicitud = onCall(conCorreo, async (req) => {
     }
     const contacto = (await tx.get(ref.collection('privado').doc('contacto'))).data();
     const tomadaPor = [...d.tomadaPor, a.uid];
-    tx.update(ref, { tomadaPor, estado: tomadaPor.length >= d.maxEmpresas ? 'completa' : 'publicada' });
+    tx.update(ref, { tomadaPor, estado: tomadaPor.length >= (d.maxEmpresas || MAX_EMPRESAS) ? 'completa' : 'publicada' });
     return contacto;
   });
 
@@ -526,6 +526,120 @@ export const valorar = onCall(async (req) => {
   return { ok: true };
 });
 
+// ── Calendario y reuniones ──────────────────────────────────────────────
+
+const DURACIONES = [30, 60, 90, 120, 240, 480];
+const MAX_INVITADOS = 40;
+const EVENTOS_AL_DIA = 25;
+
+function socioActivo(req) {
+  const a = verificada(req);
+  if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
+  return a;
+}
+/** 2027-01-14 → «jueves, 14 de enero» */
+const diaLargo = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+const cuando = (e) => `${diaLargo(e.fecha)}${e.dura >= 480 ? '' : `, a las ${e.hora}`}`;
+
+async function quierenReuniones(uids) {
+  const prefs = await Promise.all(uids.map((u) => db.doc(`usuarios/${u}`).get()));
+  return correosDe(uids.filter((_, i) => prefs[i].exists && prefs[i].data().avisos?.reuniones !== false));
+}
+
+/**
+ * Apuntar algo en el calendario. «para» dice quién lo ve:
+ * todos los socios, los invitados, solo uno mismo, o una reunión oficial del club (equipo).
+ */
+export const crearEvento = onCall(conCorreo, async (req) => {
+  const a = socioActivo(req);
+  const d = req.data || {};
+  const para = deLista(d.para, ['todos', 'invitados', 'yo', 'club'], 'quién lo ve');
+  if (para === 'club' && !['admin', 'moderador'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Las reuniones del club las convoca el equipo.');
+  const fecha = texto(d.fecha, 'día', { max: 10 });
+  const t = Date.parse(`${fecha}T12:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== fecha) throw new HttpsError('invalid-argument', 'Revisa el día.');
+  if (t < Date.now() - 36 * 36e5) throw new HttpsError('invalid-argument', 'Ese día ya ha pasado.');
+  if (t > Date.now() + 730 * 864e5) throw new HttpsError('invalid-argument', 'Elige un día de los próximos dos años.');
+  const hora = texto(d.hora, 'hora', { max: 5 });
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw new HttpsError('invalid-argument', 'Revisa la hora.');
+  const enlace = opcional(d.enlace, 300);
+  if (enlace && !/^https:\/\/[^\s<>"']+$/.test(enlace)) throw new HttpsError('invalid-argument', 'El enlace de la videollamada tiene que empezar por https://');
+
+  let invitados = [];
+  if (para === 'invitados') {
+    const pedidos = [...new Set(Array.isArray(d.invitados) ? d.invitados.filter((x) => typeof x === 'string' && /^[\w-]{1,128}$/.test(x)) : [])].filter((x) => x !== a.uid);
+    if (!pedidos.length) throw new HttpsError('invalid-argument', 'Elige al menos a un socio.');
+    if (pedidos.length > MAX_INVITADOS) throw new HttpsError('invalid-argument', `Como mucho, ${MAX_INVITADOS} invitados.`);
+    const fichas = await Promise.all(pedidos.map((x) => db.doc(`socios/${x}`).get()));
+    invitados = fichas.filter((f) => f.exists && ['activo', 'pendiente'].includes(f.data().estado)).map((f) => f.id);
+    if (!invitados.length) throw new HttpsError('invalid-argument', 'Esos socios ya no están en el club.');
+  }
+  const mios = await db.collection('eventos').where('autor', '==', a.uid).get();
+  const hoy = mios.docs.filter((x) => (x.data().creado?.toMillis?.() || 0) > Date.now() - 864e5).length;
+  if (hoy >= EVENTOS_AL_DIA) throw new HttpsError('resource-exhausted', 'Has apuntado muchas cosas hoy. Sigue mañana.');
+
+  const e = {
+    autor: a.uid, para, titulo: texto(d.titulo, 'qué es', { min: 3, max: 90 }), detalle: opcional(d.detalle, 800),
+    fecha, hora, dura: deLista(Number(d.dura), DURACIONES, 'cuánto dura'), lugar: opcional(d.lugar, 120), enlace,
+    invitados, van: [a.uid], noVan: [], cancelada: false, creado: ahora(),
+  };
+  const ref = await db.collection('eventos').add(e);
+  if (invitados.length) {
+    const quien = (await db.doc(`socios/${a.uid}`).get()).data()?.nombre || 'Un socio del club';
+    const correos = await quierenReuniones(invitados);
+    await Promise.all(correos.map((to) => enviar({
+      a: to,
+      asunto: `${quien} te invita a una reunión`,
+      html: plantilla({
+        titulo: `${quien} te invita`,
+        parrafos: [`<b>${esc(e.titulo)}</b>`, `${esc(cuando(e))}${e.lugar ? ` · ${esc(e.lugar)}` : e.enlace ? ' · Por videollamada' : ''}`, 'Dile si vas o no puedes desde tu calendario.'],
+        boton: { texto: 'Contestar', url: `${WEB_URL.value()}/#reuniones` },
+      }),
+    })));
+  }
+  return { ok: true, id: ref.id };
+});
+
+/** Voy, no puedo, o quitar la respuesta. */
+export const responderEvento = onCall(async (req) => {
+  const a = socioActivo(req);
+  const ref = db.doc(`eventos/${texto(req.data?.id, 'reunión', { max: 64 })}`);
+  const r = deLista(req.data?.respuesta, ['si', 'no', ''], 'respuesta');
+  await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const e = s.data();
+    if (!s.exists || (e.para === 'yo') || (e.para === 'invitados' && !e.invitados.includes(a.uid) && e.autor !== a.uid)) throw new HttpsError('not-found', 'Esa reunión no existe.');
+    if (e.cancelada) throw new HttpsError('failed-precondition', 'Esa reunión se ha anulado.');
+    if (e.autor === a.uid) throw new HttpsError('failed-precondition', 'La convocas tú: si no puedes, anúlala.');
+    tx.update(ref, {
+      van: [...e.van.filter((x) => x !== a.uid), ...(r === 'si' ? [a.uid] : [])],
+      noVan: [...e.noVan.filter((x) => x !== a.uid), ...(r === 'no' ? [a.uid] : [])],
+    });
+  });
+  return { ok: true };
+});
+
+/** Anular una reunión (avisa a quien iba) o borrar un apunte propio. */
+export const anularEvento = onCall(conCorreo, async (req) => {
+  const a = socioActivo(req);
+  const ref = db.doc(`eventos/${texto(req.data?.id, 'reunión', { max: 64 })}`);
+  const s = await ref.get();
+  const e = s.data();
+  const equipo = ['admin', 'moderador'].includes(a.token.rol) && e?.para !== 'yo';
+  if (!s.exists || (e.autor !== a.uid && !equipo)) throw new HttpsError('permission-denied', 'Solo puede anularla quien la convocó.');
+  if (e.para === 'yo') { await ref.delete(); return { ok: true }; }
+  if (e.cancelada) return { ok: true };
+  await ref.update({ cancelada: true });
+  const avisar = [...new Set([...e.van, ...e.invitados])].filter((u) => u !== a.uid && !e.noVan.includes(u));
+  const correos = Date.parse(`${e.fecha}T23:59:59Z`) > Date.now() ? await quierenReuniones(avisar) : [];
+  await Promise.all(correos.map((to) => enviar({
+    a: to,
+    asunto: `Se anula la reunión: ${e.titulo}`,
+    html: plantilla({ titulo: 'Reunión anulada', parrafos: [`<b>${esc(e.titulo)}</b>`, `Era ${esc(cuando(e))}. Ya no hace falta que vayas.`], boton: { texto: 'Ver mi calendario', url: `${WEB_URL.value()}/#calendario` } }),
+  })));
+  return { ok: true };
+});
+
 // ── Contadores de la comunidad ──────────────────────────────────────────
 
 const contar = (campo, n) => (e) => db.doc(`foro/${e.params.id}`).update({ [campo]: FieldValue.increment(n) }).catch(() => null);
@@ -540,12 +654,14 @@ export const comentarioResta = onDocumentDeleted('foro/{id}/comentarios/{c}', co
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
     db.collection('trabajos').where('autor', '==', a.uid).get(),
     db.collection('conversaciones').where('miembros', 'array-contains', a.uid).get(),
+    db.collection('eventos').where('autor', '==', a.uid).get(),
+    db.collection('eventos').where('invitados', 'array-contains', a.uid).get(),
   ]);
   const mensajes = [];
   for (const c of conv.docs) {
@@ -559,6 +675,8 @@ export const exportarMisDatos = onCall(async (req) => {
     ficha: socio.exists ? limpiarProfundo(socio.data()) : null,
     publicaciones: json(foro),
     trabajos: json(trabajos),
+    calendario: json(agenda),
+    invitaciones: json(invitaciones).map(({ id, titulo, fecha, hora, lugar, van }) => ({ id, titulo, fecha, hora, lugar, voy: van.includes(a.uid) })),
     mensajes,
   };
 });
@@ -584,6 +702,16 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
   posts.forEach((d) => writer.update(d.ref, { ...anon, fotos: [] }));
   comentarios.forEach((d) => writer.update(d.ref, anon));
   trabajos.forEach((d) => writer.delete(d.ref));
+  const eventos = await db.collection('eventos').where('autor', '==', uid).get();
+  eventos.forEach((d) => writer.delete(d.ref));
+  const vistos = new Set(eventos.docs.map((d) => d.id));
+  for (const campo of ['invitados', 'van', 'noVan']) {
+    const s = await db.collection('eventos').where(campo, 'array-contains', uid).get();
+    s.docs.filter((d) => !vistos.has(d.id)).forEach((d) => {
+      vistos.add(d.id);
+      writer.update(d.ref, { invitados: FieldValue.arrayRemove(uid), van: FieldValue.arrayRemove(uid), noVan: FieldValue.arrayRemove(uid) });
+    });
+  }
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));
   await writer.close();

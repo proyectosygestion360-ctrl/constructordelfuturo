@@ -5,12 +5,15 @@ import { seed, PLANS } from './data.js';
 const KEY = 'cdc:v2';
 const valid = (s) => s && s.v === 2 && Array.isArray(s.companies) && Array.isArray(s.posts) && Array.isArray(s.clientReqs);
 
+/** Quien guardó la demo antes de que hubiera calendario recibe las citas de ejemplo. */
+const conAgenda = (s) => { if (!Array.isArray(s.events)) s.events = seed().events; return s; };
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      if (valid(s)) return s;
+      if (valid(s)) return conAgenda(s);
     }
     return migrate();
   } catch {
@@ -48,7 +51,7 @@ export function save() {
 }
 
 export function adopt(data) {
-  if (valid(data)) state = data;
+  if (valid(data)) state = conAgenda(data);
 }
 
 export function reset() {

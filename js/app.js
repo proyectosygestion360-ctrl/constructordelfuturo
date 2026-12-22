@@ -6,11 +6,12 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=15';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=16';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
+import * as G from './agenda.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -32,7 +33,7 @@ const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Rutas con sesión pero sin ficha de socio: los datos de la cuenta y el panel del equipo.
 const CUENTA = ['mis-datos', 'admin'];
-const SIMPLE = [...PUBLIC, ...CUENTA, 'panel', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
+const SIMPLE = [...PUBLIC, ...CUENTA, 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
@@ -85,6 +86,8 @@ function render() {
     planes: () => V.planes(),
     alta: () => (R() ? C.alta() : V.alta()),
     panel: () => V.panel(),
+    calendario: () => G.calendario(),
+    reuniones: () => G.reuniones(),
     comunidad: () => V.comunidad(filters.posts, postPhoto),
     socios: () => V.socios(filters.socios),
     socio: () => V.socio(route.id),
@@ -141,7 +144,7 @@ function pintar(route, html, shell) {
 function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
-    decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', comunidad: 'Comunidad', socios: 'Socios',
+    decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Trabajos', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', admin: 'Administración', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
@@ -319,6 +322,65 @@ const actions = {
   },
 
   'close-modal': () => closeModal(),
+
+  /* calendario y reuniones */
+  'cal-mes'(el) {
+    const [a, m] = (G.ui.mes || G.hoy().slice(0, 7)).split('-').map(Number);
+    const d = new Date(a, m - 1 + Number(el.dataset.n), 1);
+    G.ui.mes = G.iso(d).slice(0, 7);
+    G.ui.dia = G.hoy().startsWith(G.ui.mes) ? G.hoy() : G.iso(d);
+    render();
+  },
+  'cal-hoy'() { G.ui.mes = ''; G.ui.dia = ''; render(); },
+  'cal-dia'(el) {
+    G.ui.dia = el.dataset.dia;
+    G.ui.mes = el.dataset.dia.slice(0, 7);
+    render();
+    view.querySelector('.cd.sel')?.focus({ preventScroll: true });
+    if (innerWidth < 1000) view.querySelector('.ag-dia')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  },
+  'reu-ver'(el) { G.ui.ver = el.dataset.ver; render(); },
+  'ev-nuevo'(el) { openModal(G.nuevoModal(el.dataset.dia, el.dataset.id, !!el.dataset.club), { mid: true }); },
+  'ev-ver'(el) { const e = G.evento(el.dataset.id); if (e) openModal(G.verModal(e)); },
+  async 'ev-ir'(el) {
+    const e = G.evento(el.dataset.id);
+    if (!e || !me()) return;
+    const r = el.getAttribute('aria-pressed') === 'true' ? '' : el.dataset.r;
+    if (R()) { if (!(await servidor(() => acc.responder(e.id, r), { el }))) return; }
+    const otros = (l) => l.filter((x) => x !== state.me);
+    e.van = [...otros(e.van), ...(r === 'si' ? [state.me] : [])];
+    e.noVan = [...otros(e.noVan), ...(r === 'no' ? [state.me] : [])];
+    persist();
+    if ($('#modal-root .ev-m')) openModal(G.verModal(e));
+    render();
+    toast(r === 'si' ? 'Apuntado. Te lo hemos puesto en el calendario.' : r === 'no' ? 'Vale, le decimos que no puedes.' : 'Respuesta quitada.');
+  },
+  async 'ev-anular'(el) {
+    const e = G.evento(el.dataset.id);
+    if (!e) return;
+    const otros = e.van.filter((x) => x !== state.me).length;
+    if (!confirm(e.para === 'yo' ? '¿Borrar esto de tu calendario?' : `¿Anular la reunión?${otros ? ` Avisaremos a quien iba a ir.` : ''}`)) return;
+    if (R()) { if (!(await servidor(() => acc.anular(e.id), { el }))) return; }
+    else if (e.para === 'yo') state.events = state.events.filter((x) => x !== e);
+    else e.cancelada = true;
+    persist();
+    closeModal();
+    render();
+    toast(e.para === 'yo' ? 'Borrado del calendario.' : 'Reunión anulada.');
+  },
+  'ev-movil'(el) {
+    const e = G.evento(el.dataset.id);
+    if (!e) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([G.ics(e)], { type: 'text/calendar;charset=utf-8' }));
+    a.download = `${slug(e.title)}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Abre el archivo y se guarda en el calendario de tu móvil.');
+  },
+  crear() { openModal(V.crearModal()); },
+  mas() { openModal(V.masModal(parse())); },
+  'avisar-pub'() { toast('Apuntado. Te avisamos en cuanto abra.'); },
 
   menu(el) {
     const nav = el.closest('.nav');
@@ -519,6 +581,35 @@ const forms = {
     await servidor(() => acc.entrar(email, d.get('pass')), { el: form, err: 'en-err' });
   },
 
+  async evento(form, d) {
+    const x = {
+      para: d.get('para'), title: d.get('title').trim(), fecha: d.get('fecha'), hora: d.get('hora'), dura: Number(d.get('dura')) || 60,
+      inv: d.get('para') === 'invitados' ? d.getAll('inv') : [], lugar: d.get('lugar').trim(), enlace: d.get('enlace').trim(), detalle: d.get('detalle').trim(),
+    };
+    if (x.title.length < 3) return fail('ev-err', 'Escribe qué es, por ejemplo «Café de socios».');
+    if (!x.fecha || !x.hora) return fail('ev-err', 'Elige el día y la hora.');
+    if (x.fecha < G.hoy()) return fail('ev-err', 'Ese día ya ha pasado.');
+    if (x.para === 'invitados' && !x.inv.length) return fail('ev-err', 'Marca al menos a un socio.');
+    if (x.enlace && !/^https:\/\/\S+$/.test(x.enlace)) return fail('ev-err', 'El enlace de la videollamada tiene que empezar por https://');
+    if (x.para !== 'yo' && !x.lugar && !x.enlace) return fail('ev-err', 'Di dónde es, o pon el enlace de la videollamada.');
+    if (R()) {
+      const { title: titulo, inv: invitados, ...resto } = x;
+      if (!(await servidor(() => acc.evento({ ...resto, titulo, invitados }), { el: form, err: 'ev-err' }))) return;
+    } else {
+      const club = x.para === 'club';
+      state.events.push({ ...x, para: club ? 'todos' : x.para, tipo: club ? 'club' : 'socio', id: 'e' + Date.now().toString(36), by: state.me, van: [state.me], noVan: [], cancelada: false });
+      persist();
+    }
+    clearDrafts(form);
+    closeModal();
+    G.ui.dia = x.fecha;
+    G.ui.mes = x.fecha.slice(0, 7);
+    G.ui.ver = 'proximas';
+    toast(x.para === 'yo' ? 'Guardado en tu calendario.' : x.para === 'invitados' ? `Reunión convocada.${R() ? ` ${x.inv.length === 1 ? 'Le hemos avisado' : 'Les hemos avisado'} por correo.` : ''}` : 'Reunión convocada. Ya la ven todos los socios.',
+      ['calendario', 'reuniones'].includes(parse().name) ? undefined : { href: '#calendario', label: 'Ver' });
+    render();
+  },
+
   async borrar(form, d) {
     if (d.get('txt').trim() !== 'BORRAR') return fail('bo-err', 'Escribe BORRAR, en mayúsculas, para confirmar.');
     if (await servidor(async () => { await acc.borrar(); return true; }, { el: form, err: 'bo-err' })) {
@@ -612,13 +703,13 @@ const forms = {
       const invitado = invite && company(invite);
       const id = await servidor(async () => {
         const nuevo = await acc.trabajo(datos);
-        if (invitado) await acc.mensaje(invitado.id, `Te propongo este trabajo: «${title}» (${datos.budget}, ${datos.zona}). Está en la bolsa con todos los detalles.`);
+        if (invitado) await acc.mensaje(invitado.id, `Te propongo este trabajo: «${title}» (${datos.budget}, ${datos.zona}). Está en Trabajos con todos los detalles.`);
         return nuevo;
       }, { el: form, err: 'pj-err' });
       if (!id) return;
       invite = null;
       clearDrafts(form);
-      toast(invitado ? `Enviado a ${invitado.name} y publicado en la bolsa.` : 'Trabajo publicado en la bolsa.');
+      toast(invitado ? `Enviado a ${invitado.name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.');
       return go('trabajo-' + id);
     }
     const id = uniqueId(slug(title), state.jobs);
@@ -630,13 +721,13 @@ const forms = {
     };
     state.jobs.push(j);
     if (invite && company(invite)) {
-      threadWith(invite, true).msgs.push({ from: state.me, text: `Te propongo este trabajo: «${title}» (${j.budget}, ${j.zona}). Está en la bolsa con todos los detalles.`, date: new Date().toISOString() });
+      threadWith(invite, true).msgs.push({ from: state.me, text: `Te propongo este trabajo: «${title}» (${j.budget}, ${j.zona}). Está en Trabajos con todos los detalles.`, date: new Date().toISOString() });
     }
     const invited = invite;
     invite = null;
     persist();
     clearDrafts(form);
-    toast(invited ? `Enviado a ${company(invited).name} y publicado en la bolsa.` : 'Trabajo publicado en la bolsa.');
+    toast(invited ? `Enviado a ${company(invited).name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.');
     go('trabajo-' + id);
     demoApplicants(id, invited);
   },
@@ -883,6 +974,7 @@ const closeMenu = () => {
 document.addEventListener('click', (e) => {
   // el menú de móvil se cierra al elegir un enlace o al tocar fuera
   if (!e.target.closest('.menu-b') && (e.target.closest('.links a, .links button') || !e.target.closest('.nav'))) closeMenu();
+  if (e.target.closest('#modal-root a[href^="#"]')) closeModal();
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const fn = actions[el.dataset.act];
@@ -899,6 +991,11 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if ('evbusca' in el.dataset) {
+    const q = el.value.trim().toLowerCase();
+    el.closest('.f').querySelectorAll('.ev-socios label').forEach((l) => { l.hidden = !!q && !l.dataset.n.includes(q); });
+    return;
+  }
   if (el.dataset.admfiltro) {
     A.filtro[el.dataset.admfiltro] = el.value;
     const box = $('#adm-personas');
