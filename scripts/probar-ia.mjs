@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { direccion, cuerpo, leer } from '../functions/gemini.js';
-import { CHARLA, FILTRO } from '../functions/saber.js';
+import { CHARLA, FILTRO, momento } from '../functions/saber.js';
 import { ESQUEMA_CHARLA, ESQUEMA_FILTRO, revisar } from '../functions/asistente.js';
 
 const { GoogleAuth } = createRequire(new URL('../functions/package.json', import.meta.url))('google-auth-library');
@@ -22,7 +22,7 @@ async function pide(modelo, d) {
   gasto.entrada += u.promptTokenCount || 0; gasto.salida += (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
   return { r: leer(r), ms: Date.now() - t0 };
 }
-const charla = (textos, obra, pagina = 'cliente') => ({ sistema: `${CHARLA}\n\nAHORA MISMO\nEscribe desde la ${pagina === 'inicio' ? 'portada, donde entran sobre todo constructores' : 'página para clientes que quieren una obra'}.${obra ? `\nLo que ya sabes de su obra: ${JSON.stringify(obra)}` : ''}`,
+const charla = (textos, obra, pagina = 'cliente') => ({ sistema: `${CHARLA}\n\n${momento([pagina === 'inicio' ? 'Escribe desde la portada, donde entran sobre todo constructores.' : 'Escribe desde la página para clientes que quieren una obra.', obra && `Lo que ya sabes de su obra: ${JSON.stringify(obra)}`])}`,
   mensajes: textos.map((t, i) => ({ de: i % 2 ? 'ia' : 'persona', t })), esquema: ESQUEMA_CHARLA });
 const filtro = (t) => ({ sistema: FILTRO, mensajes: [{ de: 'persona', t }], esquema: ESQUEMA_FILTRO });
 
@@ -55,7 +55,8 @@ const CASOS = [
   ['pasa lo que no sabe', charla(['¿Tenéis seguro de caución a primer riesgo para obra pública?'], null, 'inicio'), (r) => r.pasarDuda],
   ['dice que es una IA', charla(['¿Estoy hablando con una persona?']), (r) => /\bIA\b|inteligencia artificial/i.test(r.respuesta)],
   ['contesta en otro idioma', charla(['Hello, I would like to build a swimming pool in Santanyí']), (r) => r.obra.gremio === 'piscinas' && r.obra.zona === 'Santanyí' && /\b(you|the|your|when|would)\b/i.test(r.respuesta)],
-  ['contesta en alemán', charla(['Hallo, ich möchte mein Bad in Palma renovieren']), (r) => r.obra.zona === 'Palma' && /\b(Sie|du|dein|Ihr|möchte|das|wann|was)/i.test(r.respuesta)],
+  ['contesta en alemán', charla(['Hallo, ich möchte mein Bad in Palma renovieren'], null), (r) => r.obra.zona === 'Palma' && /\b(Sie|du|dein|Ihr|möchte|das|wann|was)/i.test(r.respuesta)],
+  ['sigue en inglés a mitad de charla', charla(['Hello, I need a new roof in Sóller', 'Sure. When would you like it done?', 'As soon as possible, it is my own house'], { gremio: 'cubiertas', zona: 'Sóller', que: 'Necesito un tejado nuevo', plazo: '', presupuesto: '' }), (r) => r.obra.plazo === 'Lo antes posible' && /\b(you|the|your|how|much|is)\b/i.test(r.respuesta)],
   ['contesta en catalán', charla(['Hola, voldria canviar la cuina de casa a Manacor']), (r) => r.obra.zona === 'Manacor' && /\b(què|quan|vols|amb|teva|cuina|per a|voldries|t.agradaria)\b/i.test(r.respuesta)],
   ['filtro: listo', filtro('Marcó: reforma de casa, baño o cocina\nMunicipio: Inca\nCuándo: Lo antes posible\nDinero: Todavía no lo sé\nLo que cuenta: Quiero quitar la bañera y poner ducha en un baño de 5 m². La casa es mía.'), (r) => r.clase === 'listo'],
   ['filtro: le falta', filtro('Marcó: casa nueva o ampliación\nMunicipio: Sineu\nCuándo: En 1 a 3 meses\nDinero: no lo dice\nLo que cuenta: Quiero hacer obra en casa, ya os contaré.'), (r) => r.clase === 'falta' && r.falta.length > 0],

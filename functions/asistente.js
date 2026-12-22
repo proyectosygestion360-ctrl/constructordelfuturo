@@ -13,15 +13,16 @@ import { db, conCorreo, ahora, texto, opcional, correo, correosStaff, limitar } 
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS } from './club.js';
 import { preguntar } from './gemini.js';
-import { CHARLA, FILTRO, OFICIOS, PLAZOS, PRESUPUESTOS } from './saber.js';
+import { CHARLA, FILTRO, OFICIOS, PLAZOS, PRESUPUESTOS, momento } from './saber.js';
 
 const POR_CHARLA = 24, POR_PERSONA = 60, POR_DIA = 800;
 const PAGINAS = { integral: 'reforma integral', banos: 'baños', cocinas: 'cocinas', tejados: 'tejados y fachadas', piscinas: 'piscinas', 'obra-nueva': 'casa nueva' };
 const T = (extra = {}) => ({ type: 'STRING', ...extra });
 export const ESQUEMA_CHARLA = {
-  type: 'OBJECT', required: ['respuesta', 'opciones', 'obra', 'lista', 'pasarDuda'],
+  type: 'OBJECT', required: ['idioma', 'respuesta', 'opciones', 'obra', 'lista', 'pasarDuda'],
+  propertyOrdering: ['idioma', 'respuesta', 'opciones', 'obra', 'lista', 'pasarDuda'], // primero decide el idioma y luego contesta
   properties: {
-    respuesta: T(), opciones: { type: 'ARRAY', items: T() },
+    idioma: T({ description: 'Idioma del último mensaje de la persona' }), respuesta: T({ description: 'Escrita en ese idioma' }), opciones: { type: 'ARRAY', items: T({ description: 'En ese idioma' }) },
     obra: { type: 'OBJECT', required: ['gremio', 'zona', 'que', 'plazo', 'presupuesto'], properties: { gremio: T(), zona: T(), que: T(), plazo: T(), presupuesto: T() } },
     lista: { type: 'BOOLEAN' }, pasarDuda: { type: 'BOOLEAN' },
   },
@@ -78,9 +79,9 @@ export const hablar = onCall({ timeoutSeconds: 60, maxInstances: 5 }, async (req
   if (c.n >= POR_CHARLA) return { charla: ref.id, lleno: true };
   const mensajes = [...c.mensajes, { de: 'persona', t: mensaje }];
   // Lo que ya se sabe viaja con el último mensaje, para no volver a preguntarlo.
-  const contexto = [d.pagina === 'inicio' ? 'Escribe desde la portada, donde entran sobre todo constructores.' : `Escribe desde la página para clientes que quieren una obra${PAGINAS[d.pagina] ? `: ${PAGINAS[d.pagina]}` : ''}.`,
-    c.obra ? `Lo que ya sabes de su obra: ${JSON.stringify(c.obra)}` : ''].filter(Boolean).join('\n');
-  const r = (await quedaIA()) ? await preguntar('charla', { sistema: `${CHARLA}\n\nAHORA MISMO\n${contexto}`, mensajes, esquema: ESQUEMA_CHARLA }) : null;
+  const contexto = momento([d.pagina === 'inicio' ? 'Escribe desde la portada, donde entran sobre todo constructores.' : `Escribe desde la página para clientes que quieren una obra${PAGINAS[d.pagina] ? `: ${PAGINAS[d.pagina]}` : ''}.`,
+    c.obra ? `Lo que ya sabes de su obra: ${JSON.stringify(c.obra)}` : '']);
+  const r = (await quedaIA()) ? await preguntar('charla', { sistema: `${CHARLA}\n\n${contexto}`, mensajes, esquema: ESQUEMA_CHARLA }) : null;
   if (!r) return { charla: c.n ? ref.id : null, apagado: true };
   const v = revisar(r);
   await ref.set({ mensajes: [...mensajes, { de: 'ia', t: v.respuesta }], obra: v.obra, n: c.n + 1, actualizada: ahora(), caduca: Timestamp.fromMillis(Date.now() + 30 * 864e5) });
