@@ -5,6 +5,7 @@ import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { setGlobalOptions } from 'firebase-functions/v2';
 import { defineString } from 'firebase-functions/params';
+import { createHash } from 'node:crypto';
 import { RESEND_API_KEY } from './correo.js';
 import { PLANES } from './club.js';
 
@@ -59,6 +60,16 @@ export function correo(v) {
 export function deLista(v, lista, campo) {
   if (!lista.includes(v)) throw new HttpsError('invalid-argument', `Elige un valor válido en «${campo}».`);
   return v;
+}
+/** Tope diario por conexión para lo que se usa sin cuenta. Guarda un código, no la dirección. */
+export async function limitar(req, que, max, aviso) {
+  const clave = createHash('sha256').update(`${que}|${req.rawRequest?.ip || 'desconocida'}|${new Date().toISOString().slice(0, 10)}`).digest('hex').slice(0, 32);
+  const ref = db.doc(`limites/${clave}`);
+  await db.runTransaction(async (tx) => {
+    const n = (await tx.get(ref)).data()?.n || 0;
+    if (n >= max) throw new HttpsError('resource-exhausted', aviso);
+    tx.set(ref, { n: n + 1, caduca: Timestamp.fromMillis(Date.now() + 2 * 864e5) }, { merge: true });
+  });
 }
 export const orden = (plan, val = { suma: 0, n: 0 }) => PLANES[plan].orden * 10 + (val.n ? val.suma / val.n : 0);
 

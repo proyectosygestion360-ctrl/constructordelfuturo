@@ -14,19 +14,20 @@ export function plantilla({ titulo, parrafos = [], boton, nota, pie }) {
   return marco({ web: WEB_URL.value(), titulo, parrafos, boton, nota, pie });
 }
 
-/** Envía un correo. Si falla, lo apunta en el registro y no rompe la operación. */
-export async function enviar({ a, asunto, html, responderA }) {
+/** Envía un correo. Si falla, lo apunta en el registro y no rompe la operación. `adjuntos`: [{ nombre, datos: Buffer }]. */
+export async function enviar({ a, asunto, html, responderA, adjuntos = [] }) {
   const to = (Array.isArray(a) ? a : [a]).filter(Boolean);
   if (!to.length) return false;
   if (process.env.FUNCTIONS_EMULATOR === 'true') {
-    logger.info('Correo (modo prueba, no se envía)', { to, asunto });
+    logger.info('Correo (modo prueba, no se envía)', { to, asunto, adjuntos: adjuntos.map((x) => `${x.nombre} (${x.datos.length} bytes)`) });
     return true;
   }
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: REMITENTE.value(), to, subject: asunto, html, reply_to: responderA || RESPONDER_A.value() || undefined }),
+      body: JSON.stringify({ from: REMITENTE.value(), to, subject: asunto, html, reply_to: responderA || RESPONDER_A.value() || undefined,
+        ...(adjuntos.length ? { attachments: adjuntos.map((x) => ({ filename: x.nombre, content: x.datos.toString('base64') })) } : {}) }),
     });
     if (!res.ok) {
       logger.error('Resend respondió con error', { status: res.status, body: await res.text() });

@@ -9,12 +9,13 @@ import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/fire
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
-import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff } from './base.js';
+import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS, DECALOGO_VERSION, HORAS_VIP, PLANES } from './club.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
 
-export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato } from './contratos.js';
+export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
+export { hablar, mandarDuda, filtrarCliente } from './asistente.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -255,15 +256,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   const d = req.data || {};
   if (d.web) return { ok: true }; // Campo trampa: solo lo rellenan los robots.
   if (d.aceptaPrivacidad !== true) throw new HttpsError('failed-precondition', 'Acepta la política de privacidad para enviarla.');
-  const ip = req.rawRequest?.ip || 'desconocida';
-  const dia = new Date().toISOString().slice(0, 10);
-  const clave = createHash('sha256').update(`${ip}|${dia}`).digest('hex').slice(0, 32);
-  const limite = db.doc(`limites/${clave}`);
-  await db.runTransaction(async (tx) => {
-    const n = (await tx.get(limite)).data()?.n || 0;
-    if (n >= 5) throw new HttpsError('resource-exhausted', 'Has enviado varias solicitudes hoy. Escríbenos si necesitas más.');
-    tx.set(limite, { n: n + 1, caduca: Timestamp.fromMillis(Date.now() + 2 * 864e5) }, { merge: true });
-  });
+  await limitar(req, 'solicitud', 5, 'Has enviado varias solicitudes hoy. Escríbenos si necesitas más.');
 
   const obra = {
     gremio: deLista(d.gremio, GREMIOS, 'tipo de obra'),
@@ -282,30 +275,24 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   // Se borran solas a los 24 meses (política de privacidad).
   const caduca = Timestamp.fromMillis(Date.now() + 730 * 864e5);
   await db.batch()
-    .set(ref, { obra, origen: deDonde(d.origen), estado: 'nueva', tomadaPor: [], interesados: [], creada: ahora(), publicadaEn: null, caduca })
+    .set(ref, { obra, origen: deDonde(d.origen), porChat: d.porChat === true, estado: 'nueva', tomadaPor: [], interesados: [], creada: ahora(), publicadaEn: null, caduca })
     .set(ref.collection('privado').doc('contacto'), { ...contacto, caduca })
     .commit();
 
-  await Promise.all([
-    enviar({
-      a: contacto.email,
-      asunto: 'Hemos recibido tu obra · El Club del Constructor',
-      html: plantilla({
-        titulo: `Gracias, ${esc(contacto.nombre)}`,
-        parrafos: [
-          'Ahora nos toca a nosotros: leemos lo que necesitas y elegimos <b>una empresa del club</b> para tu obra. Te escribiremos para decirte cuál es.',
-          'Solo esa empresa tendrá tus datos. Ha firmado las 10 normas del club: precio claro, cumplir lo pactado y dar la cara al terminar.',
-          'Si no quieres seguir adelante, responde a este correo y la retiramos.',
-        ],
-        pie: 'Recibes este correo porque has pedido presupuesto en El Club del Constructor.',
-      }),
+  // Al equipo le avisa filtrarCliente (asistente.js), que mira antes si está listo para llamar.
+  await enviar({
+    a: contacto.email,
+    asunto: 'Hemos recibido tu obra · El Club del Constructor',
+    html: plantilla({
+      titulo: `Gracias, ${esc(contacto.nombre)}`,
+      parrafos: [
+        'Ahora nos toca a nosotros: leemos lo que necesitas y elegimos <b>una empresa del club</b> para tu obra. Te escribiremos para decirte cuál es.',
+        'Solo esa empresa tendrá tus datos. Ha firmado las 10 normas del club: precio claro, cumplir lo pactado y dar la cara al terminar.',
+        'Si no quieres seguir adelante, responde a este correo y la retiramos.',
+      ],
+      pie: 'Recibes este correo porque has pedido presupuesto en El Club del Constructor.',
     }),
-    correosStaff().then((to) => enviar({
-      a: to,
-      asunto: `Nueva solicitud de cliente en ${obra.zona}`,
-      html: plantilla({ titulo: 'Nueva solicitud de cliente', parrafos: [esc(obra.descripcion)], boton: { texto: 'Elegir empresa', url: `${WEB_URL.value()}/#clientes` } }),
-    })),
-  ]);
+  });
   return { ok: true, id: ref.id };
 });
 

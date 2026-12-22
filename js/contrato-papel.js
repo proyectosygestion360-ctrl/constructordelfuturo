@@ -38,3 +38,12 @@ export const leerPersona = (d) => {
   return { nombre: t('nombre'), nif: t('nif'), domicilio: t('domicilio'), firmante: t('firmante') || t('nombre') };
 };
 export const casilla = (id, name, texto) => `<label class="check" for="${id}"><input id="${id}" name="${name}" type="checkbox"><i>${icon('check', 14)}</i><span>${texto}</span></label>`;
+
+/** Guarda en el ordenador o el móvil el PDF que devuelve el servidor. */
+export function guardarPdf({ nombre, pdf }) {
+  const datos = Uint8Array.from(atob(pdf), (x) => x.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([datos], { type: 'application/pdf' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}

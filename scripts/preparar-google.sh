@@ -16,7 +16,7 @@ gcloud services enable firebase.googleapis.com firestore.googleapis.com cloudfun
   cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com eventarc.googleapis.com \
   pubsub.googleapis.com secretmanager.googleapis.com identitytoolkit.googleapis.com firebasehosting.googleapis.com \
   firebasestorage.googleapis.com storage.googleapis.com cloudscheduler.googleapis.com dns.googleapis.com \
-  firebaserules.googleapis.com firebaseextensions.googleapis.com cloudbilling.googleapis.com --project "$P" \
+  firebaserules.googleapis.com firebaseextensions.googleapis.com aiplatform.googleapis.com cloudbilling.googleapis.com --project "$P" \
   && ok "Servicios" "Activados" || fallo "Servicios" "No se pudieron activar (¿está el plan Blaze?)"
 
 # 2. Permisos que necesita la construcción de funciones (proyectos nuevos).
@@ -32,6 +32,12 @@ for ROLE in roles/datastore.user roles/firebaseauth.admin roles/storage.objectAd
     --role="$ROLE" --condition=None --quiet >/dev/null 2>&1 && ok "Permiso del servidor" "$ROLE" || fallo "Permiso del servidor" "No se pudo dar $ROLE"
 done
 
+# 2c. La IA del club (Gemini en este mismo proyecto): permiso de uso para el servidor y para la comprobación de cada publicación.
+for CUENTA in "${NUM}-compute@developer.gserviceaccount.com" "github-despliegue@$P.iam.gserviceaccount.com"; do
+  gcloud projects add-iam-policy-binding "$P" --member="serviceAccount:$CUENTA" --role=roles/aiplatform.user --condition=None --quiet >/dev/null 2>/tmp/ia-permiso.log \
+    && ok "Permiso de la IA" "${CUENTA%%@*}" || echo "::warning title=Permiso de la IA::$(tail -n 1 /tmp/ia-permiso.log | cut -c1-200)"
+done
+
 # 3. Base de datos en Madrid.
 if ! gcloud firestore databases describe --database='(default)' --project "$P" >/dev/null 2>&1; then
   gcloud firestore databases create --location="$REGION" --type=firestore-native --project "$P" \
@@ -44,8 +50,8 @@ gcloud firestore backups schedules list --database='(default)' --project "$P" --
   || gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14d --project "$P" \
   && ok "Copias" "Diarias, 14 días"
 # Los contadores anti-spam se borran solos.
-# Borrado automático: contadores anti-abuso (2 días) y solicitudes de clientes con su contacto (24 meses).
-for G in limites solicitudes privado contratos; do
+# Borrado automático: contadores anti-abuso (2 días), charlas con el asistente (30 días) y solicitudes de clientes con su contacto (24 meses).
+for G in limites charlas solicitudes privado contratos; do
   gcloud firestore fields ttls update caduca --collection-group=$G --enable-ttl --async --project "$P" >/dev/null 2>&1 || true
 done
 

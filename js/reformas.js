@@ -128,7 +128,7 @@ function pedir() {
 
 /* ---------- ficha: dos pasos ---------- */
 const dlg = $('.ficha');
-const PRE = ['Todavía no lo sé', 'Menos de 6.0 €', '6.0 a 15.0 €', '15.0 a 40.0 €', '40.0 a 100.0 €', 'Más de 100.0 €'];
+const PRE = ['Todavía no lo sé', 'Menos de 6.000 €', '6.000 a 15.000 €', '15.000 a 40.000 €', '40.000 a 100.000 €', 'Más de 100.000 €'];
 let hecho = null;
 function ficha() {
   const t = tipo(sel.slug) || { foto: 'casa', corto: otros.find(([g]) => g === sel.otro)[1], chips: [], ej: 'Cuéntalo con tus palabras: qué hay ahora y qué quieres.' };

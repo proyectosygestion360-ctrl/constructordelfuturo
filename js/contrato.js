@@ -121,7 +121,7 @@ export function ver(cid) {
     <a class="backlink" href="#obras">${icon('back', 16)}${enClub() ? 'Obras' : 'Mis obras'}</a>
     <header class="page-h"><div><h1>${esc(c.titulo)}</h1><p class="sub">${c.modelo === 'cliente' ? 'Con tu cliente' : 'Entre socios'}: ${esc(c.a.nombre)} y ${esc(c.b.nombre)}.</p></div></header>
     ${camino(c.estado)}
-    <div class="ct-grid">${papel(c)}<aside class="ct-lado">${lado(c)}</aside></div>
+    <div class="ct-grid">${papel(c)}<aside class="ct-lado">${lado(c)}${c.estado === 'anulado' ? '' : enPdf(c)}</aside></div>
   </div></section>`;
 }
 
@@ -202,7 +202,7 @@ function preparar(cid, c, o) {
     </div></div></section>`;
 }
 
-const imprimir = '<button class="btn line block" type="button" data-act="imprimir"><span>Guardar en PDF</span></button>';
+const enPdf = (c) => `<button class="btn line block" type="button" data-act="ct-pdf" data-id="${esc(c.id)}"><span>Descargar en PDF</span><i class="chip">${icon('download', 15)}</i></button>`;
 
 function lado(c) {
   const k = soy(c);
@@ -213,7 +213,7 @@ function lado(c) {
   const espera = (t, p) => `<div class="ct-caja"><h2>${t}</h2><p>${p}</p></div>`;
   const corregir = '<button class="btn line block" type="button" data-act="ct-corregir" data-id="' + c.id + '"><span>Cambiar algo</span></button>';
   if (c.estado === 'anulado') return espera('Este contrato ya no vale', 'El club ha cambiado la empresa de este cliente antes de que lo firmarais.');
-  if (!k) return espera(ahora(c), 'Lo ves como equipo del club. Solo lo pueden firmar ellos dos.') + (['firmado', 'terminado'].includes(c.estado) ? pagos(c, k) + imprimir : '');
+  if (!k) return espera(ahora(c), 'Lo ves como equipo del club. Solo lo pueden firmar ellos dos.') + (['firmado', 'terminado'].includes(c.estado) ? pagos(c, k) : '');
   if (c.estado === 'propuesto' && k === 'b') {
     return `<form class="ct-caja form" data-form="ct-firmar-b" ${datos} novalidate><h2>Tu firma</h2><p>Lee el contrato entero. Si está bien, pon tus datos y firma.</p>
         ${camposPersona(id, { nombre: me().name, ...(nube.perfil?.fiscal || {}) })}${leido}${err}
@@ -235,7 +235,7 @@ function lado(c) {
       : k === 'a' ? `<button class="btn block" type="button" data-act="ct-terminar" data-id="${c.id}"><span>La obra está terminada</span><i class="chip">${icon('check', 15)}</i></button>` : '';
   } else if (j && !j.rated) fin = `<button class="btn block" type="button" data-act="rate" data-job="${j.id}"><span>Valorar a ${esc(company(j.by === state.me ? j.assignedTo : j.by)?.name || 'tu compañero')}</span><i class="chip">${icon('star', 15)}</i></button>`;
   return `<div class="ct-caja oscura"><h2>${c.estado === 'terminado' ? 'Obra terminada' : 'Firmado por los dos'}</h2><p>${c.estado === 'terminado' ? 'Queda guardado aquí por si lo necesitáis.' : `Desde el ${cuando(c.firmadoEn)}. Tenéis una copia en el correo.`}</p></div>
-    ${pagos(c, k)}${fin}${imprimir}`;
+    ${pagos(c, k)}${fin}`;
 }
 
 /** Lista de pagos: los apunta quien los cobra. */

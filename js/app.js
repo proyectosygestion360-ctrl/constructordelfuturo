@@ -15,7 +15,7 @@ import * as V from './views.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
 import * as K from './contrato.js';
-import { leerPersona, euros } from './contrato-papel.js';
+import { leerPersona, euros, guardarPdf } from './contrato-papel.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const view = $('#view');
@@ -632,7 +632,11 @@ const actions = {
     openModal(V.rateModal(j));
   },
 
-  imprimir() { window.print(); },
+  async 'ct-pdf'(el) {
+    if (!R()) return window.print();
+    const r = await servidor(() => acc.contrato('descargarContrato', { id: el.dataset.id }), { el });
+    if (r) guardarPdf(r);
+  },
 
   'ct-reparto'(el) { K.reparto(Number(el.dataset.i)); pintarPagos(); },
   'ct-anadir'() { if (K.borrador.pagos.length < 8) K.borrador.pagos.push({ concepto: '', pct: '' }); pintarPagos(); document.querySelector('#ct-pagos li:last-child input')?.focus(); },

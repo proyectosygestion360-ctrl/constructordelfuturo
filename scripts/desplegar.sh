@@ -33,6 +33,12 @@ DOMINIO_FILE=config/dominio.txt
 } > functions/.env
 
 npm ci --prefix functions || npm i --prefix functions
+# La IA solo se enciende con modelos que contestan de verdad ahora mismo. Si no hay ninguno, el chat ofrece el formulario y todo lo demás sigue igual.
+rm -f /tmp/ia-modelos
+PROJECT="$P" LIMITE=280 timeout 280 node scripts/probar-ia.mjs || true
+IA=$(cat /tmp/ia-modelos 2>/dev/null || true)
+echo "IA_MODELOS=$IA" >> functions/.env
+[ -n "$IA" ] && echo "::notice title=IA::Encendida con $IA" || echo "::warning title=IA::Ningún modelo contesta: el chat queda apagado"
 # El servidor es uno solo: lo publica main. Dos despliegues a la vez se bloquean entre sí.
 if [ "$RAMA" = "main" ]; then
   LIMITE=240 correr $FB deploy --only firestore,storage --project "$P" --force --non-interactive || exit 1
@@ -65,7 +71,7 @@ SERVIDOR_OK=$PRUEBA
 if [ "$RAMA" = "main" ]; then
   puerta() { curl -s -m 40 -X POST -H 'Content-Type: application/json' -d '{"data":{}}' "https://europe-southwest1-${PROJECT}.cloudfunctions.net/$1" | head -c 300; }
   BIEN=0; MAL=""
-  for F in $(grep -oE '^export const [A-Za-z]+ = onCall' functions/index.js functions/contratos.js | awk '{print $3}'); do
+  for F in $(grep -oE '^export const [A-Za-z]+ = onCall' functions/index.js functions/contratos.js functions/asistente.js | awk '{print $3}'); do
     if ! puerta "$F" | grep -q '"error"\|"result"'; then
       echo "Reparo el acceso a $F"
       gcloud run services add-iam-policy-binding "$(echo "$F" | tr 'A-Z' 'a-z')" --region europe-southwest1 --project "$P" --member=allUsers --role=roles/run.invoker --quiet >/dev/null 2>/tmp/puerta.log || tail -n 2 /tmp/puerta.log

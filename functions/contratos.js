@@ -5,11 +5,13 @@
 // Al firmar B, el texto queda cerrado con su huella. Si A lo toca después, la firma de B se anula y hay que volver a firmar.
 // El cliente no tiene cuenta: entra con un enlace secreto que solo le llega a su correo.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { logger } from 'firebase-functions';
 import { Timestamp } from 'firebase-admin/firestore';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { db, conCorreo, ahora, verificada, texto, opcional, deLista, auditar, correosDe } from './base.js';
+import { db, conCorreo, ahora, verificada, staff, texto, opcional, deLista, auditar, correosDe } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { textoContrato, huella, nif, repartir } from './contrato-texto.js';
+import { pdfContrato, nombrePdf } from './contrato-pdf.js';
 
 /** Se borran solos: a los 12 meses si no se firman, y a los 6 años si se firman (lo que pide el Código de Comercio). */
 const dentroDe = (dias) => Timestamp.fromMillis(Date.now() + dias * 864e5);
@@ -17,6 +19,10 @@ const SIN_FIRMAR = 365, FIRMADO = 6 * 365 + 2;
 const resumen = (v) => createHash('sha256').update(v).digest('hex');
 const sinPermiso = () => new HttpsError('permission-denied', 'Este contrato no es tuyo.');
 const pruebas = (ref) => ref.collection('privado').doc('pruebas');
+/** El contrato en PDF para adjuntar. Si no se pudiera hacer, el correo sale igual y se puede descargar desde la web. */
+const enPdf = async (c) => {
+  try { return [{ nombre: nombrePdf(c), datos: await pdfContrato(c) }]; } catch (err) { logger.error('No se pudo hacer el PDF', err); return []; }
+};
 const enlaceSocio = (id) => `${WEB_URL.value()}/#contrato-${id}`;
 
 function numero(v, campo, min, max) {
@@ -95,11 +101,12 @@ export const proponerContrato = onCall(conCorreo, async (req) => {
   const enlace = llave ? `${WEB_URL.value()}/contrato/#${o.cid}.${llave}` : enlaceSocio(o.cid);
   await enviar({
     a: o.b.email,
+    adjuntos: await enPdf({ modelo: o.modelo, titulo: o.titulo, a, b: o.b, texto: cuerpo, firmas: {} }),
     asunto: version > 1 ? `${a.nombre} ha corregido el contrato` : `${a.nombre} te manda el contrato de la obra`,
     html: plantilla({
       titulo: version > 1 ? 'El contrato, corregido' : 'Tu contrato está listo',
       parrafos: [`<b>${esc(a.nombre)}</b> ha escrito lo que habéis hablado: qué se hace, cuánto cuesta, cuándo se paga y cuándo se termina.`,
-        'Léelo con calma. Si está bien, lo firmas desde ahí mismo. Si algo no cuadra, pide el cambio y te lo corrigen.'],
+        'Léelo con calma. Lo tienes también en PDF en este correo. Si está bien, lo firmas desde el botón. Si algo no cuadra, pide el cambio y te lo corrigen.'],
       boton: { texto: 'Leer el contrato', url: enlace },
       ...(llave ? { nota: 'Este enlace es solo tuyo: sirve para firmar en tu nombre. No se lo pases a nadie.' } : {}),
     }),
@@ -135,6 +142,15 @@ const paraVer = (c) => ({
 
 /** Lo que ve el cliente al abrir su enlace, sin cuenta. */
 export const verContrato = onCall(async (req) => paraVer((await parte(req)).c));
+
+/** El contrato en PDF, para descargar. Lo piden las dos partes (el cliente, con su enlace) y el equipo del club. */
+export const descargarContrato = onCall(async (req) => {
+  const c = !req.data?.llave && ['admin', 'moderador'].includes(req.auth?.token.rol)
+    ? (staff(req), (await db.doc(`contratos/${texto(req.data?.id, 'contrato', { max: 200 }).replaceAll('/', '')}`).get()).data())
+    : (await parte(req)).c;
+  if (!c) throw new HttpsError('not-found', 'Ese contrato no existe.');
+  return { nombre: nombrePdf(c), pdf: (await pdfContrato(c)).toString('base64') };
+});
 
 const prueba = (req) => ({ ip: req.rawRequest?.ip || '', navegador: String(req.rawRequest?.headers?.['user-agent'] || '').slice(0, 200), en: Timestamp.now() });
 async function marcarObra(tx, c, id, estado) {
@@ -199,15 +215,17 @@ export const firmarContrato = onCall(conCorreo, async (req) => {
     await marcarObra(tx, v, ref.id, 'firmado');
     return { ...v, firmas: { ...v.firmas, a: firma } };
   });
-  const cuando = (t) => t.toDate().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'long', timeStyle: 'short' });
-  const copia = (url) => plantilla({
+  const adjuntos = await enPdf(c);
+  const copia = (otro, url) => plantilla({
     titulo: 'Contrato firmado',
-    parrafos: ['Ya está firmado por las dos partes. Guarda este correo: es tu copia.',
-      ...c.texto.map((x) => `<b>${esc(x.titulo)}</b><br>${x.parrafos.map(esc).join('<br>')}`),
-      `<b>Firmas</b><br>${['b', 'a'].map((k) => `${esc(c.firmas[k].nombre)} (${esc(c.firmas[k].nif)}), ${cuando(c.firmas[k].en)}`).join('<br>')}<br>Huella del texto: ${c.huella}`],
+    parrafos: [`Tu contrato con <b>${esc(otro)}</b> ya está firmado por los dos.`,
+      adjuntos.length ? 'Lo tienes en <b>PDF</b> en este correo, con las dos firmas, el día y la hora. Guárdalo: es tu copia.' : 'Entra para descargarlo en PDF y guardar tu copia.',
+      'Ya se puede empezar. Si hay que cambiar algo durante la obra, ponedlo por escrito antes de hacerlo.'],
     ...(url ? { boton: { texto: 'Ver el contrato', url } } : {}),
+    nota: `Huella del texto: ${c.huella}`,
   });
-  await Promise.all([[c.a.email, enlaceSocio(ref.id)], [c.b.email, c.b.uid ? enlaceSocio(ref.id) : '']].map(([a, url]) => enviar({ a, asunto: `Contrato firmado: ${c.titulo}`, html: copia(url), responderA: a === c.a.email ? c.b.email : c.a.email })));
+  await Promise.all([[c.a, c.b, enlaceSocio(ref.id)], [c.b, c.a, c.b.uid ? enlaceSocio(ref.id) : '']]
+    .map(([a, otro, url]) => enviar({ a: a.email, asunto: `Contrato firmado: ${c.titulo}`, html: copia(otro.nombre, url), responderA: otro.email, adjuntos })));
   await auditar(quien, 'contrato-firmado', { id: ref.id, huella: c.huella });
   return { ok: true, estado: 'firmado' };
 });

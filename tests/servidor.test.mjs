@@ -214,13 +214,38 @@ test('contrato con el cliente: solo entra con el enlace de su correo, firman los
   assert.ok(JSON.stringify(d.texto).includes('14 días'));
   await falla(cliente.call('firmarContrato', { id, llave, version: 2, huella: d.huella, acepto: true }), 'permission-denied');
   await falla(socios.vip3.call('avanzarContrato', { id, accion: 'pagado', i: 0 }), 'failed-precondition');
+  const enPdf = async (quien, datos) => { const x = await quien.call('descargarContrato', datos); return { nombre: x.nombre, datos: Buffer.from(x.pdf, 'base64') }; };
+  const borrador = await enPdf(cliente, { id, llave });
+  assert.ok(borrador.nombre.startsWith('Contrato sin firmar'), borrador.nombre);
+  await falla(cliente.call('descargarContrato', { id }), 'permission-denied');
+  await falla(cliente.call('descargarContrato', { id, llave: uno.llave }), 'permission-denied');
+  await falla(socios.vip2.call('descargarContrato', { id }), 'permission-denied');
   await socios.vip3.call('firmarContrato', { id, version: 2, huella: d.huella, acepto: true });
+  for (const x of [await enPdf(cliente, { id, llave }), await enPdf(socios.vip3, { id }), await enPdf(admin, { id })]) {
+    assert.equal(x.nombre, 'Contrato firmado - Obra en Palma.pdf');
+    assert.equal(x.datos.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(x.datos.length > 15000 && x.datos.length < 300000, `pesa ${x.datos.length}`);
+  }
   await falla(cliente.call('avanzarContrato', { id, llave, accion: 'pagado', i: 0 }), 'permission-denied');
   await socios.vip3.call('avanzarContrato', { id, accion: 'pagado', i: 0 });
   const f = (await D.doc(`contratos/${id}`).get()).data();
   assert.deepEqual([f.pagos[0].importe, !!f.pagos[0].pagado, f.pagos[1].importe, f.pagos[1].pagado], [1240, true, 1860, null]);
   await socios.vip3.call('avanzarContrato', { id, accion: 'terminado' });
   assert.equal((await socios.vip3.call('verSolicitudes')).lista.find((x) => x.id === sol).contrato.estado, 'terminado');
+});
+
+test('el PDF viaja adjunto en el correo', async () => {
+  const antes = { fetch: globalThis.fetch, emu: process.env.FUNCTIONS_EMULATOR };
+  delete process.env.FUNCTIONS_EMULATOR; process.env.RESEND_API_KEY = 're_prueba';
+  let mandado;
+  globalThis.fetch = async (_, o) => { mandado = JSON.parse(o.body); return { ok: true }; };
+  try {
+    const { enviar } = await import('../functions/correo.js');
+    await enviar({ a: 'x@x.es', asunto: 'Contrato', html: '<p>hola</p>', adjuntos: [{ nombre: 'Contrato.pdf', datos: Buffer.from('%PDF-1') }] });
+    assert.deepEqual(mandado.attachments, [{ filename: 'Contrato.pdf', content: Buffer.from('%PDF-1').toString('base64') }]);
+    await enviar({ a: 'x@x.es', asunto: 'Sin nada', html: '<p>hola</p>' });
+    assert.equal(mandado.attachments, undefined);
+  } finally { globalThis.fetch = antes.fetch; if (antes.emu) process.env.FUNCTIONS_EMULATOR = antes.emu; }
 });
 
 test('si el club cambia de empresa, el contrato a medias y su enlace dejan de valer', async () => {
@@ -306,6 +331,57 @@ test('calendario: convocar, invitar, contestar y anular', async () => {
   // Queda una de cada para comprobar después que borrar la cuenta las limpia.
   socios.club = club.id;
   socios.suya = (await gratis.call('crearEvento', { ...base, para: 'todos' })).id;
+});
+
+// ── El asistente ──
+const espera = async (f, que) => { for (let i = 0; i < 40; i++) { const v = await f(); if (v) return v; await new Promise((ok) => setTimeout(ok, 250)); } throw new Error(`No llega: ${que}`); };
+
+test('el asistente resuelve dudas y prepara la obra sin guardar ni ver datos personales', async () => {
+  const p = await como('curioso@x.test');
+  const a = await p.call('hablar', { mensaje: '¿Cuánto cuesta pedir presupuesto?', pagina: 'reformas' });
+  assert.match(a.respuesta, /gratis/);
+  assert.equal(a.lista, false);
+  let r;
+  for (const mensaje of ['Reforma de baño, soy Pep, 612 34 56 78, pep@x.es', 'Cambiar bañera por ducha', 'En Inca', 'Lo antes posible', '6.000 a 15.000 €']) r = await p.call('hablar', { charla: a.charla, mensaje });
+  assert.equal(r.charla, a.charla);
+  assert.equal(r.lista, true);
+  assert.deepEqual([r.obra.gremio, r.obra.zona, r.obra.plazo], ['reformas', 'Inca', 'Lo antes posible']);
+  const guardado = JSON.stringify((await D.doc(`charlas/${a.charla}`).get()).data());
+  assert.ok(!/612|pep@x/.test(guardado), 'teléfono y correo se tapan');
+  assert.ok((await D.doc(`charlas/${a.charla}`).get()).data().caduca.toMillis() < Date.now() + 31 * 864e5);
+});
+
+test('el asistente nunca enseña un precio, se apaga sin romper nada y tiene tope', async () => {
+  const p = await como('curioso@x.test');
+  const x = await p.call('hablar', { mensaje: 'precio trampa' });
+  assert.ok(!/4\.500/.test(x.respuesta), x.respuesta);
+  assert.equal((await p.call('hablar', { mensaje: 'ia caída' })).apagado, true);
+  assert.equal((await p.call('hablar', { mensaje: 'hola', web: 'robot' })).apagado, true);
+  await falla(p.call('hablar', { mensaje: 'a'.repeat(800) }), 'invalid-argument');
+  await D.doc(`charlas/${x.charla}`).update({ n: 24 });
+  assert.equal((await p.call('hablar', { charla: x.charla, mensaje: 'otra más' })).lleno, true);
+  // Una charla inventada no abre la de nadie: empieza otra.
+  assert.notEqual((await p.call('hablar', { charla: '../socios/x', mensaje: 'hola' })).charla, '../socios/x');
+});
+
+test('una duda que no sabe va al equipo, solo con permiso', async () => {
+  const p = await como('curioso@x.test');
+  assert.equal((await p.call('hablar', { mensaje: '¿Trabajáis en Marte?' })).pasarDuda, true);
+  await falla(p.call('mandarDuda', { email: 'c@x.es', duda: '¿Trabajáis en Marte?' }), 'failed-precondition');
+  await falla(p.call('mandarDuda', { email: 'mal', duda: '¿Trabajáis en Marte?', aceptaPrivacidad: true }), 'invalid-argument');
+  assert.equal((await p.call('mandarDuda', { email: 'c@x.es', duda: '¿Trabajáis en Marte?', aceptaPrivacidad: true })).ok, true);
+});
+
+test('cada cliente llega ya filtrado: listo, le falta algo o solo mira', async () => {
+  await Promise.all((await D.collection('limites').get()).docs.map((x) => x.ref.delete()));
+  const p = await como('curioso@x.test');
+  const pide = async (descripcion, plazo = 'Lo antes posible') => (await p.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Inca', descripcion, plazo, nombre: 'Pau Mas', email: 'pau@x.es', aceptaPrivacidad: true })).id;
+  const filtro = (id) => espera(async () => (await D.doc(`solicitudes/${id}`).get()).data().filtro, 'el filtro');
+  const [a, b, c, d] = [await pide('Tengo goteras en el tejado de casa.'), await pide('Quiero hacer cosas en casa, ya diré.'), await pide('Cuánto vale una cocina nueva.', 'Solo quiero saber el precio'), await pide('Con la ia caída también llega.')];
+  const [fa, fb, fc] = await Promise.all([a, b, c].map(filtro));
+  assert.deepEqual([fa.clase, fa.gremio], ['listo', 'cubiertas'], 'corrige el oficio');
+  assert.deepEqual([fb.clase, fb.falta.length, fc.clase], ['falta', 2, 'mira']);
+  assert.equal((await D.doc(`solicitudes/${d}`).get()).data().filtro, undefined, 'sin IA, el cliente llega igual');
 });
 
 test('protección de datos: descargar y borrar mi cuenta', async () => {
