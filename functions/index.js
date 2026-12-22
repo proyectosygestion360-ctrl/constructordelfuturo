@@ -11,11 +11,13 @@ import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
-import { GREMIOS, ZONAS, DECALOGO_VERSION, HORAS_VIP, PLANES } from './club.js';
+import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
+import { marcarCharla } from './charlas.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
-export { hablar, mandarDuda, filtrarCliente } from './asistente.js';
+export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
+export { completarAlta, pedirAlta, verAlta, confirmarAlta } from './alta.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -87,82 +89,6 @@ export const recuperarClave = onCall(conCorreo, async (req) => {
     }),
   });
   return { ok: true };
-});
-
-/** Alta como socio: ficha, firma del decálogo y consentimientos. */
-export const completarAlta = onCall(conCorreo, async (req) => {
-  const a = verificada(req);
-  const d = req.data || {};
-  if (d.decalogo !== DECALOGO_VERSION) throw new HttpsError('failed-precondition', 'Firma la versión vigente del decálogo.');
-  if (d.aceptaCondiciones !== true || d.aceptaPrivacidad !== true) {
-    throw new HttpsError('failed-precondition', 'Tienes que aceptar las condiciones y la política de privacidad.');
-  }
-  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, 8) : [];
-  if (!gremios.length || gremios.some((g) => !GREMIOS.includes(g))) throw new HttpsError('invalid-argument', 'Elige al menos un oficio.');
-  const ficha = {
-    nombre: texto(d.nombre, 'nombre de empresa', { min: 2, max: 80 }),
-    tipo: deLista(d.tipo, ['empresa', 'autonomo'], 'tipo'),
-    gremios,
-    sistemas: Array.isArray(d.sistemas) ? d.sistemas.slice(0, 7).map(String) : [],
-    zona: deLista(d.zona, ZONAS, 'municipio'),
-    tamano: opcional(d.tamano, 10),
-    anos: Math.max(0, Math.min(99, parseInt(d.anos, 10) || 0)),
-    web: opcional(d.web, 120),
-    sobre: opcional(d.sobre, 1500),
-    servicios: Array.isArray(d.servicios) ? d.servicios.slice(0, 8).map((s) => opcional(s, 80)).filter(Boolean) : [],
-    disponible: true,
-    estadoAgenda: 'Disponible',
-    logo: '',
-    fotos: [],
-  };
-  const firma = texto(d.firma, 'nombre de quien firma', { min: 3, max: 80 });
-  const ref = db.doc(`usuarios/${a.uid}`);
-  const prev = (await ref.get()).data() || {};
-  if (prev.rol === 'socio' || prev.rol === 'moderador') throw new HttpsError('already-exists', 'Ya eres socio del club.');
-  if (prev.rol === 'pausado') throw new HttpsError('permission-denied', 'Tu cuenta está en pausa. Escríbenos para hablarlo.');
-  const rol = prev.rol === 'admin' ? 'admin' : 'socio';
-  const plan = prev.plan || 'gratis';
-  const batch = db.batch();
-  batch.set(ref, {
-    email: a.token.email.toLowerCase(), rol, plan, estado: rol === 'admin' ? 'activo' : 'pendiente',
-    decalogo: { version: DECALOGO_VERSION, firmadoPor: firma, firmadoEn: ahora() },
-    consentimientos: {
-      condiciones: ahora(), privacidad: ahora(), comunicaciones: d.comunicaciones === true,
-      textoVersion: d.textoVersion || DECALOGO_VERSION,
-    },
-    alta: ahora(),
-  }, { merge: true });
-  batch.set(db.doc(`socios/${a.uid}`), {
-    ...ficha, plan, orden: orden(plan), valoracion: { suma: 0, n: 0 },
-    estado: rol === 'admin' ? 'activo' : 'pendiente', verificado: false, creado: ahora(), actualizado: ahora(),
-  });
-  await batch.commit();
-  await auth.setCustomUserClaims(a.uid, { rol, plan });
-
-  await Promise.all([
-    enviar({
-      a: a.token.email,
-      asunto: 'Bienvenido al Club del Constructor',
-      html: plantilla({
-        titulo: `Bienvenido, ${esc(ficha.nombre)}`,
-        parrafos: [
-          'Has firmado el decálogo del club. Ya puedes entrar en la plataforma, completar tu ficha con fotos y hablar con otros socios.',
-          'Revisamos cada alta a mano. En cuanto la aprobemos, tu ficha aparecerá en el directorio público.',
-        ],
-        boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` },
-      }),
-    }),
-    correosStaff().then((to) => enviar({
-      a: to,
-      asunto: `Nueva alta pendiente: ${ficha.nombre}`,
-      html: plantilla({
-        titulo: 'Nueva alta pendiente',
-        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado el decálogo y espera aprobación.`],
-        boton: { texto: 'Revisar altas', url: `${WEB_URL.value()}/#admin` },
-      }),
-    })),
-  ]);
-  return { ok: true, refrescar: true };
 });
 
 // ── Administración ──────────────────────────────────────────────────────
@@ -279,6 +205,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
     .set(ref.collection('privado').doc('contacto'), { ...contacto, caduca })
     .commit();
 
+  await marcarCharla(d.charla, { resultado: 'obra', quien: 'cliente', nombre: contacto.nombre, solicitud: ref.id });
   // Al equipo le avisa filtrarCliente (asistente.js), que mira antes si está listo para llamar.
   await enviar({
     a: contacto.email,
@@ -647,7 +574,7 @@ export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, dudas] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
@@ -656,6 +583,7 @@ export const exportarMisDatos = onCall(async (req) => {
     db.collection('eventos').where('autor', '==', a.uid).get(),
     db.collection('eventos').where('invitados', 'array-contains', a.uid).get(),
     contratosDe(a.uid),
+    a.token.email_verified ? db.collection('dudas').where('email', '==', a.token.email).get() : { docs: [] },
   ]);
   const mensajes = [];
   for (const c of conv.docs) {
@@ -672,6 +600,7 @@ export const exportarMisDatos = onCall(async (req) => {
     calendario: json(agenda),
     invitaciones: json(invitaciones).map(({ id, titulo, fecha, hora, lugar, van }) => ({ id, titulo, fecha, hora, lugar, voy: van.includes(a.uid) })),
     contratos: json(contratos),
+    dudas: json(dudas).map(({ duda, respuesta, creada }) => ({ duda, respuesta, creada })),
     mensajes,
   };
 });
@@ -713,6 +642,8 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
     writer.delete(d.ref.collection('privado').doc('pruebas'));
     writer.delete(d.ref);
   });
+  // Lo que dejó por el asistente de la web: sus dudas y su petición de alta.
+  for (const c of ['dudas', 'altas']) (await db.collection(c).where('email', '==', email).get()).forEach((d) => writer.delete(d.ref));
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));
   await writer.close();

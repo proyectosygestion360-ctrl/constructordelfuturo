@@ -173,7 +173,7 @@ export const HERO_PROMPTS = [
 ];
 
 // Fotos de ejemplo (generadas con IA) para las fichas: la primera es la portada y el resto, la galería.
-const foto = (n) => `img/obras/${n}.webp`;
+const foto = (n) => `img/obra/${n}.webp`;
 const FOTOS = {
   nivelia: ['cocina', 'bano', 'interior', 'alicatado'],
   tubex: ['bano'],
@@ -434,7 +434,7 @@ export function seed() {
       comments: [],
     },
     {
-      id: 'p5', by: 'cubernor', cat: 'obras', date: hoursAgo(9), likes: ['brava', 'taller-olmo', 'nivelia', 'hormipilar', 'alucris', 'tubex'], photo: 'img/obras/tejado.webp',
+      id: 'p5', by: 'cubernor', cat: 'obras', date: hoursAgo(9), likes: ['brava', 'taller-olmo', 'nivelia', 'hormipilar', 'alucris', 'tubex'], photo: 'img/obra/tejado.webp',
       text: 'Terminada la cubierta de teja árabe en Sóller: 160 m², aislamiento nuevo y canalones de zinc. El cliente nos ha dado permiso para enseñarla.',
       comments: [{ by: 'nivelia', text: 'Qué remate en el alero. Buen trabajo.', date: hoursAgo(6) }],
     },

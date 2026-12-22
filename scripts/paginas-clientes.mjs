@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
 
-const V = 22;
+const V = 23;
 const WEB = 'https://elclubdelconstructor.org';
 export const TIPOS = [
   { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',
@@ -121,7 +121,7 @@ function pagina(t) {
 <section class="s suena"><div class="w">
   <h2>¿Te <b>suena</b>?</h2>
   <ul><li>Llamas a tres y no te contesta ninguno.</li><li>Te dan un precio y acabas pagando otro.</li><li>Te dicen dos semanas y son dos meses.</li></ul>
-  <div class="filtro"><img src="/img/web/club-cuadrilla.webp" alt="Una cuadrilla de constructores en una obra de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Aquí no entra <b>cualquiera</b>.</h3>
+  <div class="filtro"><img src="/img/web/club-cuadrilla-2.webp" alt="Una cuadrilla de constructores en una obra de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Aquí no entra <b>cualquiera</b>.</h3>
     <ol>${[['Firma 10 normas', 'Con nombre y apellidos: precio claro, cumplir lo pactado y dar la cara al terminar.'], ['La revisamos a mano', 'Una persona del club mira quién es y qué hace antes de dejarla entrar.'], ['La elegimos para ti', 'Por el tipo de obra y por la zona. No por quién llega primero.']].map(([a, b]) => `<li><i>${i('ok', 18)}</i><span><b>${a}</b>${b}</span></li>`).join('')}</ol>
     <a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div>
 </div></section>

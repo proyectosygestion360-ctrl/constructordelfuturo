@@ -1,6 +1,8 @@
 // La plataforma por dentro: barra de agenda, botones redondos, inicio de cada persona
 // y panel de control del equipo. Nada de la web pública entra aquí.
 import { state, me, company, rating, myThreads, completeness, level } from './store.js';
+import { dudasNuevas, resumen } from './secretaria.js';
+import { esfera } from './chat.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
 import { icon, esc, gremio, emblem, avatar, ago } from './ui.js';
@@ -18,6 +20,7 @@ export const enClub = () => esStaff() && (!!me()?.club || tb.modo === 'club');
 
 const altasPend = () => nube.admin.usuarios.filter((x) => x.estado === 'pendiente');
 const sinLeer = () => myThreads().filter((t) => t.unread).length;
+const dib = (ic, t) => (ic === 'orbe' ? esfera() : icon(ic, t));
 const num = (n) => (n ? `<em class="dot">${n}</em>` : '');
 
 /* ---------- menú ---------- */
@@ -27,6 +30,7 @@ function secciones() {
     ['panel', 'home', 'Inicio', ['panel']],
     ['altas', 'user', 'Altas', ['altas'], altasPend().length],
     ['clientes', 'megaphone', 'Clientes', ['clientes'], nube.admin.solicitudes.length],
+    ['asistente', 'orbe', 'Asistente', ['asistente'], dudasNuevas().length],
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
@@ -56,6 +60,8 @@ function avisos() {
   const n = (k, uno, varios) => (k === 1 ? uno : `${k} ${varios}`);
   if (enClub() && a) l.push(['altas', 'user', n(a, 'Una persona espera tu aprobación', 'personas esperan tu aprobación')]);
   if (enClub() && s) l.push(['clientes', 'megaphone', n(s, 'Un cliente nuevo pide obra', 'clientes nuevos piden obra')]);
+  const d = enClub() ? dudasNuevas().length : 0;
+  if (d) l.push(['asistente', 'chat', n(d, 'Una duda de la web por contestar', 'dudas de la web por contestar')]);
   const k = enClub() ? 0 : porFirmar();
   if (k) l.push(['obras', 'doc', n(k, 'Tienes un contrato por hacer o firmar', 'contratos por hacer o firmar')]);
   if (i) l.push(['reuniones', 'handshake', n(i, 'Te han invitado a una reunión', 'invitaciones por contestar')]);
@@ -101,7 +107,7 @@ export function armazon(route) {
         <div class="pop cta" hidden>${cuenta(u)}</div>
       </div>
     </header>
-    <nav class="rail" aria-label="Secciones">${secciones().map(([h, ic, t, names, n]) => `<a href="#${h}" ${cur(names)}><i>${icon(ic, 21)}${num(n)}</i><span>${t}</span></a>`).join('')}</nav>
+    <nav class="rail" aria-label="Secciones">${secciones().map(([h, ic, t, names, n]) => `<a href="#${h}" ${cur(names)}><i>${dib(ic, 21)}${num(n)}</i><span>${t}</span></a>`).join('')}</nav>
     <div class="topbar glass">
       <a class="brand" href="#panel" aria-label="El Club del Constructor">${emblem(32)}<span>${enClub() ? 'Control del club' : 'El Club del Constructor'}</span></a>
       <div class="right">
@@ -128,7 +134,7 @@ export function tabbar(route) {
 /** Todas las secciones y la cuenta, para el móvil. */
 export function masModal(route) {
   return `<div class="hoja mas"><h2>${enClub() ? 'Control del club' : 'Todo tu club'}</h2><ul>${secciones().filter(([h]) => h !== 'panel').map(([h, ic, t, names, n]) =>
-    `<li><a href="#${h}" ${names.includes(route.name) ? 'aria-current="page"' : ''}><i>${icon(ic, 20)}</i><b>${t}</b>${num(n)}</a></li>`).join('')}</ul>
+    `<li><a href="#${h}" ${names.includes(route.name) ? 'aria-current="page"' : ''}><i>${dib(ic, 20)}</i><b>${t}</b>${num(n)}</a></li>`).join('')}</ul>
     <div class="hoja-cta pop">${cuenta(me())}</div></div>`;
 }
 
@@ -186,8 +192,7 @@ function notchJob(j, u) {
 }
 
 
-const disco = '<span class="disco" aria-hidden="true"></span>';
-const titular = (antes, despues, leido) => `<h1 class="st-title${leido.length > 17 ? ' largo' : ''}"><span class="sr">${leido}</span><span aria-hidden="true">${antes}${disco}${despues}</span></h1>`;
+const titular = (html, leido) => `<h1 class="st-title${leido.length > 17 ? ' largo' : ''}">${html}</h1>`;
 const dato = (href, cifra, t, p) => `<li><a href="${href}">${cifra}<span><b>${t}</b>${p}</span></a></li>`;
 const crearPop = () => `<div class="tb-pop st-new"><button class="newp" type="button" data-act="abrir-pop" aria-expanded="false"><i>${icon('plus', 19)}</i>Crear</button><div class="pop hoja" hidden><ul>${cosasHtml()}</ul></div></div>`;
 const fila = (id, t, enlace, chips, cuerpo) => `<section class="st-sec" aria-labelledby="${id}">
@@ -251,7 +256,7 @@ export function panel() {
   return `<section class="page studio">
     <div class="wrap">
       <header class="st-head">
-        ${titular('H', `la, <b>${esc(nombre)}</b>`, `Hola, ${esc(nombre)}`)}
+        ${titular(`Hola, <b>${esc(nombre)}</b>`, `Hola, ${nombre}`)}
         ${crearPop()}
         <ul class="st-stats">
           ${dato('#reuniones', reel(reus, 'reus'), 'Reuniones', 'en camino')}
@@ -272,7 +277,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=22" alt="" width="960" height="640"><video src="video/saludo.mp4?v=22" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=23" alt="" width="960" height="640"><video src="video/saludo.mp4?v=23" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -318,7 +323,7 @@ function control() {
   return `<section class="page studio control">
     <div class="wrap">
       <header class="st-head">
-        ${titular('C', 'ntrol <b>del club</b>', 'Control del club')}
+        ${titular('Control <b>del club</b>', 'Control del club')}
         ${crearPop()}
         <ul class="st-stats">
           ${dato('#altas', reel(altas.length, 'altas'), 'Altas', 'por aprobar')}
@@ -328,16 +333,18 @@ function control() {
       </header>
       ${piden ? `<p class="st-nota">${icon('crown', 17)}<span><b>${piden === 1 ? 'Un socio pide' : `${piden} socios piden`} otro plan.</b> <a class="textlink" href="#socios">Ver quién</a></span></p>` : ''}
       <div class="solo-movil">${G.barra()}</div>
+      <div class="solo-movil">${resumen()}</div>
       <div class="st-grid">
         <div class="st-main">${fila1}${fila2}</div>
         <aside class="st-side">
           <div class="vent foto">
-            <img src="img/web/club-juntos.webp" alt="">
+            <img src="img/web/club-juntos-2.webp" alt="">
             <span class="v-top"><i></i>${prox ? 'Próxima reunión del club' : 'Reuniones del club'}</span>
             <span class="v-pie">${prox ? G.resumen(prox) : '<b>Todavía no hay ninguna</b><small>Un desayuno es un buen comienzo.</small>'}
               <button type="button" class="btn sm" ${prox ? `data-act="ev-ver" data-id="${prox.id}"` : 'data-act="ev-nuevo" data-club="1"'}><span>${prox ? 'Ver' : 'Convocar'}</span></button></span>
           </div>
           <section class="st-dark" aria-label="Lo último del club">
+            ${resumen()}
             ${vacio ? '' : `<div class="dk"><p class="dk-h">Que entren más constructores</p><p class="dk-p">Manda el enlace de alta a tu grupo. Entrar es gratis.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}
             ${mensajesDk(me())}
             ${comunidadDk()}

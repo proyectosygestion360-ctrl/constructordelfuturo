@@ -6,8 +6,9 @@ import { montarChat } from './chat.js';
 import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
+import * as S from './secretaria.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=22';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=23';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -35,9 +36,9 @@ let lastRoute = '';
 
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
 const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
-const PUBLIC = ['inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
+const PUBLIC = ['confirmar', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
-const EQUIPO = ['altas', 'registro', 'directorio'];
+const EQUIPO = ['asistente', 'altas', 'registro', 'directorio'];
 const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
@@ -46,7 +47,7 @@ function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   if (!h) return { name: 'inicio' };
   if (SIMPLE.includes(h)) return { name: h };
-  const m = h.match(/^(socio|trabajo|chat|contrato)-(.+)$/);
+  const m = h.match(/^(socio|trabajo|chat|contrato|confirmar)-(.+)$/);
   if (m) return { name: m[1], id: m[2] };
   return { name: 'inicio', anchor: h };
 }
@@ -84,6 +85,13 @@ function render() {
   if (route.name === 'alta' && me() && (!me().club || verificando)) { verificando = false; return ir('panel'); }
   if (route.name === 'entrar' && nube.user) { const to = after || (me() ? 'panel' : 'alta'); after = null; return ir(to); }
   const club = T.enClub();
+  if (route.name === 'confirmar') {
+    if (!R()) return ir('alta');
+    if (C.conf.llave !== route.id) {
+      Object.assign(C.conf, { llave: route.id, d: null, error: '' });
+      llamar('verAlta', { llave: route.id }).then((d) => { C.conf.d = d; }, (e) => { C.conf.error = explicar(e); }).then(() => { if (parse().name === 'confirmar') render(); });
+    }
+  }
 
   if (route.name === 'chat') {
     const t = threadWith(route.id);
@@ -114,6 +122,8 @@ function render() {
     contrato: () => K.ver(route.id),
     clientes: () => (club ? A.clientes() : V.clientes()),
     altas: () => A.altas(),
+    asistente: () => S.asistente(),
+    confirmar: () => C.confirmar(),
     registro: () => A.cambios(),
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
@@ -175,7 +185,7 @@ function titleFor(r) {
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
-    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
+    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
@@ -449,13 +459,16 @@ const actions = {
     const v = el.dataset.ver;
     el.closest('.reparto').querySelectorAll('li').forEach((l) => { l.hidden = !!v && !l.dataset.es.split(' ').includes(v); });
   },
+  'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
+  'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
+  async 'as-fuera'(el) { if (await servidor(() => acc.contestarDuda(el.dataset.id), { el })) toast('Apuntada como contestada.'); },
   'adm-ver'(el) { A.filtro.obra = el.dataset.ver; render(); },
   async 'copiar-alta'() {
     closeModal();
     try { await navigator.clipboard.writeText(A.ENLACE_ALTA); toast('Enlace copiado. Pégalo en tu grupo de WhatsApp.'); }
     catch { toast(`Este es el enlace: ${A.ENLACE_ALTA.replace('https://', '')}`); }
   },
-  'ver-alex'() { openModal('<video class="v-grande" src="video/alex.mp4?v=7" poster="video/alex.jpg?v=7" controls autoplay playsinline></video>', { mid: true }); },
+  'ver-alex'() { openModal('<video class="v-grande" src="video/alex.mp4?v=8" poster="video/alex.jpg?v=8" controls autoplay playsinline></video>', { mid: true }); },
   'avisar-pub'() { toast('Apuntado. Te avisamos en cuanto abra.'); },
 
   menu(el) {
@@ -694,6 +707,26 @@ const forms = {
     if (!/^\S+@\S+\.\S+$/.test(email)) return fail('rg-err', 'Revisa el correo: le falta algo.');
     if (pass.length < 8) return fail('rg-err', 'La contraseña necesita al menos 8 caracteres.');
     await servidor(() => acc.registrar(email, pass), { el: form, err: 'rg-err' });
+  },
+
+  async confirmar(form, d) {
+    const pass = d.get('pass');
+    if (pass.length < 8) return fail('cf-err', 'La contraseña necesita al menos 8 caracteres.');
+    const ok = await servidor(async () => {
+      const r = await llamar('confirmarAlta', { llave: C.conf.llave, pass });
+      C.conf.d = { ...C.conf.d, hecha: true };
+      await acc.entrar(r.email, pass);
+      return true;
+    }, { el: form, err: 'cf-err' });
+    if (!ok) return;
+    toast('Ya estás dentro. Revisamos tu ficha para publicarla en el directorio.', { href: '#mi-ficha', label: 'Completar mi ficha' });
+    after = null; go('panel');
+  },
+
+  async contestar(form, d) {
+    const id = form.dataset.id, texto = d.get('texto').trim();
+    if (texto.length < 2) return fail(`du-err-${id}`, 'Escribe la respuesta.');
+    if (await servidor(() => acc.contestarDuda(id, texto), { el: form, err: `du-err-${id}` })) { clearDrafts(form); toast('Enviada. Le llega a su correo.'); }
   },
 
   async entrar(form, d) {
@@ -1221,7 +1254,7 @@ arrancar(render).then((real) => {
     render();
     // En la web de fuera. Dentro de la plataforma no sale (lo esconde css/chat.css).
     montarChat({ pagina: 'inicio', llamar, origen: { pagina: 'inicio' }, nombres: { gremio: (id) => GREMIOS.find((g) => g.id === id)?.name || 'Obra' },
-      saludo: 'Hola. Pregúntame lo que quieras del club, o cuéntame la obra que quieres hacer.', opciones: ['¿Qué gano si entro?', '¿Cuánto cuesta entrar?', 'Quiero reformar mi casa'] });
+      saludo: 'Hola. Resuelvo tus dudas, te preparo el alta en el club o te ayudo a pedir una obra. ¿Qué necesitas?', opciones: ['Quiero entrar en el club', '¿Qué gano si entro?', 'Quiero reformar mi casa'] });
     return;
   }
   const hot = window.claude?.hot;

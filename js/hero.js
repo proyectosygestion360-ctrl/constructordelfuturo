@@ -103,7 +103,7 @@ function draw(cards, T) {
     // cada vuelta estrena foto: la del lado derecho va seis por delante, así no coinciden a la vista
     const born = turn * POOL - c.j;
     const photo = PHOTOS[mod(born + (c.wall === 'r' ? 6 : 0), PHOTOS.length)];
-    if (photo !== c.photo) { c.photo = photo; c.el.style.backgroundImage = `url("img/obras/${photo}.webp")`; }
+    if (photo !== c.photo) { c.photo = photo; c.el.style.backgroundImage = `url("img/obra/${photo}.webp")`; }
     if (u >= span) { if (c.on) { c.on = false; c.el.style.visibility = 'hidden'; } continue; }
     const q = rectAt(rows, u);
     if (q[1] < g.min || q[0] > g.max) { if (c.on) { c.on = false; c.el.style.visibility = 'hidden'; } continue; }

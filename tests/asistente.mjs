@@ -3,6 +3,7 @@
 // Uso (con los emuladores y el servidor en marcha, como en recorrido.mjs): node tests/asistente.mjs [carpeta-de-capturas]
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 
 process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
 process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
@@ -36,7 +37,7 @@ async function pagina(url, movil) {
   p.captura = async (n) => { await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}.png` }); };
   p.dice = (t) => p.locator('.ch-l').getByText(t, { exact: false }).last().waitFor({ timeout: 15000 });
   p.pulsa = (t) => p.locator('.ch-o button', { hasText: t }).click();
-  p.escribe = async (t) => { await p.fill('#ch-t', t); await p.press('#ch-t', 'Enter'); };
+  p.escribe = async (t, c = '#ch-t') => { await p.fill(c, t); await p.press(c, 'Enter'); };
   await p.goto(WEB + url);
   return p;
 }
@@ -58,6 +59,36 @@ async function cliente(movil, n) {
   ok(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no se sale de la pantalla');
   await c.keyboard.press('Escape'); ok(!(await c.isVisible('.ch-v')), 'se cierra');
 }
+/** La ventana de pedir presupuesto: empieza sabiendo qué, dónde y cuándo, y termina con la obra mandada. */
+async function ventana(movil, n) {
+  const c = await pagina('reformas/banos/', movil);
+  await c.click('[data-campo=donde] .bf'); await c.click('[data-zona=Inca]'); await c.click('[data-cuando="Lo antes posible"]');
+  await c.click('.busca [type=submit]'); await c.waitForSelector('.ficha[open] .charla'); await c.dice('reformar el baño en Inca, lo antes posible'); await c.captura(`${n}-abre`);
+  await c.locator('.charla .varias button').first().click(); await c.locator('.charla .varias button').nth(1).click(); await c.captura(`${n}-marca`); await c.click('.charla .sigue');
+  await c.dice('?'); await c.escribe('Quiero plato de ducha', '#fi-t'); await c.pulsa('6.000 a 15.000');
+  await c.dice('Esto es lo que mandamos'); await c.captura(`${n}-resumen`);
+  await c.fill('.ch-c [name=nombre]', `Marga ${x}`); await c.fill('.ch-c [name=email]', `marga-${x}@x.test`); await c.click('.ch-c .ch-ok input'); await c.click('.ch-c [type=submit]');
+  await c.dice('Enviado. Gracias.'); await c.captura(`${n}-enviado`); ok(true, 'la ventana de pedir termina con la obra mandada');
+  await c.click('.ficha .fx');
+  // Si la IA no contesta, sale el formulario de siempre con lo que ya había escrito.
+  await c.click('.busca [type=submit]'); await c.escribe('Tengo la ia caída y goteras', '#fi-t'); await c.waitForSelector('.fi > form:not([hidden])');
+  ok((await c.inputValue('.fi > form [name=que]')).includes('goteras'), 'sin IA, sale el formulario y no se pierde lo escrito'); await c.captura(`${n}-formulario`);
+}
+/** Un constructor entra en el club hablando: charla, firma, correo y contraseña. */
+async function constructor(movil, n) {
+  const p = await pagina('?emu', movil), email = `biel-${x}@x.test`;
+  await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.click('.ch-b'); await p.pulsa('Quiero entrar en el club'); await p.dice('¿Cómo se llama');
+  await p.escribe(`Se llama Pons ${x}`); await p.pulsa('Soy autónomo'); await p.pulsa('Electricista'); await p.pulsa('Inca');
+  await p.dice('Tu alta, lista para firmar'); await p.captura(`${n}-alta`);
+  await p.fill('.ch-alta [name=firma]', 'Biel'); await p.click('.ch-alta [type=submit]'); await p.dice('nombre y apellidos de quien');
+  await p.fill('.ch-alta [name=firma]', 'Biel Pons Mas'); await p.fill('.ch-alta [name=email]', email); await p.click('.ch-alta [name=normas]'); await p.click('.ch-alta [name=ok]'); await p.click('.ch-alta [type=submit]');
+  await p.dice('Mira tu correo'); await p.captura(`${n}-correo`);
+  const s = (await D.collection('altas').where('email', '==', email).get()).docs[0];
+  const llave = randomBytes(32).toString('hex'); await D.doc(`altas/${createHash('sha256').update(llave).digest('hex')}`).set(s.data()); await s.ref.delete();
+  await p.goto(`${WEB}?emu&c=1#confirmar-${llave}`); await p.waitForSelector('#cf-pass', { timeout: 20000 }); await p.captura(`${n}-confirma`);
+  await p.fill('#cf-pass', 'clave-segura-123'); await p.click('form[data-form=confirmar] [type=submit]');
+  await p.waitForSelector('body[data-shell=app][data-route=panel]', { timeout: 25000 }); ok(true, 'el constructor queda dentro sin rellenar nada dos veces'); await p.captura(`${n}-dentro`);
+}
 async function portadaMovil() { const p = await pagina('?emu', true); await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.captura('3-portada-movil'); }
 async function portada() {
   const p = await pagina('?emu', false);
@@ -69,7 +100,7 @@ async function portada() {
   await p.waitForSelector('body[data-shell=app]', { timeout: 20000 }); ok(!(await p.isVisible('.ch-b')), 'dentro de la plataforma no estorba');
   return p;
 }
-const [, , j] = await Promise.all([cliente(true, '1-movil'), cliente(false, '2-ordenador'), portada(), portadaMovil()]);
+const [, , j] = await Promise.all([cliente(true, '1-movil'), cliente(false, '2-ordenador'), portada(), portadaMovil(), ventana(false, '5-ventana'), ventana(true, '6-ventana-movil'), constructor(false, '7')]);
 
 console.log('\n▸ El club');
 await D.collection('solicitudes').add({ obra: { gremio: 'reformas', zona: 'Palma', descripcion: 'Quiero hacer cosas en casa, ya diré.', presupuesto: '', plazo: '' }, estado: 'nueva', tomadaPor: [], interesados: [], creada: Timestamp.now(), publicadaEn: null });
@@ -85,6 +116,17 @@ await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500
 ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe en el móvil'); await j.setViewportSize({ width: 1440, height: 900 });
 await carta.locator('.propuestos button', { hasText: `Baños Raiguer ${x}` }).click(); await j.getByText('ya tiene el contacto').waitFor({ timeout: 15000 });
 ok((await D.collection('solicitudes').where('tomadaPor', 'array-contains', inca.uid).get()).size === 1, 'con un toque, el cliente es de esa empresa');
+
+console.log('\n▸ El asistente en el panel');
+await j.evaluate(() => { location.hash = 'panel'; }); await j.waitForSelector('.st-dark .as-r'); await j.waitForTimeout(700); await j.screenshot({ path: `${OUT}/8-inicio.png` });
+await j.click('.st-dark .as-r'); await j.waitForSelector('.as-duda'); await j.waitForTimeout(500);
+await j.locator('.as-l > li > button', { hasText: `Pons ${x}` }).click(); await j.waitForSelector('.as-m'); await j.screenshot({ path: `${OUT}/8-asistente.png`, fullPage: true });
+const duda = j.locator('.as-duda', { hasText: 'Marte' }).first();
+await duda.locator('textarea').fill('Todavía no. Trabajamos en toda Mallorca.'); await duda.locator('[type=submit]').click(); await j.getByText('Le llega a su correo').waitFor({ timeout: 15000 }); ok(true, 'la duda se contesta desde el panel');
+await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-asistente-movil.png`, fullPage: true });
+ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'el asistente cabe en el móvil'); await j.setViewportSize({ width: 1440, height: 900 });
+await j.evaluate(() => { location.hash = 'altas'; }); const pons = j.locator('.alta-n', { hasText: `Pons ${x}` }); await pons.getByText('Por el asistente').waitFor(); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-altas.png` });
+await pons.locator('[data-act=adm-decidir]').click(); await pons.waitFor({ state: 'detached', timeout: 15000 }); ok(true, 'el alta se aprueba con un toque');
 
 await nav.close();
 console.log(fallos.length ? `\n✗ ${fallos.length} fallos:\n${fallos.join('\n')}` : '\n✓ Asistente sin fallos');

@@ -1,6 +1,7 @@
 // Pruebas del servidor (funciones) contra los emuladores: alta, roles,
 // solicitudes de clientes con ventaja VIP y una sola empresa por cliente, valoraciones.
 import { test, before, after } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { initializeApp as adminApp } from 'firebase-admin/app';
 import { getAuth as adminAuth } from 'firebase-admin/auth';
@@ -26,8 +27,9 @@ async function como(email, { verified = true } = {}) {
   connectFunctionsEmulator(fns, '127.0.0.1', 5001);
   await signInWithEmailAndPassword(auth, email, 'clave-de-prueba');
   const call = async (name, data) => (await httpsCallable(fns, name)(data)).data;
+  const vivo = async (name, data) => { const r = await httpsCallable(fns, name).stream(data), trozos = []; for await (const x of r.stream) trozos.push(x.t); return { trozos, fin: await r.data }; };
   const refrescar = () => auth.currentUser.getIdToken(true);
-  return { uid: u.uid, call, refrescar };
+  return { uid: u.uid, call, vivo, refrescar };
 }
 const ficha = (nombre, extra = {}) => ({
   nombre, tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', decalogo: '2026-12', firma: 'Persona Firmante',
@@ -370,6 +372,72 @@ test('una duda que no sabe va al equipo, solo con permiso', async () => {
   await falla(p.call('mandarDuda', { email: 'c@x.es', duda: '¿Trabajáis en Marte?' }), 'failed-precondition');
   await falla(p.call('mandarDuda', { email: 'mal', duda: '¿Trabajáis en Marte?', aceptaPrivacidad: true }), 'invalid-argument');
   assert.equal((await p.call('mandarDuda', { email: 'c@x.es', duda: '¿Trabajáis en Marte?', aceptaPrivacidad: true })).ok, true);
+});
+
+test('la respuesta va llegando a trozos y empieza sabiendo lo que ya eligió', async () => {
+  const p = await como('curioso@x.test');
+  const s = await p.vivo('hablar', { mensaje: 'Cambiar bañera por ducha', pagina: 'banos', obra: { gremio: 'reformas', zona: 'Inca', plazo: 'Lo antes posible', que: '', presupuesto: 'inventado' } });
+  assert.ok(s.trozos.length > 3 && s.trozos.at(-1).length > s.trozos[0].length, 'llega poco a poco');
+  assert.deepEqual([s.fin.obra.gremio, s.fin.obra.zona, s.fin.obra.plazo, s.fin.obra.presupuesto, s.fin.quien], ['reformas', 'Inca', 'Lo antes posible', '', 'cliente']);
+  const t = await p.vivo('hablar', { mensaje: 'precio trampa' });
+  assert.ok(![...t.trozos, t.fin.respuesta].some((x) => /4|euros/.test(x)), 'un precio no asoma ni a medias');
+  assert.equal((await p.call('hablar', { hola: true })).hola, true);
+});
+
+test('el asistente prepara el alta, se confirma desde el correo y la aprueba una persona', async () => {
+  await Promise.all((await D.collection('limites').get()).docs.map((x) => x.ref.delete()));
+  const p = await como('curioso@x.test');
+  let r = await p.call('hablar', { mensaje: 'Quiero entrar en el club', pagina: 'inicio' });
+  for (const mensaje of ['Se llama Pons Electricitat', 'Soy autónomo', 'Electricista', 'En Inca']) { assert.equal(r.altaLista, false); r = await p.call('hablar', { charla: r.charla, mensaje }); }
+  assert.equal(r.altaLista, true);
+  assert.deepEqual(r.alta, { nombre: 'Pons Electricitat', tipo: 'autonomo', gremio: 'electricidad', zona: 'Inca' });
+  const email = 'pons-alta@x.test';
+  const alta = { nombre: r.alta.nombre, tipo: 'autonomo', gremios: ['electricidad'], zona: 'Inca', firma: 'Biel Pons Mas', email, decalogo: '2026-12', aceptaCondiciones: true, aceptaPrivacidad: true, charla: r.charla };
+  await falla(p.call('pedirAlta', { ...alta, aceptaPrivacidad: false }), 'failed-precondition');
+  await falla(p.call('pedirAlta', { ...alta, decalogo: 'vieja' }), 'failed-precondition');
+  await falla(p.call('pedirAlta', { ...alta, gremios: ['magia'] }), 'invalid-argument');
+  await p.call('pedirAlta', alta);
+  const una = (await D.collection('altas').where('email', '==', email).get()).docs;
+  assert.equal(una.length, 1);
+  assert.equal(await A.getUserByEmail(email).then(() => 1, () => 0), 0, 'sin abrir el correo no hay cuenta');
+  assert.equal((await D.doc(`charlas/${r.charla}`).get()).data().resultado, 'alta');
+  await p.call('pedirAlta', alta); // pedirla otra vez anula el enlace anterior
+  const otra = (await D.collection('altas').where('email', '==', email).get()).docs;
+  assert.ok(otra.length === 1 && otra[0].id !== una[0].id);
+  assert.ok(otra[0].data().caduca.toMillis() < Date.now() + 8 * 864e5);
+
+  // El enlace solo viaja en el correo: aquí se pone una llave conocida en su lugar.
+  const llave = 'ab'.repeat(32);
+  await D.doc(`altas/${createHash('sha256').update(llave).digest('hex')}`).set(otra[0].data());
+  await falla(p.call('verAlta', { llave: 'cd'.repeat(32) }), 'not-found');
+  await falla(p.call('verAlta', { llave: otra[0].id }), 'not-found');
+  assert.equal((await p.call('verAlta', { llave })).firma, 'Biel Pons Mas');
+  await falla(p.call('confirmarAlta', { llave, pass: 'corta' }), 'invalid-argument');
+  const dos = await Promise.allSettled([p.call('confirmarAlta', { llave, pass: 'clave-de-prueba' }), p.call('confirmarAlta', { llave, pass: 'otra-clave-1' })]);
+  assert.equal(dos.filter((x) => x.status === 'fulfilled').length, 1, 'solo vale una vez');
+  const u = await A.getUserByEmail(email);
+  assert.deepEqual([u.emailVerified, u.customClaims.rol, u.customClaims.plan], [true, 'socio', 'gratis']);
+  const [us, so] = [(await D.doc(`usuarios/${u.uid}`).get()).data(), (await D.doc(`socios/${u.uid}`).get()).data()];
+  assert.deepEqual([us.estado, us.porAsistente, us.decalogo.firmadoPor, us.consentimientos.comunicaciones, so.estado, so.nombre], ['pendiente', true, 'Biel Pons Mas', false, 'pendiente', 'Pons Electricitat']);
+
+  // Con cuenta ya hecha, ni se dice en la web ni se toca nada.
+  assert.deepEqual(await p.call('pedirAlta', { ...alta, nombre: 'Otro Nombre' }), { ok: true });
+  assert.equal((await D.collection('altas').where('email', '==', email).where('estado', '==', 'esperando').get()).docs.filter((x) => x.data().ficha.nombre === 'Otro Nombre').length, 0);
+});
+
+test('el equipo contesta las dudas desde el panel, y nadie más', async () => {
+  const p = await como('curioso@x.test');
+  await p.call('mandarDuda', { email: 'pregunta@x.es', duda: '¿Hacéis obras en Cabrera?', aceptaPrivacidad: true });
+  const d = (await D.collection('dudas').where('email', '==', 'pregunta@x.es').get()).docs[0];
+  assert.equal(d.data().estado, 'nueva');
+  await falla(p.call('contestarDuda', { id: d.id, texto: 'Sí' }), 'permission-denied');
+  const jefe = await como('equipo-dudas@x.test');
+  await A.setCustomUserClaims(jefe.uid, { rol: 'moderador', plan: 'gratis' }); await jefe.refrescar();
+  await falla(jefe.call('contestarDuda', { id: d.id, texto: '' }), 'invalid-argument');
+  assert.equal((await jefe.call('contestarDuda', { id: d.id, texto: 'Sí, también allí.' })).ok, true);
+  const y = (await d.ref.get()).data();
+  assert.deepEqual([y.estado, y.respuesta, y.por], ['contestada', 'Sí, también allí.', jefe.uid]);
+  await falla(jefe.call('contestarDuda', { id: d.id, texto: 'Otra vez' }), 'failed-precondition');
 });
 
 test('cada cliente llega ya filtrado: listo, le falta algo o solo mira', async () => {

@@ -179,10 +179,11 @@ test('los contratos solo los leen las dos partes y el equipo, y nadie los escrib
   await assertFails(getDoc(doc(persona('ana'), 'contratos/k1/privado/pruebas')));
 });
 
-test('las charlas con el asistente no las lee ni las escribe nadie desde el navegador', async () => {
-  for (const db of [anonimo(), persona('ana'), persona('jefa', 'admin')]) {
-    await assertFails(getDoc(doc(db, 'charlas/x')));
-    await assertFails(setDoc(doc(db, 'charlas/x'), { mensajes: [] }));
+test('lo del asistente solo lo lee el equipo y no lo escribe nadie desde el navegador', async () => {
+  for (const c of ['charlas', 'dudas', 'altas']) {
+    for (const db of [anonimo(), persona('ana'), persona('v', 'socio', 'vip')]) await assertFails(getDoc(doc(db, `${c}/x`)));
+    for (const db of [anonimo(), persona('ana'), persona('jefa', 'admin')]) await assertFails(setDoc(doc(db, `${c}/x`), { mensajes: [] }));
+    await assertSucceeds(getDocs(collection(persona('m', 'moderador'), c)));
   }
   await assertFails(updateDoc(doc(persona('vip1', 'socio', 'vip'), 'solicitudes/reciente'), { filtro: { clase: 'mira' } }));
 });

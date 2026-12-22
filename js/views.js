@@ -88,7 +88,7 @@ const footer = (grande = false) => {
   const alta = u ? '#panel' : '#alta';
   return `<footer class="pie">
     ${grande ? `<section class="pie-foto" aria-labelledby="pie-h">
-      <img src="img/web/club-juntos.webp" alt="Constructores del club, juntos en una obra de Mallorca" loading="lazy" width="1568" height="672">
+      <img src="img/web/club-juntos-2.webp" alt="Constructores del club, juntos en una obra de Mallorca" loading="lazy" width="1568" height="672">
       <i class="pie-velo" aria-hidden="true"></i>
       <div class="pie-cta">
         <p class="eyebrow">Constructores de Mallorca</p>
@@ -176,7 +176,7 @@ const BOW = {
 export const CINE = [
   { img: 'slide-casa', t: ['Construye', 'tu casa'], h: 'Obra nueva', p: 'Casas de marès y cal, de la cimentación a las llaves, con empresas que firman el decálogo.' },
   { img: 'slide-cocina', t: ['Reforma', 'sin sustos'], h: 'Reformas', p: 'Cocinas, baños y casas de pueblo. Presupuesto claro y quien firma, responde.' },
-  { img: 'slide-tejado', t: ['Tejados', 'y fachadas'], h: 'Cubiertas', p: 'Retejados, impermeabilización y fachadas, con oficios que ya trabajan juntos.' },
+  { img: 'slide-tejado-2', t: ['Tejados', 'y fachadas'], h: 'Cubiertas', p: 'Retejados, impermeabilización y fachadas, con oficios que ya trabajan juntos.' },
 ];
 export const CUANDO = ['Lo antes posible', 'En 1 a 3 meses', 'En 3 a 6 meses', 'Más adelante'];
 export const PRESUPUESTOS = ['Menos de 10.000 €', '10.000 – 30.000 €', '30.000 – 80.000 €', '80.000 – 200.000 €', 'Más de 200.000 €', 'Todavía no lo sé'];
@@ -240,7 +240,7 @@ function oficiosSection() {
         <button class="btn line" type="button" data-act="client-form"><span>Cuéntanos tu obra</span><i class="chip">${icon('arrow', 16)}</i></button>
       </header>
       <div class="of-grid">${OFICIOS.map(([id, img, sub], i) => `<button type="button" class="of" data-act="oficio" data-gremio="${id}" style="--d:${(i % 4) * 90}ms">
-          <img src="img/obras/${img}.webp" alt="" loading="lazy" width="720" height="960">
+          <img src="img/obra/${img}.webp" alt="" loading="lazy" width="720" height="960">
           <span class="of-pill">${icon('arrow', 13)}Pedir presupuesto</span>
           <span class="of-txt"><b>${esc(gremio(id).name)}</b><small>${icon('pin', 13)}${sub}</small></span>
         </button>`).join('')}</div>
@@ -377,7 +377,7 @@ export function landing() {
       <p class="eyebrow rv">Alex Castells · fundador del club</p>
       <h2 id="video-h" class="rv">¿Por qué un club?<br><em>Te lo cuenta él mismo.</em></h2>
       <div class="vframe rv">
-        <video id="alex" src="video/alex.mp4?v=7" poster="video/alex.jpg?v=7" preload="metadata" playsinline controls></video>
+        <video id="alex" src="video/alex.mp4?v=8" poster="video/alex.jpg?v=8" preload="metadata" playsinline controls></video>
       </div>
     </div>
   </section>` : ''}

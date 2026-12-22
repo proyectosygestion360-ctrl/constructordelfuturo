@@ -14,7 +14,7 @@ export const nube = {
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], todas: [], usuarios: [], auditoria: [], contactos: {} },
+  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} },
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
@@ -66,7 +66,7 @@ async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis';
-  nube.admin = { solicitudes: [], todas: [], usuarios: [], auditoria: [], contactos: {} };
+  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} };
   nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
@@ -169,6 +169,11 @@ function escuchar() {
       nube.admin.todas = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) }));
       nube.admin.solicitudes = nube.admin.todas.filter((x) => x.estado === 'nueva'); refrescar();
     });
+    // Lo que hace el asistente de la web.
+    const lista = (n, campo, max) => on(query(collection(db, n), orderBy(campo, 'desc'), limit(max)), (s) => {
+      nube.admin[n] = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada), actualizada: iso(d.data().actualizada || d.data().creada) })); refrescar();
+    });
+    lista('charlas', 'actualizada', 100); lista('dudas', 'creada', 60); lista('altas', 'creada', 40);
     on(collection(db, 'usuarios'), (s) => {
       nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null }; });
       refrescar();
@@ -260,8 +265,13 @@ function volcar() {
 
 /* ---------- acciones ---------- */
 
-export async function llamar(nombre, datos) {
-  const r = await fb.httpsCallable(fns, nombre)(datos);
+/** Llama al servidor. Con `alTrozo`, va recibiendo la respuesta mientras se escribe. */
+export async function llamar(nombre, datos, alTrozo) {
+  const f = fb.httpsCallable(fns, nombre);
+  if (!alTrozo) return (await f(datos)).data;
+  const r = await f.stream(datos);
+  r.data.catch(() => {}); // el fallo ya sale al leer los trozos
+  for await (const x of r.stream) alTrozo(x);
   return r.data;
 }
 
@@ -414,6 +424,7 @@ export const acc = {
   plan: (uid, plan) => llamar('cambiarPlan', { uid, plan }),
   rol: (uid, rol) => llamar('cambiarRol', { uid, rol }),
   publicarSolicitud: (id) => llamar('publicarSolicitud', { id }),
+  contestarDuda: (id, texto) => llamar('contestarDuda', texto ? { id, texto } : { id, fuera: true }),
   repartir: (id, para) => llamar('repartirSolicitud', { id, para }),
   async contacto(id) {
     const d = await fb.getDoc(fb.doc(db, 'solicitudes', id, 'privado', 'contacto'));

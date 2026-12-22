@@ -107,6 +107,31 @@ export function alta() {
     </form>`);
 }
 
+/* ---------- confirmar el alta que preparó el asistente ---------- */
+export const conf = { llave: '', d: null, error: '' };
+export function confirmar() {
+  const { d, error } = conf;
+  if (error || d?.hecha) return pagina(porque(d?.hecha ? 'Tu alta ya está <em>confirmada</em>' : 'Este enlace <em>ya no vale</em>', d?.hecha ? 'Solo te queda entrar con tu correo y tu contraseña.' : error),
+    `<div class="neo block form"><h2>${d?.hecha ? 'Entra en tu cuenta' : 'Pide el alta otra vez'}</h2><p>${d?.hecha ? `Tu correo es <b>${esc(d.email)}</b>.` : 'Es gratis y son dos minutos.'}</p><div class="actions"><a class="btn lg block" href="#${d?.hecha ? 'entrar' : 'alta'}"><span>${d?.hecha ? 'Entrar' : 'Darme de alta'}</span><i class="chip">${icon('arrow', 15)}</i></a></div></div>`);
+  if (!d) return cargando();
+  return pagina(porque('Elige tu contraseña y <em>estás dentro</em>', 'Es lo último. Con esto confirmas tus datos y tu firma de las 10 normas.'),
+    `<form class="neo block form" data-form="confirmar" novalidate>
+      <h2>${esc(d.nombre)}</h2>
+      <ul class="cf-l">
+        <li><small>Qué eres</small><b>${d.tipo === 'autonomo' ? 'Autónomo' : 'Empresa'}</b></li>
+        <li><small>Oficio</small><b>${d.gremios.map((g) => esc(GREMIOS.find((x) => x.id === g)?.name || g)).join(', ')}</b></li>
+        <li><small>Municipio</small><b>${esc(d.zona)}</b></li>
+        <li><small>Firma las <a class="textlink" href="#decalogo" target="_blank">10 normas</a></small><b>${esc(d.firma)}</b></li>
+        <li><small>Correo</small><b>${esc(d.email)}</b></li>
+      </ul>
+      <input type="hidden" name="email" autocomplete="username" value="${esc(d.email)}">
+      ${pass('cf-pass', 'Tu contraseña <small>(8 caracteres o más)</small>', 'new-password')}
+      <p class="err" id="cf-err" role="alert" hidden></p>
+      <div class="actions">${btn('Confirmar y entrar', 'type="submit"', 'lg block')}</div>
+      <p class="hint center">¿Hay algo mal? No confirmes y <a class="textlink" href="#alta">pide el alta otra vez</a>.</p>
+    </form>`);
+}
+
 /* ---------- entrar ---------- */
 export function entrar() {
   let guardado = '';

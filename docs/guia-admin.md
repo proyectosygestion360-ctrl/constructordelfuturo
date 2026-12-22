@@ -19,13 +19,14 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 | **Obras** | Todos los contratos, en qué paso va cada uno y su PDF. |
 | **Peticiones de plan** | Socios que piden pasar a Premium o VIP. Cuando hayas cobrado, pulsa **Activar plan**. El cobro con tarjeta automático llega en la fase 2. |
 | **Personas** | Todos los socios. Les cambias el plan (Gratis, Premium o VIP) y el rol (socio, moderador o admin), o los suspendes. Si suspendes a alguien, deja de entrar al momento. |
+| **Asistente** | Lo que hace el asistente de la web: a cuánta gente ha atendido en 7 días, las dudas que te tocan a ti (las contestas ahí mismo y le llegan por correo), las altas que ha preparado y todas las conversaciones. |
 | **Registro de cambios** | Quién hizo qué y cuándo. No se puede borrar. |
 
 ## Correos que te llegan
 
 - Cada **alta nueva** te avisa para que la revises.
 - Cada **cliente nuevo** te avisa y te dice en el asunto si está listo para llamar.
-- Cada **duda del chat** que no sabe contestar el asistente. Responde al correo y le llega a esa persona.
+- Cada **duda del chat** que no sabe contestar el asistente. Contéstala en **Asistente**, o responde al correo y le llega a esa persona.
 - Cada **petición de plan** te avisa para que cobres y la actives.
 
 ## Para tener en cuenta

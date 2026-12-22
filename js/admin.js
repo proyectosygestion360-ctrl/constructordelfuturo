@@ -3,6 +3,7 @@ import { PLANS, GREMIOS, ZONAS } from './data.js';
 import { state, rating } from './store.js';
 import { icon, esc, gremio, ago, avatar } from './ui.js';
 import { nube } from './nube.js';
+import { altasEsperando, esperando } from './secretaria.js';
 
 const planName = (id) => PLANS.find((p) => p.id === id)?.name || 'Gratis';
 const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -25,7 +26,7 @@ export function cartaAlta(u) {
       ${c ? avatar(c, 'nc') : ''}
       <b class="nm">${esc(c?.name || 'Sin ficha')}</b>
       <small class="rl2">${c ? `${icon('pin', 13)}${esc(c.zona)} · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'}` : esc(u.email)}</small>
-      <span class="gts">${(c?.gremios || []).slice(0, 2).map((g) => `<span class="gt">${esc(gremio(g).name)}</span>`).join('')}</span>
+      <span class="gts">${(c?.gremios || []).slice(0, 2).map((g) => `<span class="gt">${esc(gremio(g).name)}</span>`).join('')}${u.porAsistente ? '<span class="gt por-as">Por el asistente</span>' : ''}</span>
       <small class="firma-n">${icon('shield', 14)}Firmó ${esc(u.decalogo?.firmadoPor || '—')}, ${fecha(u.alta)}</small>
       <div class="jfoot"><button class="rb" type="button" data-act="adm-rechazar" data-uid="${u.id}" data-nombre="${esc(c?.name || u.email)}" aria-label="Rechazar a ${esc(c?.name || u.email)}" title="Rechazar">${icon('x', 17)}</button>
         <button class="btn sm" type="button" data-act="adm-decidir" data-uid="${u.id}" data-d="activo"><span>Aprobar</span><i class="chip">${icon('check', 14)}</i></button></div>
@@ -111,6 +112,7 @@ export function altas() {
   const medias = us.filter((u) => u.estado === 'sin-alta' && !u.rol);
   return pagina('Altas', 'Personas que han firmado las 10 normas y esperan tu visto bueno.',
     `${pend.length ? `<div class="ngrid">${pend.map(cartaAlta).join('')}</div>` : nada('check', 'No hay altas pendientes', 'Cuando alguien firme el decálogo, lo verás aquí y te llegará un correo.')}
+    ${altasEsperando().length ? `<article class="neo block"><h2>Les falta abrir su correo</h2><p class="hint">El asistente les ha preparado el alta. Si alguna se atasca, escríbele tú.</p><ul class="adm-list flat">${altasEsperando().map(esperando).join('')}</ul></article>` : ''}
     ${medias.length ? `<article class="neo block"><h2>Se quedaron a medias</h2><p class="hint">Crearon la cuenta, pero aún no han rellenado su ficha.</p><ul class="adm-list flat">${medias.map((u) => `<li><div class="adm-main"><b>${esc(u.email)}</b></div></li>`).join('')}</ul></article>` : ''}`,
     `<button class="btn" type="button" data-act="copiar-alta"><span>Copiar el enlace de alta</span><i class="chip">${icon('user', 15)}</i></button>`);
 }

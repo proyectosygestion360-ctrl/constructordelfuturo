@@ -23,26 +23,59 @@ export function leer(r) {
   return JSON.parse(c.content.parts.filter((p) => !p.thought).map((p) => p.text || '').join(''));
 }
 
-/** Pregunta a la IA y devuelve el objeto que pide el esquema, o null si no puede contestar. */
-export async function preguntar(tarea, { sistema, mensajes, esquema, espera = 9000 }) {
-  if (EMU) return falso(tarea, mensajes);
+/** Lo que ya se puede leer de "respuesta" mientras la IA aún está escribiendo el resto. */
+export function aMedias(json) {
+  const m = json.match(/"respuesta"\s*:\s*"((?:[^"\\]|\\.)*)/s);
+  if (!m) return '';
+  try { return JSON.parse(`"${m[1].replace(/\\u[0-9a-f]{0,3}$/i, '')}"`); } catch { return ''; }
+}
+
+/** Lee la respuesta según llega y la junta como si hubiera venido entera. */
+async function enVivo(res, alTrozo, sigue) {
+  const lector = new TextDecoder();
+  let resto = '', json = '', fin = '', uso = {}, visto = '';
+  for await (const b of res.body) {
+    sigue();
+    resto += lector.decode(b, { stream: true });
+    const partes = resto.split(/\r?\n\r?\n/);
+    resto = partes.pop();
+    for (const x of partes) {
+      if (!x.startsWith('data:')) continue;
+      const r = JSON.parse(x.slice(5)), c = r.candidates?.[0];
+      uso = r.usageMetadata || uso; fin = c?.finishReason || fin || r.promptFeedback?.blockReason || '';
+      json += (c?.content?.parts || []).filter((q) => !q.thought).map((q) => q.text || '').join('');
+    }
+    const t = aMedias(json);
+    if (t && t !== visto) { visto = t; alTrozo(t); }
+  }
+  return { candidates: [{ finishReason: fin, content: { parts: [{ text: json }] } }], usageMetadata: uso };
+}
+
+/** Pregunta a la IA y devuelve el objeto que pide el esquema, o null si no puede contestar. Con `alTrozo`, va dando la respuesta según se escribe. */
+export async function preguntar(tarea, { sistema, mensajes, esquema, espera = 9000, alTrozo }) {
+  if (EMU) return falso(tarea, mensajes, alTrozo, sistema);
   const modelos = IA_MODELOS.value().split(',').map((m) => m.trim()).filter(Boolean);
   for (const modelo of modelos) {
-    const t0 = Date.now();
+    const t0 = Date.now(), corte = new AbortController();
+    let primera = 0, reloj = setTimeout(() => corte.abort(), espera);
+    const sigue = () => { primera ||= Date.now() - t0; clearTimeout(reloj); reloj = setTimeout(() => corte.abort(), espera); };
     try {
-      const res = await fetch(direccion(process.env.GCLOUD_PROJECT, modelo), {
-        method: 'POST', signal: AbortSignal.timeout(espera),
+      const url = direccion(process.env.GCLOUD_PROJECT, modelo);
+      const res = await fetch(alTrozo ? url.replace(':generateContent', ':streamGenerateContent?alt=sse') : url, {
+        method: 'POST', signal: corte.signal,
         headers: { Authorization: `Bearer ${await auth.getAccessToken()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(cuerpo({ sistema, mensajes, esquema })),
       });
       if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
-      const r = await res.json();
+      const r = alTrozo ? await enVivo(res, alTrozo, sigue) : await res.json();
       const u = r.usageMetadata || {};
-      logger.info('IA', { tarea, modelo, ms: Date.now() - t0, entrada: u.promptTokenCount, salida: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) }); // sin el texto: aquí no se guardan conversaciones
+      logger.info('IA', { tarea, modelo, ms: Date.now() - t0, primera, entrada: u.promptTokenCount, salida: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) }); // sin el texto: aquí no se guardan conversaciones
       return leer(r);
     } catch (err) {
       logger.warn('La IA no ha contestado', { tarea, modelo, ms: Date.now() - t0, error: String(err.message || err).slice(0, 300) });
-    }
+    } finally { clearTimeout(reloj); }
   }
   return null;
 }
+/** Deja listo el permiso para que la primera respuesta no espere. */
+export const calentar = async () => { if (!EMU && IA_MODELOS.value()) await auth.getAccessToken().catch(() => {}); };

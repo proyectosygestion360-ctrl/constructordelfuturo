@@ -142,8 +142,16 @@ body:not([data-tipo=""]) .tc:nth-child(-n+2) { grid-column: span 3; aspect-ratio
 .fi { display: grid; grid-template-columns: .8fr 1.2fr; max-height: inherit; }
 .fi figure { position: relative; overflow: hidden; background: var(--t); } .fi figure img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .fi figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(12, 12, 14, .82)); }
 .fi figcaption { position: absolute; z-index: 1; left: 28px; right: 28px; bottom: 28px; color: #fff; } .fi figcaption b { display: block; font-size: 31px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin-bottom: 8px; } .fi figcaption span { display: block; font-size: 16.5px; }
-.fi form { position: relative; padding: 34px 38px; overflow-y: auto; min-height: 590px; display: flex; flex-direction: column; } .fi section { display: flex; flex-direction: column; flex: 1; }
+.fi > form { position: relative; padding: 34px 38px; overflow-y: auto; min-height: 590px; display: flex; flex-direction: column; } .fi section { display: flex; flex-direction: column; flex: 1; }
 .fi h2 { font-size: 35px; letter-spacing: -.035em; margin-bottom: 20px; }
+.fi .charla .fx { background: var(--f); }
+.fi .charla { display: flex; flex-direction: column; min-height: 0; height: min(690px, 100dvh - 60px); }
+.fi .charla > header { display: flex; align-items: center; gap: 13px; padding: 20px 80px 8px 24px; }
+.fi .charla > header b { display: block; font-size: 18px; font-weight: 650; line-height: 1.2; } .fi .charla > header small { font-size: 14px; color: var(--s); }
+.fi .ch-l { padding-inline: 24px; } .fi .ch-f { margin-inline: 20px; }
+.fi .sabe { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; } .fi .sabe:empty { display: none; }
+.fi .sabe li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px 6px 9px; border-radius: 99px; font-size: 14.5px; font-weight: 600; color: #17171A; background: rgba(255, 209, 92, .94); animation: sabe .5s cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes sabe { from { opacity: 0; transform: translateY(8px); } }
 .fx { position: absolute; top: 20px; right: 20px; width: 46px; height: 46px; border-radius: 50%; background: var(--f); display: grid; place-items: center; z-index: 2; }
 .fp { display: flex; gap: 6px; width: 92px; margin-bottom: 26px; } .fp i { flex: 1; height: 5px; border-radius: 9px; background: var(--l); transition: background .4s; } .fp .on { background: var(--a); }
 .ch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; } .ch label { position: relative; } .ch input { position: absolute; opacity: 0; inset: 0; } .ch span { display: flex; align-items: center; height: 44px; padding: 0 17px; border-radius: 99px; background: var(--f); font-weight: 550; font-size: 15.5px; cursor: pointer; transition: background .2s; } .ch :checked + span { background: var(--a); } .ch :focus-visible + span { outline: 3px solid var(--t); outline-offset: 2px; }
@@ -186,7 +194,7 @@ body:not([data-tipo=""]) .tc:nth-child(-n+2) { grid-column: span 3; aspect-ratio
   .pie { padding-bottom: 120px; }
   .fijo { display: flex; position: fixed; z-index: 25; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); height: 60px; border-radius: 99px; align-items: center; justify-content: center; gap: 11px; background: var(--a); font-weight: 650; font-size: 17.5px; box-shadow: 0 16px 44px rgba(0, 0, 0, .3); transform: translateY(150%); visibility: hidden; transition: transform .6s var(--sale), visibility .6s; } .bajo .fijo { transform: none; visibility: visible; }
   .ficha { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; margin: 0; } .fi { grid-template-columns: 1fr; grid-template-rows: 150px 1fr; height: 100dvh; max-height: none; } .fi figcaption { left: 20px; right: 20px; bottom: 16px; } .fi figcaption b { font-size: 25px; margin-bottom: 3px; } .fi figcaption span { display: inline; font-size: 15px; } .fi figcaption span + span::before { content: "  ·  "; }
-  .fi form { padding: 22px 20px 24px; min-height: 0; } .fi h2 { font-size: 30px; margin-bottom: 16px; } .fp { margin-bottom: 18px; } .fx { position: fixed; top: 14px; right: 14px; background: #fff; }
+  .fi > form { padding: 22px 20px 24px; min-height: 0; } .fi .charla { height: auto; } .fi .charla .fx { background: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); } .fi .charla > header { padding: 14px 20px 6px; } .fi .ch-l { padding-inline: 16px; } .fi .ch-f { margin-inline: 12px; } .fi .sabe { display: none; } .fi h2 { font-size: 30px; margin-bottom: 16px; } .fp { margin-bottom: 18px; } .fx { position: fixed; top: 14px; right: 14px; background: #fff; }
 }
 
 /* El filtro del club: tres cosas que pasa la empresa antes de llegar al cliente */

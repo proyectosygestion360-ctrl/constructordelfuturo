@@ -58,6 +58,12 @@ service cloud.firestore {
       }
     }
 
+    // ── Asistente de la web ─────────────────────────────────────────────
+    // Charlas, dudas y altas preparadas: el equipo las lee; solo las escribe el servidor.
+    match /charlas/{id} { allow read: if isStaff(); allow write: if false; }
+    match /dudas/{id} { allow read: if isStaff(); allow write: if false; }
+    match /altas/{id} { allow read: if isStaff(); allow write: if false; }
+
     // ── Solicitudes de presupuesto de clientes ──────────────────────────
     // Premium las ve 48 h después de publicarse; VIP desde el primer momento.
     // El contacto del cliente está aparte y solo lo ven quienes la toman.

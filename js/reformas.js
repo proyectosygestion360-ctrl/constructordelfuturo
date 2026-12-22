@@ -1,6 +1,6 @@
 // Páginas para quien busca una reforma: diapositivas, buscador (qué, dónde, cuándo) y ficha para pedir presupuesto.
 import { iniciar, solicitudEnviada } from './medicion.js';
-import { montarChat } from './chat.js';
+import { montarChat, crearCharla, cuerpoCharla, esfera } from './chat.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -127,15 +127,23 @@ function pedir() {
   if ($('.busca').getBoundingClientRect().top < 0) { scrollTo({ top: 0, behavior: quieto() ? 'auto' : 'smooth' }); setTimeout(salta, quieto() ? 0 : 650); } else salta();
 }
 
-/* ---------- ficha: dos pasos ---------- */
+/* ---------- la ventana de pedir: atiende el asistente; si no puede, el formulario de siempre ---------- */
 const dlg = $('.ficha');
 const PRE = ['Todavía no lo sé', 'Menos de 6.000 €', '6.000 a 15.000 €', '15.000 a 40.000 €', '40.000 a 100.000 €', 'Más de 100.000 €'];
-let hecho = null;
+let hecho = null, abierta = '';
+const GREMIO = { ...Object.fromEntries(otros), ...Object.fromEntries([...tipos].reverse().map((t) => [t.gremio, t.corto])), reformas: 'Reforma' };
+const DE_QUE = { integral: 'reformar tu casa', banos: 'reformar el baño', cocinas: 'reformar la cocina', tejados: 'arreglar el tejado o la fachada', piscinas: 'hacer o arreglar una piscina', 'obra-nueva': 'construir tu casa' };
 function ficha() {
+  const clave = JSON.stringify(sel);
+  if (abierta === clave && $('.charla', dlg)) { dlg.showModal(); return; } // vuelve a la misma charla
+  abierta = clave;
   const t = tipo(sel.slug) || { foto: 'casa', corto: otros.find(([g]) => g === sel.otro)[1], chips: [], ej: 'Cuéntalo con tus palabras: qué hay ahora y qué quieres.' };
   dlg.innerHTML = `<div class="fi">
-    <figure><img src="/img/web/reformas/${t.foto}.webp" alt=""><figcaption><b>${esc(t.corto)}</b><span>${esc(sel.zona)}</span><span>${esc(sel.cuando || 'Cuando se pueda')}</span></figcaption></figure>
-    <form novalidate><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button>
+    <figure><img src="/img/web/reformas/${t.foto}.webp" alt=""><figcaption><b>${esc(t.corto)}</b><span>${esc(sel.zona)}</span><span>${esc(sel.cuando || 'Cuando se pueda')}</span><ul class="sabe" aria-hidden="true"></ul></figcaption></figure>
+    <div class="charla"><header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button></header>
+      ${cuerpoCharla('fi-t')}
+      <p class="ch-p"><button type="button" data-form>Prefiero rellenarlo yo</button> <a href="/#privacidad" target="_blank" rel="noopener">Privacidad</a></p></div>
+    <form novalidate hidden><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button>
       <div class="fp" aria-hidden="true"><i class="on"></i><i></i></div>
       <section data-paso="1"><h2>¿Qué necesitas?</h2>
         ${t.chips.length ? `<div class="ch">${t.chips.map((c) => `<label><input type="checkbox" name="chip" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div>` : ''}
@@ -158,7 +166,28 @@ function ficha() {
     $('.fi', dlg).animate([{ opacity: 0, transform: 'translateY(40px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 620, easing: SALE });
     $('img', fo).animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 1100, easing: SALE });
   }
-  conectar().catch(() => {});
+  const obra = { gremio: sel.otro || tipo(sel.slug).gremio, zona: sel.zona, plazo: sel.cuando, que: '', presupuesto: '' };
+  const charla = crearCharla($('.charla', dlg), {
+    pagina: sel.slug || 'reformas', obra, origen, nombres: { gremio: (g) => (g === obra.gremio ? t.corto : GREMIO[g] || 'Obra') },
+    llamar: async (fn, d, alTrozo) => (await conectar())(fn, d, alTrozo),
+    alEnviar: () => { solicitudEnviada(); abierta = ''; $('[data-form]', dlg)?.remove(); },
+    alCaer: () => { formulario(); return true; },
+    // Lo que va entendiendo se apunta sobre la foto.
+    alSaber: (o) => { const l = [o.que && 'Tu obra', o.plazo && !sel.cuando && o.plazo, o.presupuesto && o.presupuesto !== PRE[0] && o.presupuesto].filter(Boolean); $('.sabe', dlg).innerHTML = l.map((x) => `<li>${ico(OK, 14)}${esc(x)}</li>`).join(''); },
+  });
+  const cuando = { 'Lo antes posible': ', lo antes posible', 'En 1 a 3 meses': ', en 1 a 3 meses' }[sel.cuando] || '';
+  charla.empieza(t.chips.length ? `Hola. Quieres ${DE_QUE[sel.slug] || 'hacer una obra'} en ${sel.zona}${cuando}. ¿Qué te gustaría cambiar? Marca lo que quieras o escríbemelo.`
+    : `Hola. Buscas a alguien para tu obra en ${sel.zona}${cuando}. Cuéntame qué hay ahora y qué quieres.`, t.chips, true);
+  if (!movil()) charla.campo.focus({ preventScroll: true });
+}
+/** Cambia la charla por el formulario de siempre: porque lo pide la persona o porque el asistente no contesta. */
+function formulario() {
+  const c = $('.charla', dlg), f = $('.fi > form', dlg);
+  if (!c || !f) return;
+  const dicho = $$('.ch-m.yo', c).map((x) => x.textContent).join('. ');
+  c.remove(); f.hidden = false;
+  if (dicho && !f.que.value) f.que.value = dicho;
+  if (!quieto()) f.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: SALE });
 }
 const fallo = (sec, txt, campo) => { const p = $('.er', sec); p.textContent = txt; p.hidden = false; campo?.focus(); };
 function paso(n) {
@@ -166,12 +195,13 @@ function paso(n) {
   $$('.fp i', dlg).forEach((x, i) => x.classList.toggle('on', i < n));
   const s = $(`[data-paso="${n}"]`, dlg);
   if (!quieto()) s.animate([{ opacity: 0, transform: `translateX(${n === 2 ? 30 : -30}px)` }, { opacity: 1, transform: 'none' }], { duration: 450, easing: SALE });
-  dlg.scrollTop = 0; $('form', dlg).scrollTop = 0;
+  dlg.scrollTop = 0; $('.fi > form', dlg).scrollTop = 0;
 }
 const texto = (f) => { const c = [...f.querySelectorAll('[name=chip]:checked')].map((x) => x.value); return [c.length ? `${tipo(sel.slug).corto}: ${c.join(', ').toLowerCase()}.` : '', f.que.value.trim()].filter(Boolean).join(' '); };
 dlg.addEventListener('click', (e) => {
   if (e.target === dlg || e.target.closest('[data-cerrar]')) return dlg.close();
-  const f = $('form', dlg);
+  if (e.target.closest('[data-form]')) return formulario();
+  const f = $('.fi > form', dlg);
   if (e.target.closest('[data-atras]')) return paso(1);
   if (e.target.closest('[data-sigue]')) {
     const s = $('[data-paso="1"]', dlg);
@@ -180,6 +210,7 @@ dlg.addEventListener('click', (e) => {
   }
 });
 dlg.addEventListener('submit', async (e) => {
+  if (!e.target.matches('.fi > form')) return; // las fichas de la charla se mandan solas
   e.preventDefault();
   const f = e.target, s = $('[data-paso="2"]', dlg);
   if (!$('[data-paso="1"]', dlg).hidden) return $('[data-sigue]', dlg).click();
@@ -193,8 +224,8 @@ dlg.addEventListener('submit', async (e) => {
     const enviar = await conectar();
     await enviar('nuevaSolicitud', { descripcion: texto(f), gremio: sel.otro || tipo(sel.slug).gremio, zona: sel.zona, presupuesto: f.presupuesto.value, plazo: sel.cuando || 'Cuando se pueda',
       nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), web: f.web.value, aceptaPrivacidad: true, origen });
-    solicitudEnviada();
-    $('form', dlg).innerHTML = `<button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button><div class="he"><i>${ico(OK, 34)}</i><h2>Recibido. Gracias.</h2><p>Ahora nos toca a nosotros. Leemos lo que necesitas, elegimos <b>la empresa</b> para tu obra y te escribimos para decirte cuál es.</p><button class="bt" type="button" data-cerrar>Entendido</button></div>`;
+    solicitudEnviada(); abierta = '';
+    $('.fi > form', dlg).innerHTML = `<button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button><div class="he"><i>${ico(OK, 34)}</i><h2>Recibido. Gracias.</h2><p>Ahora nos toca a nosotros. Leemos lo que necesitas, elegimos <b>la empresa</b> para tu obra y te escribimos para decirte cuál es.</p><button class="bt" type="button" data-cerrar>Entendido</button></div>`;
   } catch (err) {
     b.disabled = false; b.firstChild.textContent = 'Pedir presupuesto ';
     const conocido = ['functions/invalid-argument', 'functions/failed-precondition', 'functions/resource-exhausted'].includes(err.code);
@@ -210,7 +241,13 @@ function conectar() {
     const app = fb.initializeApp(emu ? { ...FIREBASE, projectId: 'demo-club' } : FIREBASE);
     const fns = fb.getFunctions(app, REGION || 'europe-southwest1');
     if (emu) fb.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
-    return async (fn, datos) => (await fb.httpsCallable(fns, fn)(datos)).data;
+    return async (fn, datos, alTrozo) => {
+      const f = fb.httpsCallable(fns, fn);
+      if (!alTrozo) return (await f(datos)).data;
+      const r = await f.stream(datos); r.data.catch(() => {});
+      for await (const x of r.stream) alTrozo(x);
+      return r.data;
+    };
   })().catch((e) => { hecho = null; throw e; });
   return hecho;
 }
@@ -221,10 +258,9 @@ $$('.s h2, .pasos li, .suena li, .filtro, .tc, .faq details, .fin > div').forEac
 new IntersectionObserver(([x]) => { document.body.classList.toggle('bajo', !x.isIntersecting); }, { threshold: 0 }).observe($('.busca'));
 document.body.classList.add('listo');
 iniciar();
-const GREMIO = { ...Object.fromEntries(otros), ...Object.fromEntries([...tipos].reverse().map((t) => [t.gremio, t.corto])), reformas: 'Reforma' };
 montarChat({
   pagina: pagina || 'reformas', origen, alEnviar: solicitudEnviada, nombres: { gremio: (g) => GREMIO[g] || 'Obra' },
-  llamar: async (fn, d) => (await conectar())(fn, d),
+  llamar: async (fn, d, alTrozo) => (await conectar())(fn, d, alTrozo),
   saludo: 'Hola. Pregúntame lo que quieras o cuéntame tu obra, y te lo dejo todo preparado para el club.',
   opciones: ['Quiero pedir presupuesto', '¿Cuánto cuesta pedirlo?', '¿Quién me va a llamar?'],
 });

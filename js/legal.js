@@ -54,10 +54,12 @@ const T = {
         <p><b>Para qué:</b> revisar tu solicitud y elegir <b>una empresa socia</b> para tu obra, que te contactará y te hará su presupuesto. Si no te encaja, podemos pasar tus datos a otra en su lugar.</p>
         <p><b>Por qué podemos:</b> porque nos lo pides y das tu consentimiento al enviar el formulario (artículo 6.1.a del RGPD). Puedes retirarlo cuando quieras escribiéndonos; no afecta a lo ya hecho.</p>
         <p><b>Quién lo ve:</b> los socios con plan de pago ven la descripción de la obra sin tus datos de contacto. Tu nombre, correo y teléfono solo los recibe la empresa que el club elige para ti. Si la cambiamos por otra, la anterior deja de verlos en la plataforma.</p>`],
-      ['Si hablas con el asistente de la web', `<p><b>Qué es:</b> un chat con inteligencia artificial. Contesta dudas sobre el club y te ayuda a contar tu obra. Se puede equivocar: no cierra precios ni decide nada.</p>
+      ['Si hablas con el asistente de la web', `<p><b>Qué es:</b> un chat con inteligencia artificial. Contesta dudas sobre el club, te ayuda a contar tu obra y, si eres del oficio, te prepara el alta. Se puede equivocar: no cierra precios ni decide nada.</p>
         <p><b>Qué datos:</b> lo que escribes en el chat. Tu nombre, tu teléfono y tu correo van en una ficha aparte que <b>la IA no recibe</b>. Si los escribes en el chat, tapamos los correos, los teléfonos y los DNI antes de que lleguen a ella.</p>
-        <p><b>Para qué:</b> contestarte y, si quieres, preparar tu petición de presupuesto. Cuando pides presupuesto, la IA lee la descripción de la obra y le dice al equipo si está lista para llamar, si falta algún dato o si solo quieres saber un precio. <b>La empresa la elige siempre una persona</b>, y ningún cliente se descarta de forma automática.</p>
+        <p><b>Para qué:</b> contestarte y, si quieres, preparar tu petición de presupuesto o tu alta en el club. Cuando pides presupuesto, la IA lee la descripción de la obra y le dice al equipo si está lista para llamar, si falta algún dato o si solo quieres saber un precio. <b>La empresa la elige siempre una persona</b>, y ningún cliente se descarta de forma automática.</p>
         <p><b>Por qué podemos:</b> porque nos lo pides al escribir (artículo 6.1.b del RGPD) y por nuestro interés legítimo en atender antes a quien lo necesita (artículo 6.1.f). Puedes oponerte y pedir que lo revise solo una persona.</p>
+        <p><b>Quién lo lee:</b> el equipo del club puede leer las charlas para atenderte mejor. Los socios, no.</p>
+        <p><b>Si te prepara el alta:</b> guardamos los datos de tu empresa, quién firma las normas y tu correo, y te mandamos un enlace. La cuenta se crea solo cuando lo abres y eliges tu contraseña. <b>El alta la aprueba siempre una persona.</b></p>
         <p><b>Si dejas una pregunta para que te conteste una persona:</b> usamos tu correo solo para contestarte.</p>`],
       ['Si firmas un contrato en la plataforma', `<p><b>Qué datos:</b> los que la ley pide para un contrato: nombre o razón social, NIF, domicilio, correo y quién firma. También las condiciones de la obra, los pagos y la prueba de la firma: día, hora, dirección IP y navegador.</p>
         <p><b>Para qué:</b> escribir el contrato, que lo firméis las dos partes, mandaros la copia y poder demostrar quién firmó y qué firmó.</p>
@@ -68,6 +70,8 @@ const T = {
           <li><b>Cuenta y ficha de socio:</b> mientras sigas en el club. Si borras tu cuenta, se borran al momento tu cuenta, tu ficha, tus fotos, tus trabajos abiertos y tu calendario; tus publicaciones y comentarios en la comunidad quedan sin tu nombre, y los mensajes que enviaste siguen en la conversación de la otra persona.</li>
           <li><b>Solicitudes de clientes:</b> se borran solas a los <b>24 meses</b>, o antes si nos lo pides.</li>
           <li><b>Charlas con el asistente:</b> se borran solas a los <b>30 días</b>.</li>
+          <li><b>Altas que no confirmas desde tu correo:</b> se borran solas a los <b>7 días</b>.</li>
+          <li><b>Preguntas que dejas para una persona:</b> se borran solas a los <b>12 meses</b>.</li>
           <li><b>Contratos:</b> los que no se firman se borran a los <b>12 meses</b>. Los firmados se guardan <b>6 años</b>, aunque borres tu cuenta, porque la otra parte los necesita y es el plazo que marca el Código de Comercio.</li>
           <li><b>Copias de seguridad:</b> se guardan 14 días y después se borran solas.</li>
           <li>Podemos conservar bloqueado lo que exija la ley (por ejemplo, datos de facturación) durante los plazos legales.</li>

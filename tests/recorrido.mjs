@@ -155,7 +155,7 @@ try {
   await web.locator('[data-zona="Palma"]').click();
   await web.locator('[data-cuando="Lo antes posible"]').click();
   await web.click('.bs');
-  await web.fill('.ficha [name=que]', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
+  await web.click('.ficha [data-form]'); await web.fill('.ficha [name=que]', 'Reforma integral de un piso de 90 m² en Palma, cocina y dos baños.');
   await web.click('[data-sigue]');
   await web.fill('.ficha [name=nombre]', 'Laura Cliente');
   await web.fill('.ficha [name=email]', 'laura@cliente.test');

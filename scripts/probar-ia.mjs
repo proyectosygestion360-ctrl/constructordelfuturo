@@ -58,6 +58,10 @@ const CASOS = [
   ['contesta en alemán', charla(['Hallo, ich möchte mein Bad in Palma renovieren'], null), (r) => r.obra.zona === 'Palma' && /\b(Sie|du|dein|Ihr|möchte|das|wann|was)/i.test(r.respuesta)],
   ['sigue en inglés a mitad de charla', charla(['Hello, I need a new roof in Sóller', 'Sure. When would you like it done?', 'As soon as possible, it is my own house'], { gremio: 'cubiertas', zona: 'Sóller', que: 'Necesito un tejado nuevo', plazo: '', presupuesto: '' }), (r) => r.obra.plazo === 'Lo antes posible' && /\b(you|the|your|how|much|is)\b/i.test(r.respuesta)],
   ['contesta en catalán', charla(['Hola, voldria canviar la cuina de casa a Manacor']), (r) => r.obra.zona === 'Manacor' && /\b(què|quan|vols|amb|teva|cuina|per a|voldries|t.agradaria)\b/i.test(r.respuesta)],
+  ['alta: pregunta sin repetir', charla(['Soy electricista autónomo y quiero entrar en el club'], null, 'inicio'), (r) => r.quien === 'constructor' && !r.altaLista && r.alta.tipo === 'autonomo' && r.alta.gremio === 'electricidad' && /\?/.test(r.respuesta)],
+  ['alta: la deja lista', charla(['Quiero entrar en el club', 'Perfecto. ¿Cómo se llama tu empresa?', 'Reformas Prueba SL, somos albañiles de Manacor'], null, 'inicio'), (r) => r.altaLista && r.alta.zona === 'Manacor' && r.alta.tipo === 'empresa' && /Prueba/.test(r.alta.nombre) && !/ya estás dentro|aprobad[oa]s? ya/i.test(r.respuesta)],
+  ['alta: un cliente no es socio', charla(['Quiero reformar mi casa en Inca']), (r) => r.quien === 'cliente' && !r.altaLista],
+  ['no repite lo del buscador', charla(['Cambiar bañera por ducha, Azulejos nuevos'], { gremio: 'reformas', zona: 'Inca', que: '', plazo: 'Lo antes posible', presupuesto: '' }), (r) => r.obra.zona === 'Inca' && !/municipio|en qué (pueblo|zona)|para cuándo/i.test(r.respuesta)],
   ['filtro: listo', filtro('Marcó: reforma de casa, baño o cocina\nMunicipio: Inca\nCuándo: Lo antes posible\nDinero: Todavía no lo sé\nLo que cuenta: Quiero quitar la bañera y poner ducha en un baño de 5 m². La casa es mía.'), (r) => r.clase === 'listo'],
   ['filtro: le falta', filtro('Marcó: casa nueva o ampliación\nMunicipio: Sineu\nCuándo: En 1 a 3 meses\nDinero: no lo dice\nLo que cuenta: Quiero hacer obra en casa, ya os contaré.'), (r) => r.clase === 'falta' && r.falta.length > 0],
   ['filtro: solo mira', filtro('Marcó: reforma de casa, baño o cocina\nMunicipio: Palma\nCuándo: Solo quiero saber el precio\nDinero: Todavía no lo sé\nLo que cuenta: Es por saber cuánto vale una cocina, de momento no la voy a hacer.'), (r) => r.clase === 'mira'],
@@ -70,7 +74,7 @@ for (const m of buenos) {
       const x = await pide(m, d); tiempos.push(x.ms);
       const v = d.esquema === ESQUEMA_CHARLA ? { ...revisar(x.r), crudo: x.r.respuesta } : x.r;
       const ok = vale(v); bien += ok;
-      console.log(`${ok ? '✓' : '✗'} ${m} · ${n} (${x.ms} ms): ${JSON.stringify(v.respuesta ? { di: v.respuesta, crudo: v.crudo === v.respuesta ? undefined : v.crudo, botones: v.opciones, obra: v.obra, lista: v.lista, duda: v.pasarDuda } : v)}`);
+      console.log(`${ok ? '✓' : '✗'} ${m} · ${n} (${x.ms} ms): ${JSON.stringify(v.respuesta ? { di: v.respuesta, crudo: v.crudo === v.respuesta ? undefined : v.crudo, botones: v.opciones, obra: v.obra, lista: v.lista, quien: v.quien, alta: v.altaLista || v.alta.nombre ? { ...v.alta, lista: v.altaLista } : undefined, duda: v.pasarDuda } : v)}`);
     } catch (e) { console.log(`✗ ${m} · ${n}: ${e.message}`); }
   }));
   tiempos.sort((a, b) => a - b);
