@@ -17,14 +17,21 @@ const btn = (label, attrs = '', cls = '') =>
   `<button class="btn ${cls}" ${attrs}><span>${label}</span><i class="chip">${icon('arrow', 16)}</i></button>`;
 
 /** Columna izquierda común: por qué entrar al club. */
-const porque = (titulo, lead) => `<div class="why">
+// Lo que resuelve el club, dicho con los dolores del oficio (se enseña al crear la cuenta).
+const DOLORES = [
+  ['Obra que no te cabe', 'Se la pasas a un socio en vez de perder al cliente.'],
+  ['Sistemas que no dominas', 'Encuentras al compañero que sí, por oficio y por zona.'],
+  ['Semanas en blanco', 'Avisas de tus fechas libres y te llega la obra que a otro no le cabe.'],
+];
+
+const porque = (titulo, lead, lista = VALORES.map((v) => [v.name, v.text])) => `<div class="why">
     <div class="glow" aria-hidden="true"><i></i><i></i></div>
     ${seal('md')}
     <p class="kicker">De momento, la entrada es gratuita</p>
     <h1>${titulo}</h1>
     <p class="lead">${lead}</p>
     <ul class="pill-list">
-      ${VALORES.map((v, i) => `<li><i class="nro">0${i + 1}</i><div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
+      ${lista.map(([n, x], i) => `<li><i class="nro">0${i + 1}</i><div><b>${n}</b><span>${x}</span></div></li>`).join('')}
     </ul>
   </div>`;
 
@@ -44,7 +51,7 @@ const pagina = (izq, der) => `<section class="page alta"><div class="wrap alta-g
 export function alta() {
   const u = nube.user;
   if (!u) {
-    return pagina(porque('Firma el decálogo y <em>entra al club</em>', 'Tres pasos y estás dentro: tu cuenta, confirmar tu correo y tu ficha con la firma del decálogo.'),
+    return pagina(porque('Deja de perder obras. <em>Entra al club</em>', 'Tres pasos y estás dentro: tu cuenta, confirmar tu correo y tu ficha con la firma del decálogo.', DOLORES),
       `<form class="neo block form" data-form="registro" novalidate>
         ${pasos(1)}
         <h2>Crea tu cuenta</h2>

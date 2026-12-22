@@ -404,16 +404,16 @@ export function landing() {
             <path class="dim" pathLength="1" d="M10 142v10M318 142v10M10 147h308"/><path class="dim" pathLength="1" d="M340 12h8M340 118h8M344 12v106"/><path class="dim" pathLength="1" d="M326 140l12-10"/>
             <text x="120" y="174">Honestidad</text><text x="356" y="70">Buen hacer</text><text x="300" y="178" transform="rotate(-38 330 172)">Transparencia</text>
           </svg>
-          <h2 class="ox-h2 a">${linea('Empresas que firman')}${linea('el mismo <em>decálogo</em>')}${linea('y dan la cara.')}</h2>
-          <p class="ox-p a">El club une a empresas pequeñas y autónomos de Mallorca para pasarse obra, cubrir huecos y atender bien a cada cliente.</p>
+          <h2 class="ox-h2 a">${linea('¿Cuántas obras')}${linea('has perdido por')}${linea('<em>no dar abasto</em>?')}</h2>
+          <p class="ox-p a">Cada «no puedo» es un cliente que se va con otro. En el club le pasas esa obra a un compañero, y la que a él no le cabe te llega a ti.</p>
           <div class="ox-links a"><a href="#decalogo">El decálogo<i>→</i></a><a href="#razones">30 razones<i>→</i></a><button type="button" data-act="scroll" data-to="planes-club">Planes<i>→</i></button></div>
           <div class="ox-mq" aria-hidden="true"><div class="ox-mq-in">${mq}</div></div>
 
-          <h2 class="ox-h2 b">Entrar es gratis. <em>Crecer, también.</em></h2>
+          <h2 class="ox-h2 b">Tres dolores. <em>Tres arreglos.</em></h2>
           <div class="ox-cards">
-            <article class="ox-card light"><span class="ox-n">01</span><div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
-            <article class="ox-card line"><span class="ox-n">02</span><div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
-            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>VIP: tu embudo de captación con ${conBasis('BASIS')}, el agente de IA para la construcción.</p></div></article>
+            <article class="ox-card light"><span class="ox-n">01</span><div><h3>No das abasto</h3><p>La obra que no te cabe se la pasas a un socio. El cliente queda atendido y tú quedas bien.</p></div></article>
+            <article class="ox-card line"><span class="ox-n">02</span><div><h3>Te piden lo que no haces</h3><p>¿Steel framing y tú eres de hormigón? Busca al socio que lo domina y hacedla juntos.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Faltan clientes</h3><p>Próximamente, en VIP: tu embudo de captación con ${conBasis('BASIS')}, el agente de IA para la construcción.</p></div></article>
           </div>
 
           <i class="ox-rule"></i>
