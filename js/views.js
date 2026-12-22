@@ -413,7 +413,7 @@ export function landing() {
           <div class="ox-cards">
             <article class="ox-card light"><span class="ox-n">01</span><div><h3>Directorio</h3><p>Tu ficha con oficios, zona y obras, para que los compañeros sepan a quién llamar.</p></div></article>
             <article class="ox-card line"><span class="ox-n">02</span><div><h3>Bolsa de trabajo</h3><p>La obra que no puedes asumir no se pierde: se la pasas a un compañero.</p></div></article>
-            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>Premium: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Clientes con BASIS</h3><p>VIP: tu embudo de captación con BASIS, el agente de IA para la construcción.</p></div></article>
           </div>
 
           <i class="ox-rule"></i>
@@ -482,7 +482,7 @@ function plansSection(onLanding) {
     <div class="wrap">
       <header class="sec-h">
         <p class="kicker">Planes del club</p>
-        <h2>Entrar es <mark>gratis</mark>. Premium, para <mark>conseguir clientes</mark>.</h2>
+        <h2>Entrar es <mark>gratis</mark>. Premium y VIP, <mark>próximamente</mark>.</h2>
       </header>
       <div class="plans">${cards}</div>
       <p class="note">Hoy el club abre con el plan Gratis. Premium y VIP llegan próximamente: todavía no tienen precio y te avisamos antes de que salgan.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
