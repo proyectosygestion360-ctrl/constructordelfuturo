@@ -6,7 +6,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=10';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=11';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel } from './panel.js';
 import { GREMIOS } from './data.js';
@@ -142,7 +142,7 @@ function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', comunidad: 'Comunidad', socios: 'Socios',
-    trabajos: 'Bolsa de trabajo', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
+    trabajos: 'Trabajos', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', admin: 'Administración', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];

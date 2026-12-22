@@ -88,7 +88,7 @@ export function nav(route, shell) {
         ${item('#panel', 'home', 'Inicio', ['panel'])}
         ${item('#comunidad', 'users', 'Comunidad', ['comunidad'])}
         ${item('#socios', 'grid', 'Socios', ['socios', 'socio'])}
-        ${item('#trabajos', 'briefcase', 'Bolsa de trabajo', ['trabajos', 'trabajo', 'publicar'])}
+        ${item('#trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar'])}
         ${item('#clientes', 'megaphone', 'Clientes', ['clientes'], lvl < 1 ? `<em class="lk">${icon('lock', 13)}</em>` : `<em class="dot">${openReqs().length}</em>`)}
         ${item('#mensajes', 'chat', 'Mensajes', ['mensajes', 'chat'], unread ? `<em class="dot">${unread}</em>` : '')}
         ${R() && esStaff() ? item('#admin', 'shield', 'Administración', ['admin'], nube.admin.solicitudes.length + pendientes() ? `<em class="dot">${nube.admin.solicitudes.length + pendientes()}</em>` : '') : ''}
@@ -147,7 +147,7 @@ const footer = (grande = false) => {
       <div class="pie-cta">
         <p class="eyebrow">Constructores de Mallorca</p>
         <h2 id="pie-h">Juntos somos<br><em>más fuertes.</em></h2>
-        <p>La entrada es gratuita. Firmas el decálogo y entras con los compañeros.</p>
+        <p>Entrar es gratis. Creas tu cuenta, firmas las 10 normas del club y ya estás dentro.</p>
         <div class="ctas">
           <a class="lx-btn amber" href="${alta}"><span>${u ? 'Ir a mi plataforma' : 'Únete gratis'}</span><i>${icon('arrow', 16)}</i></a>
           <button class="lx-btn ghost" type="button" data-act="client-form"><span>Soy cliente: pedir presupuesto</span></button>
@@ -400,32 +400,32 @@ export function landing() {
         <div class="ox-track">
           <div class="ox-ag" aria-hidden="true"><header><b>Tu semana</b><span>Completa</span></header><div class="ox-ag-d"><div><i>L</i><u style="--f:1.0;--n:0"></u><u style="--f:0.7;--n:1"></u></div><div><i>M</i><u style="--f:0.8;--n:2"></u><u style="--f:1.0;--n:3"></u></div><div><i>X</i><u style="--f:1.0;--n:4"></u><u style="--f:0.55;--n:5"></u><u style="--f:0.6;--n:6"></u></div><div><i>J</i><u style="--f:0.9;--n:6"></u><u style="--f:0.9;--n:7"></u></div><div><i>V</i><u style="--f:1.0;--n:8"></u><u style="--f:0.75;--n:9"></u></div></div><div class="ox-ag-j"><p><small>Llega una obra nueva</small><b>Reforma de baño · Palma</b></p><span class="no">No te cabe</span><span class="si">Se la pasas a un socio<i>→</i></span></div></div>
           <h2 class="ox-h2 a">${linea('¿Cuántas obras')}${linea('has perdido por')}${linea('<em>no dar abasto</em>?')}</h2>
-          <p class="ox-p a">Cada «no puedo» es un cliente que se va con otro. En el club le pasas esa obra a un compañero, y la que a él no le cabe te llega a ti.</p>
-          <div class="ox-links a"><a href="#decalogo">El decálogo<i>→</i></a><a href="#razones">30 razones<i>→</i></a><button type="button" data-act="scroll" data-to="planes-club">Planes<i>→</i></button></div>
+          <p class="ox-p a">Cuando dices «no puedo», ese cliente se va con otro. En el club se la pasas a un compañero. Y cuando a él no le quepa una, te la puede pasar a ti.</p>
+          <div class="ox-links a"><a href="#decalogo">Las 10 normas<i>→</i></a><a href="#razones">30 razones<i>→</i></a><button type="button" data-act="scroll" data-to="planes-club">Planes<i>→</i></button></div>
           <div class="ox-mq" aria-hidden="true"><div class="ox-mq-in">${mq}</div></div>
 
-          <h2 class="ox-h2 b">Tres dolores. <em>Tres arreglos.</em></h2>
+          <h2 class="ox-h2 b">Tres problemas. <em>Tres soluciones.</em></h2>
           <div class="ox-cards">
-            <article class="ox-card light"><span class="ox-n">01</span><div><h3>No das abasto</h3><p>La obra que no te cabe se la pasas a un socio. El cliente queda atendido y tú quedas bien.</p></div></article>
-            <article class="ox-card line"><span class="ox-n">02</span><div><h3>Te piden lo que no haces</h3><p>¿Steel framing y tú eres de hormigón? Busca al socio que lo domina y hacedla juntos.</p></div></article>
-            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Faltan clientes</h3><p>Próximamente, en VIP: tu embudo de captación con ${conBasis('BASIS')}, el agente de IA para la construcción.</p></div></article>
+            <article class="ox-card light"><span class="ox-n">01</span><div><h3>Tienes demasiada obra</h3><p>La que no te cabe se la pasas a un compañero. El cliente queda atendido y tú quedas bien.</p></div></article>
+            <article class="ox-card line"><span class="ox-n">02</span><div><h3>Te piden algo que no haces</h3><p>¿Te piden una casa de acero y tú solo haces hormigón? Buscas en el club a quien sabe y la hacéis juntos.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Te faltan clientes</h3><p>Próximamente, en el plan VIP: te ayudamos a conseguirlos con ${conBasis('BASIS')}, la IA para constructores.</p></div></article>
           </div>
 
           <i class="ox-rule"></i>
           <h2 class="ox-h2 c">Solos no damos abasto.<br><em>Juntos, sí.</em></h2>
           <i class="ox-vd v1"></i>
           <div class="ox-chart">
-            <p>Tu camino en el club</p>
+            <p>Cómo funciona</p>
             <div class="bars"><i style="--h:.3"></i><i style="--h:.5"></i><i style="--h:.72"></i><i class="hi" style="--h:1"></i></div>
-            <div class="yrs"><span>Firma</span><span>Ficha</span><span>Obra</span><b>Estrellas</b></div>
+            <div class="yrs"><span>Te apuntas</span><span>Te ven</span><span>Te llaman</span><b>Te valoran</b></div>
           </div>
           <div class="ox-route">
-            <b class="r-a">Tu cliente</b>
-            <p class="r-n"><b>Máx. 3</b><span>empresas por obra</span></p>
-            <span class="r-b">Socios del club</span>
+            <b class="r-a">La obra que no te cabe</b>
+            <p class="r-n"><b>2 minutos</b><span>y la ofreces al club</span></p>
+            <span class="r-b">Un compañero la hace</span>
             <svg viewBox="0 0 388 168" aria-hidden="true"><path pathLength="1" d="M88 50C110 52 118 64 132 74S158 110 182 116 206 118 220 120"/><circle cx="88" cy="50" r="5"/><circle cx="220" cy="120" r="5"/></svg>
           </div>
-          ${oxStat(1, 0, '€', 'Entrar al club')}${oxStat(2, 10, '', 'Compromisos del decálogo')}${oxStat(3, 30, '', 'Razones para estar dentro')}
+          ${oxStat(1, 0, '€', 'Entrar al club')}${oxStat(2, 10, '', 'Normas que firmamos todos')}${oxStat(3, 30, '', 'Razones para estar dentro')}
           <i class="ox-vd v2"></i><i class="ox-vd v3"></i><i class="ox-vd v4"></i>
           <div class="ox-cta">
             <h2 class="ox-h2">¿Construyes en<br><em>Mallorca</em>?</h2>
@@ -483,7 +483,7 @@ function plansSection(onLanding) {
         <h2>Entrar es <mark>gratis</mark>. Premium y VIP, <mark>próximamente</mark>.</h2>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Hoy el club abre con el plan Gratis. Premium y VIP llegan próximamente: todavía no tienen precio y te avisamos antes de que salgan.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Hoy puedes entrar gratis. Premium y VIP llegarán más adelante: todavía no tienen precio y te avisaremos cuando abran.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
@@ -711,7 +711,7 @@ export function trabajos(f) {
   return `<section class="page">
     <div class="wrap">
       <header class="page-h">
-        <div><p class="kicker">Bolsa de trabajo</p><h1>Trabajos entre socios</h1><p class="sub">Obras que otros socios no pueden absorber y empresas que buscan personal.</p></div>
+        <div><p class="kicker">Trabajos</p><h1>Trabajos entre socios</h1><p class="sub">Obras que a otros socios no les caben y empresas que buscan gente.</p></div>
         ${linkBtn('Publicar un trabajo', '#publicar')}
       </header>
       <div class="filters glass" role="search">
@@ -779,7 +779,7 @@ export function trabajo(id) {
 
   return `<section class="page jobview">
     <div class="wrap">
-      <a class="backlink" href="#trabajos">${icon('back', 16)}Bolsa de trabajo</a>
+      <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
       <div class="j-grid">
         <article class="neo block j-main">
           <div class="top">${kindChip(j)}${statusChip(j)}<span class="when">Publicado ${ago(j.date)}</span></div>
@@ -813,9 +813,9 @@ export function publicar(inviteId) {
   const inv = inviteId ? company(inviteId) : null;
   return `<section class="page narrow">
     <div class="wrap">
-      <a class="backlink" href="#trabajos">${icon('back', 16)}Bolsa de trabajo</a>
+      <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
       <header class="page-h"><div><p class="kicker">Publicar</p><h1>${inv ? `Pasarle un trabajo a ${esc(inv.name)}` : 'Publica un trabajo'}</h1>
-        <p class="sub">${inv ? 'Le llegará por mensaje y quedará también en la bolsa.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
+        <p class="sub">${inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
@@ -1060,7 +1060,7 @@ export function alta() {
         ${seal('md')}
         <p class="kicker">De momento, la entrada es gratuita</p>
         <h1>Firma el decálogo y <em>entra al club</em></h1>
-        <p class="lead">Te das de alta aquí y pasas directamente a tu plataforma: tu ficha, el directorio, la bolsa de trabajo y la comunidad.</p>
+        <p class="lead">Te das de alta aquí y pasas directamente a tu plataforma: tu ficha, los socios, los trabajos y la comunidad.</p>
         <ul class="pill-list">
           ${VALORES.map((v, i) => `<li><i class="nro">0${i + 1}</i><div><b>${v.name}</b><span>${v.text}</span></div></li>`).join('')}
         </ul>

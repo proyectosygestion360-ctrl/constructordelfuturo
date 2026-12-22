@@ -19,15 +19,15 @@ const btn = (label, attrs = '', cls = '') =>
 /** Columna izquierda común: por qué entrar al club. */
 // Lo que resuelve el club, dicho con los dolores del oficio (se enseña al crear la cuenta).
 const DOLORES = [
-  ['Obra que no te cabe', 'Se la pasas a un socio en vez de perder al cliente.'],
-  ['Sistemas que no dominas', 'Encuentras al compañero que sí, por oficio y por zona.'],
-  ['Semanas en blanco', 'Avisas de tus fechas libres y te llega la obra que a otro no le cabe.'],
+  ['¿Tienes demasiada obra?', 'Pásasela a un compañero y no pierdas al cliente.'],
+  ['¿Te piden algo que no haces?', 'Busca en el club a quien sabe hacerlo, por oficio y por zona.'],
+  ['¿Tienes semanas sin obra?', 'Avisa de tus fechas libres y mira las obras que a otros no les caben.'],
 ];
 
 const porque = (titulo, lead, lista = VALORES.map((v) => [v.name, v.text])) => `<div class="why">
     <div class="glow" aria-hidden="true"><i></i><i></i></div>
     ${seal('md')}
-    <p class="kicker">De momento, la entrada es gratuita</p>
+    <p class="kicker">Entrar es gratis</p>
     <h1>${titulo}</h1>
     <p class="lead">${lead}</p>
     <ul class="pill-list">
@@ -51,7 +51,7 @@ const pagina = (izq, der) => `<section class="page alta"><div class="wrap alta-g
 export function alta() {
   const u = nube.user;
   if (!u) {
-    return pagina(porque('Deja de perder obras. <em>Entra al club</em>', 'Tres pasos y estás dentro: tu cuenta, confirmar tu correo y tu ficha con la firma del decálogo.', DOLORES),
+    return pagina(porque('Deja de perder obras. <em>Entra al club</em>', 'Son tres pasos: creas tu cuenta, confirmas tu correo y firmas las 10 normas del club.', DOLORES),
       `<form class="neo block form" data-form="registro" novalidate>
         ${pasos(1)}
         <h2>Crea tu cuenta</h2>
@@ -122,7 +122,7 @@ export function entrar() {
     <form class="ac-card" data-form="entrar" novalidate>
       <a class="ac-logo" href="#inicio" aria-label="Volver a la portada"><img src="img/emblema-128.png" alt="" width="44" height="44"></a>
       <h2>Entra en tu plataforma</h2>
-      <p class="ac-sub">Tu ficha, la bolsa de trabajo, la comunidad y tus mensajes.</p>
+      <p class="ac-sub">Tu ficha, los trabajos, la comunidad y tus mensajes.</p>
       <div class="f"><label for="en-email">Correo</label><input id="en-email" name="email" type="email" maxlength="120" autocomplete="email" required value="${esc(guardado)}" placeholder="tu@empresa.com"></div>
       ${pass('en-pass', 'Contraseña', 'current-password')}
       <div class="ac-row">
