@@ -378,7 +378,7 @@ export function landing() {
       <p class="eyebrow rv">Alex Castells · fundador del club</p>
       <h2 id="video-h" class="rv">¿Por qué un club?<br><em>Te lo cuenta él mismo.</em></h2>
       <div class="vframe rv">
-        <video id="alex" src="video/alex.mp4?v=8" poster="video/alex.jpg?v=8" preload="metadata" playsinline controls></video>
+        <video id="alex" src="video/alex.mp4?v=9" poster="video/alex.jpg?v=8" preload="metadata" playsinline controls></video>
       </div>
     </div>
   </section>` : ''}

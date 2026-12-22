@@ -50,6 +50,7 @@ fi
 if [ "$RAMA" = "main" ]; then
   # La ficha del fundador (solo la primera vez) y la portada de cada página de empresa, antes de publicar la web.
   PROJECT="$P" ADMINS="$(grep '^ADMINS=' functions/.env | cut -d= -f2-)" node scripts/ficha-fundador.mjs || echo "::warning title=Fundador::No se pudieron preparar las páginas de empresa"
+  PROJECT="$P" timeout 60 node scripts/limpiar-pruebas.mjs || echo "::warning title=Preguntas de prueba::No se pudieron quitar"
   correr $FB deploy --only hosting --project "$P" --non-interactive || exit 1
   URL="$WEB"
 else
@@ -84,7 +85,7 @@ if [ "$RAMA" = "main" ]; then
   done
   if [ -z "$MAL" ]; then echo "::notice title=Funciones::Las $BIEN contestan"; else echo "::error title=Funciones::No contestan:$MAL"; fi
   # Una pregunta de verdad al asistente ya publicado: así se ve si el servidor tiene permiso para usar Gemini.
-  CHAT=$(curl -s -m 60 -X POST -H 'Content-Type: application/json' -d '{"data":{"mensaje":"¿Cuánto cuesta pedir presupuesto?","pagina":"reformas"}}' \
+  CHAT=$(curl -s -m 60 -X POST -H 'Content-Type: application/json' -d '{"data":{"mensaje":"¿Cuánto cuesta pedir presupuesto?","pagina":"reformas","prueba":true}}' \
     "https://europe-southwest1-${PROJECT}.cloudfunctions.net/hablar" | head -c 600)
   case "$CHAT" in
     *'"respuesta"'*) echo "::notice title=Asistente::Contesta en la web: $(echo "$CHAT" | grep -oE '"respuesta":"[^"]*"' | cut -c1-300)" ;;

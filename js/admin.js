@@ -9,7 +9,7 @@ const planName = (id) => PLANS.find((p) => p.id === id)?.name || 'Gratis';
 const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const ficha = (uid) => state.companies.find((c) => c.id === uid);
 const ESTADOS = { activo: 'Activo', pendiente: 'Pendiente', suspendido: 'Suspendido', rechazado: 'Rechazado', 'sin-alta': 'Sin alta' };
-const ROLES = { socio: 'Socio', moderador: 'Moderador', admin: 'Admin', pausado: 'Sin acceso' };
+const ROLES = { socio: 'Socio', moderador: 'Ayudante', pausado: 'Sin acceso' };
 
 /** Filtro del listado de personas (se guarda mientras dure la sesión). */
 export const filtro = { q: '', estado: '', gremio: '', zona: '', obra: '', cclase: '', cq: '', cgremio: '', czona: '' };
@@ -164,25 +164,26 @@ export function personas(us) {
     .filter((u) => !q || `${u.email} ${ficha(u.id)?.name || ''}`.toLowerCase().includes(q))
     .sort((a, b) => (ficha(a.id)?.name || a.email || '').localeCompare(ficha(b.id)?.name || b.email || ''));
   const esAdmin = nube.rol === 'admin';
-  const sel = (u, campo, opciones) => `<select data-adm="${campo}" data-uid="${u.id}" aria-label="${campo === 'plan' ? 'Plan' : 'Rol'} de ${esc(u.email)}" ${esAdmin && u.id !== nube.user?.uid ? '' : 'disabled'}>
-      ${Object.entries(opciones).map(([v, t]) => `<option value="${v}" ${u[campo] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const sel = (u, campo, opciones) => (!esAdmin || u.rol === 'admin' ? `<span class="fijo">${opciones[u[campo]] || '—'}</span>` : `<select data-adm="${campo}" data-uid="${u.id}" aria-label="${campo === 'plan' ? 'Plan' : 'Rol'} de ${esc(u.email)}">
+      ${Object.entries(opciones).map(([v, t]) => `<option value="${v}" ${u[campo] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`);
   if (!l.length) return '<p class="vacio">Nadie con ese filtro.</p>';
   return `<div class="tabla"><table>
     <thead><tr><th>Socio</th><th>Estado</th><th>Plan</th><th>Rol</th><th></th></tr></thead>
     <tbody>${l.map((u) => {
       const c = ficha(u.id);
-      const accion = u.estado === 'activo'
+      const accion = u.rol === 'admin' ? '' : u.estado === 'activo'
         ? `<button class="textlink" type="button" data-act="adm-rechazar" data-uid="${u.id}" data-d="suspendido" data-nombre="${esc(c?.name || u.email)}">Suspender</button>`
         : ['suspendido', 'rechazado'].includes(u.estado)
           ? `<button class="textlink" type="button" data-act="adm-decidir" data-uid="${u.id}" data-d="activo">Reactivar</button>` : '';
       return `<tr>
         <td><b>${c ? `<a class="textlink" href="#socio-${u.id}">${esc(c.name)}</a>` : '<i>Sin ficha</i>'}</b><small>${esc(u.email)}</small>${c ? `<small>${c.gremios.slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}</small>` : ''}</td>
-        <td><span class="est ${esc(u.estado)}">${ESTADOS[u.estado] || esc(u.estado || '—')}</span></td>
-        <td>${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP' }) : '—'}</td>
-        <td>${u.rol ? sel(u, 'rol', u.rol === 'pausado' ? ROLES : { socio: 'Socio', moderador: 'Moderador', admin: 'Admin' }) : '—'}</td>
-        <td>${accion}</td>
+        <td data-t="Estado"><span class="est ${esc(u.estado)}">${ESTADOS[u.estado] || esc(u.estado || '—')}</span></td>
+        <td data-t="Plan">${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP' }) : '—'}</td>
+        <td data-t="Rol">${u.rol ? u.rol === 'admin' ? '<span class="fijo unico">Administrador</span>' : sel(u, 'rol', u.rol === 'pausado' ? ROLES : { socio: 'Socio', moderador: 'Ayudante' }) : '—'}</td>
+        <td class="acc">${accion}</td>
       </tr>`;
-    }).join('')}</tbody></table></div>`;
+    }).join('')}</tbody></table></div>
+    <p class="hint roles-n"><b>Administrador</b> solo hay uno: Proyectos y Gestión 360. <b>Socio</b> usa el club. <b>Ayudante</b> también aprueba altas y reparte clientes, pero no toca planes ni roles.</p>`;
 }
 
 function registro() {

@@ -1,6 +1,6 @@
 // Páginas para quien busca una reforma: diapositivas, buscador (qué, dónde, cuándo) y ficha para pedir presupuesto.
 import { iniciar, solicitudEnviada } from './medicion.js';
-import { montarChat, crearCharla, cuerpoCharla, esfera } from './chat.js';
+import { montarChat, crearCharla, cuerpoCharla, LUZ, esfera } from './chat.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -140,7 +140,7 @@ function ficha() {
   const t = tipo(sel.slug) || { foto: 'casa', corto: otros.find(([g]) => g === sel.otro)[1], chips: [], ej: 'Cuéntalo con tus palabras: qué hay ahora y qué quieres.' };
   dlg.innerHTML = `<div class="fi">
     <figure><img src="/img/web/reformas/${t.foto}.webp" alt=""><figcaption><b>${esc(t.corto)}</b><span>${esc(sel.zona)}</span><span>${esc(sel.cuando || 'Cuando se pueda')}</span><ul class="sabe" aria-hidden="true"></ul></figcaption></figure>
-    <div class="charla"><header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button></header>
+    <div class="charla">${LUZ}<header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button></header>
       ${cuerpoCharla('fi-t')}
       <p class="ch-p"><button type="button" data-form>Prefiero rellenarlo yo</button> <a href="/#privacidad" target="_blank" rel="noopener">Privacidad</a></p></div>
     <form novalidate hidden><button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button>
@@ -261,6 +261,6 @@ iniciar();
 montarChat({
   pagina: pagina || 'reformas', origen, alEnviar: solicitudEnviada, nombres: { gremio: (g) => GREMIO[g] || 'Obra' },
   llamar: async (fn, d, alTrozo) => (await conectar())(fn, d, alTrozo),
-  saludo: 'Hola. Pregúntame lo que quieras o cuéntame tu obra, y te lo dejo todo preparado para el club.',
+  titulo: 'Cuéntame tu obra', saludo: 'Soy la IA del club. Pregúntame lo que quieras o dime qué quieres hacer, y te lo dejo preparado.',
   opciones: ['Quiero pedir presupuesto', '¿Cuánto cuesta pedirlo?', '¿Quién me va a llamar?'],
 });

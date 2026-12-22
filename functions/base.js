@@ -7,7 +7,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { defineString } from 'firebase-functions/params';
 import { createHash } from 'node:crypto';
 import { RESEND_API_KEY } from './correo.js';
-import { PLANES } from './club.js';
+import { PLANES, unicoAdmin } from './club.js';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-southwest1', maxInstances: 10 });
@@ -16,9 +16,9 @@ export const auth = getAuth();
 
 /** Correos de administración, separados por comas. Quien entra con uno de ellos es admin. */
 const ADMINS = defineString('ADMINS', { default: '' });
-export const admins = () => ADMINS.value().toLowerCase().split(/[\s,;]+/)
+export const admins = () => [unicoAdmin(ADMINS.value().toLowerCase().split(/[\s,;]+/)
   .map((t) => t.replace(/^[<"'(\[]+|[>"')\].]+$/g, '').replace(/^mailto:/, ''))
-  .filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t));
+  .filter((t) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(t)))].filter(Boolean);
 
 export const conCorreo = { secrets: [RESEND_API_KEY] };
 export const ahora = () => FieldValue.serverTimestamp();

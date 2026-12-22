@@ -57,7 +57,7 @@ async function cliente(movil, n) {
   await c.fill('.ch-c [name=email]', `laura-${x}@x.test`); await c.click('.ch-c [type=submit]'); await c.dice('Marca la casilla'); await c.captura(`${n}-aviso`);
   await c.click('.ch-c .ch-ok input'); await c.click('.ch-c [type=submit]'); await c.dice('Enviado. Gracias.'); await c.captura(`${n}-enviado`);
   ok(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no se sale de la pantalla');
-  await c.keyboard.press('Escape'); ok(!(await c.isVisible('.ch-v')), 'se cierra');
+  await c.keyboard.press('Escape'); await c.waitForSelector('.ch-v', { state: 'hidden', timeout: 3000 }); ok(true, 'se cierra');
 }
 /** La ventana de pedir presupuesto: empieza sabiendo qué, dónde y cuándo, y termina con la obra mandada. */
 async function ventana(movil, n) {

@@ -70,7 +70,7 @@ function avisos() {
   return l;
 }
 
-const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><small>${enClub() ? (nube.rol === 'admin' ? 'Administrador' : 'Moderador') : `Plan ${planName(u.plan)}`}</small></span></header>
+const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><small>${enClub() ? (nube.rol === 'admin' ? 'Administrador' : 'Ayudante') : `Plan ${planName(u.plan)}`}</small></span></header>
   ${esStaff() && !u.club ? `<button type="button" data-act="cambiar-panel">${icon('swap', 18)}${enClub() ? 'Ir al panel de mi empresa' : 'Ir al control del club'}</button>` : ''}
   ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a>${R() ? `<a href="#mi-web">${icon('web', 18)}Mi página web</a>` : ''}<a href="#planes">${icon('crown', 18)}Mi plan</a>`}
   ${R() ? `<a href="#mis-datos">${icon('lock', 18)}Mis datos y mi cuenta</a>` : ''}
@@ -153,7 +153,7 @@ const dots = (v) => `<span class="pdots" aria-hidden="true">${[1, 2, 3, 4, 5].ma
 /** Tarjeta con muesca y flecha, como las de la plantilla del panel. */
 function notchSocio(c) {
   const r = rating(c.id);
-  const g = c.gremios.slice(0, 2).map((id) => `<span class="gt">${esc(gremio(id).name)}</span>`).join('');
+  const g = c.gremios.slice(0, 1).map((id) => `<span class="gt">${esc(gremio(id).name)}</span>`).join('') + (c.gremios.length > 1 ? `<span class="gt">y ${c.gremios.length - 1} más</span>` : '');
   return `<a class="ncard socio-n" href="#socio-${c.id}" data-g="${c.gremios.join(' ')}" data-q="${esc((c.name + ' ' + c.zona + ' ' + c.gremios.map((x) => gremio(x).name).join(' ')).toLowerCase())}">
       <span class="nar" aria-hidden="true">${icon('arrow', 18)}</span>
       ${avatar(c, 'nc')}
@@ -278,7 +278,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=24" alt="" width="960" height="640"><video src="video/saludo.mp4?v=24" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=25" alt="" width="960" height="640"><video src="video/saludo.mp4?v=25" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -307,6 +307,7 @@ function control() {
   const piden = us.filter((x) => x.planPedido && (PLANS.find((p) => p.id === x.planPedido.plan)?.level || 0) > (PLANS.find((p) => p.id === x.plan)?.level || 0)).length;
 
   const vacio = !altas.length && !socios.length;
+  const pocos = !altas.length && socios.length < 4; // Con pocos socios, la invitación va a su lado y no se repite en el lateral.
   const fila1 = vacio
     ? primeros([
       [false, 'Invita a los primeros', 'Copia el enlace de alta y mándalo a tu grupo. Entrar es gratis.', 'button type="button" data-act="copiar-alta"'],
@@ -315,7 +316,7 @@ function control() {
     ])
     : altas.length
       ? fila('st-altas', 'Altas por revisar', '<a class="cnt" href="#altas">Ver todas</a>', '', `<div class="nrow">${altas.slice(0, 10).map(cartaAlta).join('')}</div>`)
-      : fila('st-altas', 'Socios', '<a class="cnt" href="#socios">Ver todos</a>', '', `<div class="nrow">${socios.slice(0, 10).map(notchSocio).join('')}</div>`);
+      : fila('st-altas', 'Socios', '<a class="cnt" href="#socios">Ver todos</a>', '', `<div class="nrow">${socios.slice(0, 10).map(notchSocio).join('')}${pocos ? `<div class="invita-n"><b class="nm">Trae a los siguientes</b><p>Manda el enlace a tu grupo. Entrar es gratis y tú decides quién pasa.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>` : ''}</div>`);
   const fila2 = fila('st-obras', 'Clientes que piden obra', '<a class="cnt" href="#clientes">Ver todos</a>',
     obras.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="nueva">Sin empresa</button><button type="button" class="chipf" data-st-s="publicada">Preguntando</button><button type="button" class="chipf" data-st-s="completa">Con empresa</button>' : '',
     obras.length ? `<div class="nrow" data-row="jobs">${obras.slice(0, 12).map(cartaObra).join('')}</div>`
@@ -347,7 +348,7 @@ function control() {
           </div>
           <section class="st-dark" aria-label="Lo último del club">
             ${resumen()}
-            ${vacio ? '' : `<div class="dk"><p class="dk-h">Que entren más constructores</p><p class="dk-p">Manda el enlace de alta a tu grupo. Entrar es gratis.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}
+            ${vacio || pocos ? '' : `<div class="dk"><p class="dk-h">Que entren más constructores</p><p class="dk-p">Manda el enlace de alta a tu grupo. Entrar es gratis.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}
             ${mensajesDk(me())}
             ${comunidadDk()}
           </section>

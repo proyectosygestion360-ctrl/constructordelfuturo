@@ -5,15 +5,20 @@
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ico = (d, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const X = '<path d="M6 6l12 12M18 6L6 18"/>', SUBE = '<path d="M12 19V5M6 11l6-6 6 6"/>', OK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const VA = '<path d="M5 12h14M13 6l6 6-6 6"/>', X = '<path d="M6 6l12 12M18 6L6 18"/>', SUBE = '<path d="M12 19V5M6 11l6-6 6 6"/>', OK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const movil = () => matchMedia('(max-width: 640px)').matches;
 const claro = (e, si) => (/^functions\/(invalid|failed|resource)/.test(e?.code) ? e.message.replace(/\s*\[\d{3}\]$/, '') : si);
 const SALE = 'cubic-bezier(.16,1,.3,1)';
+/** Muelle suave: llega, se pasa un poco y se posa. Donde no se entiende, la curva de siempre. */
+const MUELLE = globalThis.CSS?.supports?.('transition-timing-function', 'linear(0, 1)') ? 'linear(0, .05 3%, .29 9%, .62 17%, .87 26%, 1.01 36%, 1.045 45%, 1.035 56%, 1.01 72%, 1)' : SALE;
 const DECALOGO = '2026-12'; // la misma versión que exige el servidor
 
 /** La cara del asistente: una esfera de luz. Con la clase `piensa`, se acelera. */
 export const esfera = (cls = '') => `<span class="orbe ${cls}" aria-hidden="true"><s></s><s></s><s></s></span>`;
+
+/** Luz ámbar que se mueve despacio detrás de todo, y el borde que se enciende mientras piensa. */
+export const LUZ = '<div class="ch-luz" aria-hidden="true"><i></i><i></i></div><div class="ch-aro" aria-hidden="true"></div>';
 
 /** La parte de abajo y la lista de mensajes; la cabecera la pone cada sitio. */
 export const cuerpoCharla = (id) => `<div class="ch-l" data-lenis-prevent role="log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
@@ -35,21 +40,27 @@ export function crearCharla(raiz, o) {
   const abajo = (ya = false) => { if (ya) sigo = true; if (sigo) lista.scrollTo({ top: lista.scrollHeight, behavior: quieto() ? 'auto' : 'smooth' }); };
   function pon(el, ya = true) {
     lista.append(el);
-    if (!quieto()) el.animate([{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: SALE });
+    if (!quieto() && !el.matches('.yo, .vivo')) el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: SALE });
     abajo(ya); return el;
+  }
+  /** Lo que dice la persona sale de donde lo tocó o lo escribió y vuela hasta su sitio. */
+  function vuela(el, de) {
+    if (quieto() || !de?.width) return;
+    const a = el.getBoundingClientRect(), x = de.left - a.left, y = Math.max(-260, Math.min(420, de.top - a.top));
+    el.animate([{ transform: `translate(${x}px, ${y}px)`, opacity: .5 }, { opacity: 1, offset: .25 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: MUELLE });
   }
   const dice = (t) => pon(h(`<p class="ch-m ia">${esc(t)}</p>`));
   const quita = () => lista.querySelectorAll('.ch-o').forEach((x) => x.remove());
   /** Respuestas para tocar. Con `varias`, se marcan las que se quieran y se manda todo junto. */
-  function opciones(l, varias = false) {
+  function opciones(l, varias = false, grande = false) {
     if (!l?.length) return;
-    const el = pon(h(`<div class="ch-o ${varias ? 'varias' : ''}">${l.map((x) => `<button type="button" ${varias ? 'aria-pressed="false"' : ''}>${esc(x)}</button>`).join('')}${varias ? '<button type="button" class="sigue" hidden>Listo</button>' : ''}</div>`));
-    if (!quieto()) [...el.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 60 * i, easing: SALE, fill: 'backwards' }));
+    const el = pon(h(`<div class="ch-o ${varias ? 'varias' : ''} ${grande ? 'grande' : ''}">${l.map((x) => `<button type="button" ${varias ? 'aria-pressed="false"' : ''}><span>${esc(x)}</span>${grande ? ico(VA, 18) : ''}</button>`).join('')}${varias ? '<button type="button" class="sigue" hidden>Listo</button>' : ''}</div>`));
+    if (!quieto()) [...el.children].forEach((b, i) => b.animate([{ opacity: 0, transform: `translateY(${grande ? 34 : 18}px) scale(.94)` }, { opacity: 1, transform: 'none' }], { duration: 780, delay: (grande ? 420 : 0) + 80 * i, easing: MUELLE, fill: 'backwards' }));
   }
 
   /** La respuesta va saliendo palabra a palabra, a ritmo constante, aunque llegue a tirones. */
   function escribiendo() {
-    const p = h(`<p class="ch-m ia vivo" aria-busy="true">${esfera('piensa')}</p>`);
+    const p = h(`<p class="ch-m ia vivo" aria-busy="true">${esfera('piensa')}<em>Pensando</em></p>`);
     pon(p);
     let quiere = '', puesto = '', cerrado = false, listo, alto = 0;
     const acaba = new Promise((ok) => { listo = ok; });
@@ -72,12 +83,33 @@ export function crearCharla(raiz, o) {
     };
   }
 
+  /* ---------- la entrada: la esfera en grande, el saludo y por dónde empezar ---------- */
+  function escena(titulo, texto, l) {
+    raiz.classList.add('en-escena');
+    lista.append(h(`<div class="ch-in"><div class="ch-gran">${esfera()}</div><h3>${titulo.split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</h3><p>${esc(texto)}</p></div>`));
+    opciones(l, false, true);
+    lista.scrollTop = 0;
+  }
+  /** Al empezar a hablar, la esfera encoge y sube a la cabecera; el saludo se va. */
+  function despega() {
+    const s = lista.querySelector('.ch-in');
+    if (!s) return;
+    const de = s.querySelector('.orbe').getBoundingClientRect(), a = raiz.querySelector('header .orbe');
+    raiz.classList.remove('en-escena');
+    s.remove();
+    if (quieto() || !a) return;
+    const b = a.getBoundingClientRect();
+    a.animate([{ transform: `translate(${de.left + de.width / 2 - b.left - b.width / 2}px, ${de.top + de.height / 2 - b.top - b.height / 2}px) scale(${de.width / b.width})` }, { transform: 'none' }], { duration: 820, easing: MUELLE });
+  }
+
   /* ---------- hablar ---------- */
-  async function manda(t) {
+  async function manda(t, de) {
     t = t.trim();
     if (!t) return;
+    de ||= campo.getBoundingClientRect();
+    despega();
     quita();
-    pon(h(`<p class="ch-m yo">${esc(t)}</p>`));
+    vuela(pon(h(`<p class="ch-m yo">${esc(t)}</p>`)), de);
     campo.value = ''; alto();
     if (ocupado) { cola.push(t); return; } // se puede seguir escribiendo mientras contesta
     ocupado = true;
@@ -202,19 +234,30 @@ export function crearCharla(raiz, o) {
   }
 
   /* ---------- escribir ---------- */
-  const alto = () => { campo.style.height = 'auto'; campo.style.height = `${Math.min(campo.scrollHeight, 120)}px`; };
-  campo.addEventListener('input', alto);
+  const alto = () => { campo.style.height = 'auto'; campo.style.height = `${Math.min(campo.scrollHeight, 120)}px`; campo.form.classList.toggle('con', !!campo.value.trim()); };
+  campo.addEventListener('input', () => {
+    alto();
+    // La esfera late con cada tecla: se nota que está escuchando.
+    if (!quieto()) raiz.querySelector(raiz.classList.contains('en-escena') ? '.ch-gran' : 'header .orbe')?.animate([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], { duration: 420, easing: SALE });
+  });
+  // En la entrada, la esfera mira hacia donde está el ratón.
+  raiz.addEventListener('pointermove', (e) => {
+    const g = raiz.querySelector('.ch-gran');
+    if (!g || quieto() || e.pointerType !== 'mouse') return;
+    const r = raiz.getBoundingClientRect();
+    g.style.translate = `${((e.clientX - r.left) / r.width - .5) * 26}px ${((e.clientY - r.top) / r.height - .3) * 18}px`;
+  });
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); manda(campo.value); } });
   raiz.querySelector('.ch-f').addEventListener('submit', (e) => { e.preventDefault(); manda(campo.value); });
   lista.addEventListener('click', (e) => {
     const b = e.target.closest('.ch-o button');
     if (!b) return;
     const g = b.closest('.varias');
-    if (!g) return manda(b.textContent);
+    if (!g) return manda(b.textContent, b.getBoundingClientRect());
     if (!b.classList.contains('sigue')) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
     const si = [...g.querySelectorAll('[aria-pressed=true]')].map((x) => x.textContent);
     g.querySelector('.sigue').hidden = !si.length;
-    if (b.classList.contains('sigue')) manda(si.join(', '));
+    if (b.classList.contains('sigue')) manda(si.join(', '), b.getBoundingClientRect());
   });
   let despierto = false;
   return {
@@ -223,7 +266,7 @@ export function crearCharla(raiz, o) {
     empieza(saludo, l, varias) {
       if (!despierto) { despierto = true; o.llamar('hablar', { hola: true }).catch(() => {}); }
       if (lista.childElementCount) return;
-      dice(saludo); opciones(l, varias);
+      if (o.titulo) escena(o.titulo, saludo, l); else { dice(saludo); opciones(l, varias); }
     },
   };
 }
@@ -234,7 +277,7 @@ export function montarChat(o) {
   const raiz = h(`<div class="asiste${o.pagina === 'inicio' ? '' : ' cliente'}" data-abierto="false">
     <button class="ch-b" type="button" aria-expanded="false" aria-controls="ch-v">${esfera()}<span class="ch-bt">${o.boton || '¿Te ayudo?'}<small>Asistente con IA</small></span></button>
     <section class="ch-v" id="ch-v" role="dialog" aria-label="Asistente del club" hidden>
-      <header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button type="button" class="ch-x" aria-label="Cerrar el chat">${ico(X, 19)}</button></header>
+      ${LUZ}<header>${esfera()}<div><b>Asistente del club</b><small>Soy una IA. Quien elige es una persona.</small></div><button type="button" class="ch-x" aria-label="Cerrar el chat">${ico(X, 19)}</button></header>
       ${cuerpoCharla('ch-t')}
       <p class="ch-p">Se puede equivocar. No escribas aquí datos personales. <a href="/#privacidad" target="_blank" rel="noopener">Privacidad</a></p>
     </section></div>`);
@@ -247,18 +290,25 @@ export function montarChat(o) {
   const ajusta = () => { if (!abierto) return; const s = document.documentElement.style; s.setProperty('--alto', `${Math.round(vv.height)}px`); s.setProperty('--teclado', `${Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop))}px`); };
   if (vv) { vv.addEventListener('resize', ajusta); vv.addEventListener('scroll', ajusta); }
 
+  // La ventana crece desde el propio botón y, al cerrarla, vuelve a él.
+  const crece = (b) => { const v = ventana.getBoundingClientRect(); return [{ clipPath: `inset(${v.height - b.height}px 0 0 ${v.width - b.width}px round ${b.height / 2}px)`, opacity: .4 }, { opacity: 1, offset: .3 }, { clipPath: 'inset(-130px -130px -130px -130px round 162px)', opacity: 1 }]; };
+  const SUBIR = [{ transform: 'translateY(100%)' }, { transform: 'none' }];
   function abre() {
     if (abierto) return cierra();
     abierto = true;
+    const b = boton.getBoundingClientRect();
+    ventana.getAnimations().forEach((x) => x.cancel());
     raiz.dataset.abierto = 'true'; boton.setAttribute('aria-expanded', 'true'); ventana.hidden = false;
     document.documentElement.classList.toggle('ch-quieta', movil());
-    if (!quieto()) ventana.animate([{ opacity: 0, transform: movil() ? 'translateY(60px)' : 'translateY(24px) scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: 560, easing: SALE });
+    if (!quieto()) ventana.animate(movil() ? SUBIR : crece(b), { duration: movil() ? 620 : 720, easing: SALE });
     charla.empieza(o.saludo, o.opciones);
     if (!movil()) charla.campo.focus({ preventScroll: true }); else $('.ch-x').focus({ preventScroll: true });
   }
   function cierra() {
     abierto = false;
-    raiz.dataset.abierto = 'false'; boton.setAttribute('aria-expanded', 'false'); ventana.hidden = true;
+    raiz.dataset.abierto = 'false'; boton.setAttribute('aria-expanded', 'false');
+    if (quieto()) ventana.hidden = true;
+    else ventana.animate((movil() ? SUBIR : crece(boton.getBoundingClientRect())).toReversed(), { duration: 380, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.then((x) => { if (!abierto) ventana.hidden = true; x.cancel(); }, () => {});
     document.documentElement.classList.remove('ch-quieta');
     boton.focus({ preventScroll: true });
   }

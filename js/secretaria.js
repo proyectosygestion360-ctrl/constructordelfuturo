@@ -11,7 +11,11 @@ export const altasEsperando = () => nube.admin.altas.filter((a) => a.estado === 
 const n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
 
 const FIN = { obra: ['si', 'Pidió presupuesto'], alta: ['si', 'Pidió el alta'], duda: ['ojo', 'Dejó una duda'] };
-const fin = (c) => FIN[c.resultado] || ['', c.quien ? 'Se fue sin terminar' : 'Solo preguntó'];
+/** A medias: había empezado a dar los datos de una obra o de un alta y se fue antes de mandarlos. */
+const algo = (o) => !!o && Object.values(o).some((v) => (Array.isArray(v) ? v.length : v));
+const aMedias = (c) => !c.resultado && ((c.quien === 'cliente' && algo(c.obra)) || (c.quien === 'constructor' && algo(c.alta)));
+const fin = (c) => FIN[c.resultado] || ['', !aMedias(c) ? 'Solo preguntaba' : c.quien === 'cliente' ? 'No llegó a pedirla' : 'No terminó el alta'];
+const contesto = (c) => (c.mensajes || []).find((m) => m.de === 'ia')?.t.replace(/\s+/g, ' ').trim() || '';
 function titulo(c) {
   if (c.quien === 'constructor') return `${c.nombre || c.alta?.nombre || 'Un constructor'}${c.alta?.zona ? ` · ${c.alta.zona}` : ''}`;
   if (c.obra?.que) return c.obra.que;
@@ -39,7 +43,7 @@ const carta = (d) => `<article class="as-duda">
 function charla(c) {
   const abierta = ui.abierta === c.id, [cls, t] = fin(c);
   return `<li class="${abierta ? 'on' : ''}"><button type="button" data-act="as-charla" data-id="${esc(c.id)}" aria-expanded="${abierta}">
-      <span><b>${esc(titulo(c))}</b><small>${{ cliente: 'Cliente', constructor: 'Constructor' }[c.quien] || 'Visita'}${c.obra?.que && c.obra.zona ? ` · ${esc(c.obra.zona)}` : ''} · ${ago(c.actualizada)}</small></span><em class="${cls}">${t}</em><i>${icon('arrow', 16)}</i></button>
+      <span><b>${esc(titulo(c))}</b>${contesto(c) ? `<small class="as-t">Le contestó: «${esc(contesto(c))}»</small>` : ''}<small>${[{ cliente: 'Busca una reforma', constructor: 'Es constructor' }[c.quien], c.obra?.que && c.obra.zona ? esc(c.obra.zona) : '', ago(c.actualizada)].filter(Boolean).join(' · ').replace(/^./, (x) => x.toUpperCase())}</small></span><em class="${cls}">${t}</em><i>${icon('arrow', 16)}</i></button>
     ${abierta ? `<div class="as-m">${(c.mensajes || []).map((m) => `<p class="${m.de === 'ia' ? 'ia' : 'yo'}">${esc(m.t)}</p>`).join('')}
       ${c.resultado === 'obra' ? '<a class="btn sm" href="#clientes"><span>Ver el cliente</span></a>' : ''}${c.resultado === 'alta' ? '<a class="btn sm" href="#altas"><span>Ver las altas</span></a>' : ''}</div>` : ''}</li>`;
 }
@@ -47,21 +51,25 @@ function charla(c) {
 export function asistente() {
   const d = dudasNuevas(), e = altasEsperando(), s = semana(), todas = nube.admin.charlas;
   const contestadas = nube.admin.dudas.filter((x) => x.estado !== 'nueva').slice(0, 10);
-  const tipos = [['', 'Todas', () => true], ['cliente', 'Clientes', (c) => c.quien === 'cliente'], ['constructor', 'Constructores', (c) => c.quien === 'constructor'], ['sin', 'Sin terminar', (c) => c.quien && !c.resultado]];
+  const tipos = [['', 'Todas', () => true], ['cliente', 'Buscan reforma', (c) => c.quien === 'cliente'], ['constructor', 'Constructores', (c) => c.quien === 'constructor'], ['sin', 'A medias', aMedias]];
   const l = todas.filter(tipos.find(([k]) => k === ui.ver)[2]);
   return `<section class="page gestion asis"><div class="wrap">
-    <header class="as-h">${esfera()}<div><h1>Asistente</h1><p class="sub">Atiende tu web de día y de noche. Lo que no sabe, te lo deja aquí.</p></div></header>
-    <ul class="as-n">
-      ${[[s.personas, s.personas === 1 ? 'persona atendida' : 'personas atendidas'], [s.obras, s.obras === 1 ? 'pidió presupuesto' : 'pidieron presupuesto'], [s.altas, s.altas === 1 ? 'constructor pidió entrar' : 'constructores pidieron entrar'], [s.dudas, s.dudas === 1 ? 'dejó una duda' : 'dejaron una duda']].map(([k, t]) => `<li><b>${k}</b><span>${t}</span></li>`).join('')}
-    </ul><p class="as-k">En los últimos 7 días</p>
-    <article class="neo block"><h2>${d.length ? `Te toca contestar <em class="as-c">${d.length}</em>` : 'No tienes dudas por contestar'}</h2>
+    <header class="as-h">${esfera()}<div><h1>Asistente</h1><p class="sub">Es el chat de tu web. Contesta a quien entra y te deja el trabajo preparado.</p></div></header>
+    <h2 class="as-k">Esta semana</h2>
+    <ul class="as-n">${[
+      [s.personas, s.personas === 1 ? 'persona ha hablado con él' : 'personas han hablado con él', 'No tienes que hacer nada'],
+      [s.obras, s.obras === 1 ? 'ha pedido presupuesto' : 'han pedido presupuesto', 'Tú eliges qué empresa les llama', 'clientes'],
+      [s.altas, s.altas === 1 ? 'quiere entrar en el club' : 'quieren entrar en el club', 'Tú decides si entran', 'altas'],
+      [d.length, d.length === 1 ? 'pregunta que no supo contestar' : 'preguntas que no supo contestar', d.length ? 'Contéstalas aquí abajo' : 'Nada pendiente'],
+    ].map(([k, t, que, a]) => `<li>${a ? `<a href="#${a}">` : '<div>'}<b>${k}</b><span>${t}</span><small>${que}${a ? icon('arrow', 15) : ''}</small>${a ? '</a>' : '</div>'}</li>`).join('')}</ul>
+    <article class="neo block"><h2>${d.length ? `Te toca contestar <em class="as-c">${d.length}</em>` : 'No tienes nada que contestar'}</h2>
       ${d.length ? `<div class="as-g">${d.map(carta).join('')}</div>` : '<p class="hint">Si le preguntan algo que no sabe, la pregunta sale aquí y te llega un correo.</p>'}
       ${contestadas.length ? `<details class="as-ya"><summary>${n(contestadas.length, 'duda contestada', 'dudas contestadas')}</summary>${contestadas.map((x) => `<p><b>${esc(x.duda)}</b><span>${x.respuesta ? esc(x.respuesta) : 'Contestada fuera del panel.'}</span></p>`).join('')}</details>` : ''}</article>
     ${e.length ? `<article class="neo block"><h2>Altas a medio camino</h2><p class="hint">El asistente las ha preparado. A cada una le falta abrir su correo y elegir contraseña.</p><ul class="adm-list flat">${e.map(esperando).join('')}</ul></article>` : ''}
-    <article class="neo block"><h2>Conversaciones</h2>
-      ${todas.length ? `<div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
+    <article class="neo block"><h2>Lo que le ha preguntado la gente</h2>
+      ${todas.length ? `<p class="hint">Es solo para que lo sepas. Toca una y lees la conversación entera.</p><div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
         ${l.length ? `<ul class="as-l">${l.map(charla).join('')}</ul>` : '<p class="vacio">Ninguna de este tipo.</p>'}
-        <p class="hint">Se borran solas a los 30 días.</p>` : '<p class="hint">Cuando alguien hable con el asistente en la web, lo verás aquí.</p>'}</article>
+        <p class="hint">A los 30 días se borran solas.</p>` : '<p class="hint">Cuando alguien hable con el asistente en la web, lo verás aquí.</p>'}</article>
   </div></section>`;
 }
 export const esperando = (a) => `<li><div class="adm-main"><b>${esc(a.ficha?.nombre)}</b><small>${(a.ficha?.gremios || []).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(a.ficha?.zona)} · <a class="textlink" href="mailto:${esc(a.email)}">${esc(a.email)}</a> · ${ago(a.creada)}</small></div></li>`;

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { initializeApp as adminApp } from 'firebase-admin/app';
 import { getAuth as adminAuth } from 'firebase-admin/auth';
 import { getFirestore as adminDb, Timestamp } from 'firebase-admin/firestore';
+import { unicoAdmin } from '../functions/club.js';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'firebase/functions';
@@ -90,6 +91,20 @@ test('solo el equipo aprueba socios y solo admin cambia planes', async () => {
 });
 
 let solicitud;
+test('el administrador es uno solo: nadie más recibe ese rol ni se le puede quitar', async () => {
+  assert.equal(unicoAdmin(['otra@x.test', 'proyectos.y.gestion@x.test']), 'proyectos.y.gestion@x.test');
+  assert.equal(unicoAdmin(['a@x.test', 'b@x.test']), 'a@x.test'); assert.equal(unicoAdmin([]), '');
+  await falla(admin.call('cambiarRol', { uid: socios.gratis.uid, rol: 'admin' }), 'invalid-argument');
+  await falla(admin.call('cambiarRol', { uid: admin.uid, rol: 'socio' }), 'failed-precondition');
+  const suFicha = D.doc(`socios/${admin.uid}`); await suFicha.set({ nombre: 'La empresa del club', estado: 'activo' });
+  await falla(admin.call('decidirSocio', { uid: admin.uid, decision: 'suspendido', motivo: 'prueba' }), 'failed-precondition');
+  await suFicha.delete();
+  await admin.call('cambiarRol', { uid: socios.gratis.uid, rol: 'moderador' });
+  assert.equal((await A.getUser(socios.gratis.uid)).customClaims.rol, 'moderador');
+  await admin.call('cambiarRol', { uid: socios.gratis.uid, rol: 'socio' });
+  assert.equal((await A.getUser(admin.uid)).customClaims.rol, 'admin');
+});
+
 test('un cliente sin cuenta pide presupuesto; los datos se validan', async () => {
   const cliente = await como('cliente@x.test');
   await falla(cliente.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'corto', nombre: 'Cli', email: 'c@x.es', aceptaPrivacidad: true }), 'invalid-argument');
@@ -340,6 +355,9 @@ const espera = async (f, que) => { for (let i = 0; i < 40; i++) { const v = awai
 
 test('el asistente resuelve dudas y prepara la obra sin guardar ni ver datos personales', async () => {
   const p = await como('curioso@x.test');
+  const antes = (await D.collection('charlas').count().get()).data().count;
+  const pr = await p.call('hablar', { mensaje: '¿Cuánto cuesta pedir presupuesto?', pagina: 'reformas', prueba: true });
+  assert.ok(pr.respuesta && !pr.charla); assert.equal((await D.collection('charlas').count().get()).data().count, antes, 'la prueba del despliegue no se guarda');
   const a = await p.call('hablar', { mensaje: '¿Cuánto cuesta pedir presupuesto?', pagina: 'reformas' });
   assert.match(a.respuesta, /gratis/);
   assert.equal(a.lista, false);

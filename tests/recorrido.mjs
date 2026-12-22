@@ -143,6 +143,10 @@ try {
   await ad.locator(`select[data-adm=plan][data-uid="${uid1}"]`).selectOption('vip');
   await esperarTexto(ad, 'Plan cambiado');
   ok(true, 'cambia el plan de Nivelia a VIP');
+  ok(await ad.$$eval('select[data-adm=rol] option', (o) => o.length > 0 && o.every((x) => ['socio', 'moderador'].includes(x.value))), 'a nadie se le puede hacer administrador');
+  ok(await ad.locator('.fijo.unico').count() === 1, 'administrador solo hay uno y su rol no se puede tocar');
+  await ad.goto(WEB + '#panel'); await ad.locator('.socio-n').first().waitFor({ timeout: 20000 });
+  ok(await ad.$$eval('.ncard', (l) => l.every((c) => [...c.querySelectorAll('*')].every((e) => !e.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 1))), 'ninguna tarjeta del panel sale cortada');
 
   paso('Cliente pide presupuesto');
   await web.goto(WEB);

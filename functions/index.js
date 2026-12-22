@@ -106,6 +106,7 @@ export const decidirSocio = onCall(conCorreo, async (req) => {
   // Un socio suspendido o rechazado deja de tener acceso a la plataforma; el equipo conserva su rol.
   const user = await auth.getUser(uid);
   const claims = user.customClaims || {};
+  if (claims.rol === 'admin' && estado !== 'activo') throw new HttpsError('failed-precondition', 'Al administrador del club no se le puede quitar el acceso.');
   const rol = ['admin', 'moderador'].includes(claims.rol) ? claims.rol : estado === 'activo' ? 'socio' : 'pausado';
   await db.batch()
     .update(ref, { estado, verificado: estado === 'activo', actualizado: ahora() })
@@ -138,13 +139,13 @@ export const cambiarPlan = onCall(async (req) => {
   return { ok: true };
 });
 
-/** Cambiar el rol (socio, moderador, admin). */
+/** Cambiar el rol: socio o ayudante (moderador). El administrador es uno solo, el de ADMINS, y no se nombra ni se quita desde el panel. */
 export const cambiarRol = onCall(async (req) => {
   const a = admin(req);
   const uid = texto(req.data?.uid, 'persona', { max: 128 });
-  const rol = deLista(req.data?.rol, ['socio', 'moderador', 'admin'], 'rol');
-  if (uid === a.uid && rol !== 'admin') throw new HttpsError('failed-precondition', 'No puedes quitarte el rol de admin a ti mismo.');
+  const rol = deLista(req.data?.rol, ['socio', 'moderador'], 'rol');
   const user = await auth.getUser(uid);
+  if (user.customClaims?.rol === 'admin') throw new HttpsError('failed-precondition', 'El administrador del club no cambia de rol.');
   await auth.setCustomUserClaims(uid, { ...(user.customClaims || {}), rol });
   await db.doc(`usuarios/${uid}`).update({ rol });
   await auditar(a.uid, 'cambiar-rol', { uid, rol });

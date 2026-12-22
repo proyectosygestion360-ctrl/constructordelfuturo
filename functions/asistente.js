@@ -116,6 +116,7 @@ export const hablar = onCall({ timeoutSeconds: 60, maxInstances: 5 }, async (req
   const r = hay ? await preguntar('charla', { sistema: `${CHARLA}\n\n${contexto}`, mensajes, esquema: ESQUEMA_CHARLA, alTrozo }) : null;
   if (!r) return { charla: c.n ? ref.id : null, apagado: true };
   const v = revisar(r, c);
+  if (d.prueba === true) return v; // La pregunta que hace el despliegue para ver si contesta: no es una visita y no se guarda.
   await ref.set({
     mensajes: [...mensajes, { de: 'ia', t: v.respuesta }], obra: v.obra, alta: v.alta, quien: v.quien, n: c.n + 1, pagina: opcional(d.pagina, 20),
     creada: c.creada || ahora(), actualizada: ahora(), caduca: Timestamp.fromMillis(Date.now() + 30 * 864e5),

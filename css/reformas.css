@@ -145,8 +145,8 @@ body:not([data-tipo=""]) .tc:nth-child(-n+2) { grid-column: span 3; aspect-ratio
 .fi > form { position: relative; padding: 34px 38px; overflow-y: auto; min-height: 590px; display: flex; flex-direction: column; } .fi section { display: flex; flex-direction: column; flex: 1; }
 .fi h2 { font-size: 35px; letter-spacing: -.035em; margin-bottom: 20px; }
 .fi .charla .fx { background: var(--f); }
-.fi .charla { display: flex; flex-direction: column; min-height: 0; height: min(690px, 100dvh - 60px); }
-.fi .charla > header { display: flex; align-items: center; gap: 13px; padding: 20px 80px 8px 24px; }
+.fi .charla { position: relative; display: flex; flex-direction: column; min-height: 0; height: min(690px, 100dvh - 60px); }
+.fi .charla > header { position: relative; z-index: 2; display: flex; align-items: center; gap: 13px; padding: 20px 80px 8px 24px; }
 .fi .charla > header b { display: block; font-size: 18px; font-weight: 650; line-height: 1.2; } .fi .charla > header small { font-size: 14px; color: var(--s); }
 .fi .ch-l { padding-inline: 24px; } .fi .ch-f { margin-inline: 20px; }
 .fi .sabe { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; } .fi .sabe:empty { display: none; }

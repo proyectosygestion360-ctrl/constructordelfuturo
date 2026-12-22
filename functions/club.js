@@ -39,3 +39,6 @@ export const ZONAS = [
   'Santa Maria del Camí', 'Santanyí', 'Selva', 'Sencelles', 'Ses Salines', 'Sineu', 'Sóller', 'Son Servera',
   'Valldemossa', 'Vilafranca de Bonany',
 ];
+
+/** El club tiene un solo administrador: la empresa que lo lleva. De los correos configurados se queda con el suyo (o con el primero). */
+export const unicoAdmin = (correos) => (correos.find((c) => c.replace(/[^a-z0-9]/g, '').includes('proyectosygestion')) || correos[0] || '');

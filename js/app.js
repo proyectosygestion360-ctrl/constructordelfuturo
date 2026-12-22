@@ -8,7 +8,7 @@ import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=24';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=25';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -495,7 +495,7 @@ const actions = {
     try { await navigator.clipboard.writeText(A.ENLACE_ALTA); toast('Enlace copiado. Pégalo en tu grupo de WhatsApp.'); }
     catch { toast(`Este es el enlace: ${A.ENLACE_ALTA.replace('https://', '')}`); }
   },
-  'ver-alex'() { openModal('<video class="v-grande" src="video/alex.mp4?v=8" poster="video/alex.jpg?v=8" controls autoplay playsinline></video>', { mid: true }); },
+  'ver-alex'() { openModal('<video class="v-grande" src="video/alex.mp4?v=9" poster="video/alex.jpg?v=8" controls autoplay playsinline></video>', { mid: true }); },
   'avisar-pub'() { toast('Apuntado. Te avisamos en cuanto abra.'); },
 
   menu(el) {
@@ -1302,7 +1302,8 @@ arrancar(render).then((real) => {
     render();
     // En la web de fuera. Dentro de la plataforma no sale (lo esconde css/chat.css).
     montarChat({ pagina: 'inicio', llamar, origen: { pagina: 'inicio' }, nombres: { gremio: (id) => GREMIOS.find((g) => g.id === id)?.name || 'Obra' },
-      saludo: 'Hola. Resuelvo tus dudas, te preparo el alta en el club o te ayudo a pedir una obra. ¿Qué necesitas?', opciones: ['Quiero entrar en el club', '¿Qué gano si entro?', 'Quiero reformar mi casa'] });
+      titulo: 'Hola. ¿Qué necesitas?',
+      saludo: 'Soy la IA del club. Resuelvo tus dudas, te preparo el alta o te ayudo a pedir una obra.', opciones: ['Quiero entrar en el club', '¿Qué gano si entro?', 'Quiero reformar mi casa'] });
     return;
   }
   const hot = window.claude?.hot;
