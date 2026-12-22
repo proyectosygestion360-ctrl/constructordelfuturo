@@ -323,6 +323,7 @@ const actions = {
   'adm-repartir'(el) { openModal(A.repartirModal(el.dataset.id)); },
 
   async 'adm-pasar'(el) {
+    if (!confirm(`¿Pasar este cliente a ${el.querySelector('b').textContent}? Recibirá sus datos ahora mismo.`)) return;
     const r = await servidor(() => acc.repartir(el.dataset.id, el.dataset.uid), { el });
     if (r) { closeModal(); toast(`Hecho. ${r.nombre} ya tiene el contacto y el cliente lo sabe.`); }
   },

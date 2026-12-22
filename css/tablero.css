@@ -251,3 +251,4 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
 .tras { margin-top: 26px; }
 /* La luz del fondo se queda quieta dentro de la plataforma: moverla sin parar cansa a los móviles */
 body[data-shell="app"] .ambient i { animation: none; }
+.gestion .catbar + .hint { margin: 4px 0 18px; }

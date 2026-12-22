@@ -185,6 +185,7 @@ try {
   await ad.locator('[data-act=adm-repartir]').first().click();
   await ad.locator('.reparto li').first().waitFor();
   await ad.captura('07b-repartir');
+  ad.once('dialog', (d) => d.accept());
   await ad.locator('.reparto [data-act=adm-pasar]').first().click();
   await esperarTexto(ad, 'ya tiene el contacto');
   await s2.reload();
