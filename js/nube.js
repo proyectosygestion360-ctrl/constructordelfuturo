@@ -260,7 +260,7 @@ function volcar() {
 
 /* ---------- acciones ---------- */
 
-async function llamar(nombre, datos) {
+export async function llamar(nombre, datos) {
   const r = await fb.httpsCallable(fns, nombre)(datos);
   return r.data;
 }

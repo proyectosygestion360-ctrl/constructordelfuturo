@@ -1,12 +1,13 @@
 // Arranque, rutas y acciones.
 import { PLANS } from './data.js';
 import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId, modo } from './store.js';
-import { nube, arrancar, acc, explicar, cargarSolicitudes } from './nube.js';
+import { nube, arrancar, acc, llamar, explicar, cargarSolicitudes } from './nube.js';
+import { montarChat } from './chat.js';
 import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=21';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=22';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -1216,7 +1217,13 @@ function start(data) {
 
 // Con base de datos real, arranca conectado; si no la hay, se queda la demo de siempre.
 arrancar(render).then((real) => {
-  if (real) return render();
+  if (real) {
+    render();
+    // En la web de fuera. Dentro de la plataforma no sale (lo esconde css/chat.css).
+    montarChat({ pagina: 'inicio', llamar, origen: { pagina: 'inicio' }, nombres: { gremio: (id) => GREMIOS.find((g) => g.id === id)?.name || 'Obra' },
+      saludo: 'Hola. Pregúntame lo que quieras del club, o cuéntame la obra que quieres hacer.', opciones: ['¿Qué gano si entro?', '¿Cuánto cuesta entrar?', 'Quiero reformar mi casa'] });
+    return;
+  }
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ state, drafts, filters }));
   if (hot?.ready) hot.ready(start);

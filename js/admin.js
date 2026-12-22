@@ -11,7 +11,7 @@ const ESTADOS = { activo: 'Activo', pendiente: 'Pendiente', suspendido: 'Suspend
 const ROLES = { socio: 'Socio', moderador: 'Moderador', admin: 'Admin', pausado: 'Sin acceso' };
 
 /** Filtro del listado de personas (se guarda mientras dure la sesión). */
-export const filtro = { q: '', estado: '', gremio: '', zona: '', obra: '', cq: '', cgremio: '', czona: '' };
+export const filtro = { q: '', estado: '', gremio: '', zona: '', obra: '', cclase: '', cq: '', cgremio: '', czona: '' };
 const lista = (l, sel, todos) => `<option value="">${todos}</option>${l.map((x) => { const [v, t] = typeof x === 'string' ? [x, x] : [x.id, x.name]; return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}`;
 const elegir = (campo, l, todos) => `<select data-admfiltro="${campo}" aria-label="${todos}">${lista(l, filtro[campo], todos)}</select>`;
 
@@ -37,7 +37,29 @@ function deDonde(o) {
   if (!o) return '';
   const red = { meta: 'Meta', facebook: 'Facebook', instagram: 'Instagram', ig: 'Instagram', fb: 'Facebook', google: 'Google', tiktok: 'TikTok', whatsapp: 'WhatsApp' }[(o.fuente || '').toLowerCase()] || o.fuente;
   if (red) return ` · <b>${esc(red)}</b>${o.campana ? `, ${esc(o.campana)}` : ''}`;
-  return o.pagina ? ` · Página de ${esc(o.pagina.replace('-', ' '))}` : '';
+  if (o.pagina === 'inicio') return ' · Desde la portada';
+  return o.pagina ? ` · Página de ${esc({ integral: 'reforma integral', banos: 'baños' }[o.pagina] || o.pagina.replace('-', ' '))}` : '';
+}
+
+/** Lo que ha visto la IA al llegar el cliente. Ordena y resume; decide el club. */
+export const CLASES = { listo: 'Listo para llamar', falta: 'Le falta algo', mira: 'Solo mira' };
+const veredicto = (f) => (CLASES[f?.clase] ? `<div class="filtro-ia ${f.clase}"><b><i></i>${CLASES[f.clase]}</b><p>${esc(f.motivo)}</p>${f.falta?.length ? `<p class="fi-falta">Pregúntale: ${f.falta.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>` : '');
+
+/** Socios ordenados de más a menos adecuados para una obra: quién la quiere, su oficio, su zona y sus estrellas. */
+export function candidatos(r) {
+  const o = r?.obra || {}, oficio = r?.filtro?.gremio || o.gremio, ya = r?.tomadaPor || [];
+  const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
+  const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
+  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + rating(c.id).avg / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1 : 0);
+  const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
+  return { l, quiere, antes, esOficio };
+}
+/** Los tres que mejor encajan, para elegir con un toque. Solo salen si son del oficio o la han pedido. */
+function propuestos(r) {
+  const { l, quiere, antes, esOficio } = candidatos(r);
+  const tres = l.filter((c) => !antes(c) && (esOficio(c) || quiere(c))).slice(0, 3);
+  if (!tres.length) return '';
+  return `<div class="propuestos"><p>${tres.length === 1 ? 'Quien mejor encaja' : `Los ${tres.length} que mejor encajan`}</p>${tres.map((c) => `<button type="button" data-act="adm-pasar" data-id="${r.id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${[quiere(c) ? 'Quiere este cliente' : '', esOficio(c) ? 'Hace este trabajo' : '', c.zona === r.obra.zona ? `Está en ${esc(c.zona)}` : esc(c.zona), rating(c.id).n ? `★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''].filter(Boolean).join(' · ')}</small></span><em>Elegir</em></button>`).join('')}</div>`;
 }
 
 /** Tarjeta de un cliente que pide presupuesto. En la página de clientes va entera; en el inicio, resumida. */
@@ -49,16 +71,18 @@ export function cartaObra(r, _, __, entera = false) {
   const st = { nueva: ['open', 'Sin empresa'], publicada: ['busy', q ? `${q} ${q === 1 ? 'interesado' : 'interesados'}` : 'Preguntando a socios'], completa: ['done', 'Con empresa'], descartada: ['open', 'Descartado'] }[r.estado] || ['open', r.estado];
   return `<article class="ncard job-n obra-n ${r.estado === 'nueva' ? 'hot' : ''} ${entera ? 'entera' : ''}" data-st="${esc(r.estado)}">
       ${entera ? '' : `<a class="nar" href="#clientes" aria-label="Ver esta obra">${icon('arrow', 18)}</a>`}
-      <p class="dl"><span>Llegó ${ago(r.creada)}${deDonde(r.origen)}</span></p>
+      <p class="dl"><span>Llegó ${ago(r.creada)}${deDonde(r.origen)}${r.porChat ? ' · Por el chat' : ''}</span></p>
       <h3><span>${icon(gremio(o.gremio).icon, 20)}${esc(gremio(o.gremio).name)} en ${esc(o.zona)}</span></h3>
+      ${n ? '' : veredicto(r.filtro)}
       <p class="desc">${esc(o.descripcion)}</p>
       <p class="dl">${icon('euro', 14)}${esc(o.presupuesto || 'Sin presupuesto')}</p><p class="dl">${icon('calendar', 14)}${esc(o.plazo || 'Sin fecha')}</p>
       ${entera ? `${k ? `<p class="contacto">${icon('user', 15)}<b>${esc(k.nombre)}</b> <a class="textlink" href="mailto:${esc(k.email)}">${esc(k.email)}</a>${k.telefono ? ` <a class="textlink" href="tel:${esc(k.telefono)}">${esc(k.telefono)}</a>` : ''}</p>` : `<button class="textlink" type="button" data-act="adm-contacto" data-id="${r.id}">Ver quién es el cliente</button>`}
       ${n ? `<p class="tienen">Lo lleva: ${r.tomadaPor.map((id) => `<a class="textlink" href="#socio-${esc(id)}">${esc(ficha(id)?.name || 'Un socio')}</a>`).join(', ')}</p>` : ''}
       ${r.contrato ? `<p class="tienen">Contrato: <a class="textlink" href="#contrato-${esc(r.contrato.id)}">${{ propuesto: 'enviado al cliente', cambios: 'el cliente pide un cambio', aceptado: 'firmado por el cliente', firmado: 'firmado por los dos', terminado: 'obra terminada' }[r.contrato.estado] || r.contrato.estado}</a></p>` : n ? '<p class="tienen">Contrato: aún no lo han hecho</p>' : ''}` : ''}
+      ${entera && !n && r.estado !== 'descartada' ? propuestos(r) : ''}
       <div class="jfoot">${entera && r.estado === 'nueva' ? '' : `<span class="stp ${st[0]}"><i></i>${st[1]}</span>`}
         ${r.estado === 'nueva' ? `<span class="jb"><button class="rb" type="button" data-act="adm-descartar" data-id="${r.id}" aria-label="Descartar" title="Descartar">${icon('x', 17)}</button>${entera ? `<button class="btn sm claro" type="button" data-act="adm-publicar" data-id="${r.id}"><span>Preguntar a socios</span></button>` : ''}</span>` : ''}
-        ${r.estado !== 'descartada' ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? 'Cambiar empresa' : 'Elegir empresa'}</span></button>` : ''}</div>
+        ${r.estado !== 'descartada' ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? 'Cambiar empresa' : entera ? 'Ver todas' : 'Elegir empresa'}</span></button>` : ''}</div>
     </article>`;
 }
 
@@ -67,17 +91,14 @@ export function repartirModal(id) {
   const r = nube.admin.todas.find((x) => x.id === id);
   const o = r?.obra || {};
   const ya = r?.tomadaPor || [];
-  const quiere = (c) => (r?.interesados || []).includes(c.id);
-  const antes = (c) => (r?.anteriores || []).includes(c.id);
-  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + rating(c.id).avg / 5 + ((c.gremios || []).includes(o.gremio) ? 2 : 0) + (c.zona === o.zona ? 1 : 0);
-  const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
-  const es = (c) => [quiere(c) && 'quiere', (c.gremios || []).includes(o.gremio) && 'oficio', c.zona === o.zona && 'zona'].filter(Boolean);
+  const { l, quiere, antes, esOficio } = candidatos(r);
+  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', c.zona === o.zona && 'zona'].filter(Boolean);
   const cuantos = (k) => l.filter((c) => es(c).includes(k)).length;
   const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `De ${o.zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
   return `<div class="hoja reparto"><h2>${ya.length ? '¿Por quién la cambias?' : '¿Qué empresa eliges?'}</h2>
     <p class="hint">${esc(gremio(o.gremio).name)} en ${esc(o.zona)}. ${ya.length ? 'La de ahora deja de ver los datos del cliente y le avisamos.' : 'Solo esta empresa recibe el teléfono del cliente. Tú respondes de elegirla bien.'}</p>
     ${l.length > 1 && ver.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${!k}">${esc(t)}<em>${n}</em></button>`).join('')}</div>` : ''}
-    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}"><button type="button" data-act="adm-pasar" data-id="${id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small></span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : quiere(c) ? '<em>Le interesa</em>' : (c.gremios || []).includes(o.gremio) ? '<em>De este oficio</em>' : ''}</button></li>`).join('')}</ul>` : '<p>No quedan socios aprobados a quien pasárselo.</p>'}</div>`;
+    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}"><button type="button" data-act="adm-pasar" data-id="${id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small></span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : quiere(c) ? '<em>Le interesa</em>' : esOficio(c) ? '<em>De este oficio</em>' : ''}</button></li>`).join('')}</ul>` : '<p>No quedan socios aprobados a quien pasárselo.</p>'}</div>`;
 }
 
 const nada = (ic, t, p) => `<div class="st-vacio">${`<i>${icon(ic, 24)}</i>`}<div><b>${t}</b><p>${p}</p></div></div>`;
@@ -102,15 +123,18 @@ export function clientes() {
   return pagina('Clientes', 'Piden presupuesto en la web. Elige tú una empresa para cada uno. Si dudas, pregunta antes a los socios de pago quién lo quiere. Si no va bien, la cambias.',
     `${l.length ? `<div class="catbar ag-tabs" role="group" aria-label="Filtrar">${tabs.map(([v, t, k]) => `<button type="button" data-act="adm-ver" data-ver="${v}" aria-pressed="${filtro.obra === v}">${t}${k ? `<em>${k}</em>` : ''}</button>`).join('')}</div>` : ''}
     ${!n('nueva') && l.length ? `<p class="hint">No hay solicitudes nuevas.</p>` : ''}
-    ${l.length > 1 ? `<div class="filtrar" role="search"><input type="search" data-admfiltro="cq" aria-label="Buscar un cliente" placeholder="Buscar: baño, cocina, tejado…" value="${esc(filtro.cq)}">${elegir('cgremio', GREMIOS, 'Todos los oficios')}${elegir('czona', ZONAS, 'Toda Mallorca')}</div>` : ''}
+    ${l.length > 1 ? `<div class="filtrar cuatro" role="search"><input type="search" data-admfiltro="cq" aria-label="Buscar un cliente" placeholder="Buscar: baño, cocina, tejado…" value="${esc(filtro.cq)}">${elegir('cgremio', GREMIOS, 'Todos los oficios')}${elegir('czona', ZONAS, 'Toda Mallorca')}${elegir('cclase', Object.entries(CLASES).map(([id, name]) => ({ id, name })), 'Listos y no listos')}</div>` : ''}
     <div id="adm-clientes">${listaClientes()}</div>`);
 }
 
 export function listaClientes() {
   const l = nube.admin.todas;
   const q = filtro.cq.trim().toLowerCase();
-  const ver = l.filter((r) => (!filtro.obra || r.estado === filtro.obra) && (!filtro.cgremio || r.obra?.gremio === filtro.cgremio) && (!filtro.czona || r.obra?.zona === filtro.czona)
+  const ver = l.filter((r) => (!filtro.obra || r.estado === filtro.obra) && (!filtro.cgremio || r.obra?.gremio === filtro.cgremio) && (!filtro.czona || r.obra?.zona === filtro.czona) && (!filtro.cclase || r.filtro?.clase === filtro.cclase)
     && (!q || `${r.obra?.descripcion} ${r.obra?.zona} ${gremio(r.obra?.gremio).name}`.toLowerCase().includes(q)));
+  // Los que esperan empresa y están listos, arriba. Dentro de cada grupo, el más nuevo primero.
+  const turno = (r) => (['nueva', 'publicada'].includes(r.estado) ? { listo: 0, falta: 1, mira: 3 }[r.filtro?.clase] ?? 1 : 4);
+  ver.sort((a, b) => turno(a) - turno(b));
   if (ver.length) return `<div class="ngrid anchas">${ver.map((r) => cartaObra(r, 0, 0, true)).join('')}</div>`;
   return l.length ? nada('search', 'Ningún cliente con esos filtros', 'Prueba con otro oficio, otro municipio u otro apartado.')
     : nada('megaphone', 'Aún no ha llegado ninguno', 'Cuando alguien pida presupuesto en la web, lo verás aquí y te llegará un correo.');

@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
 
-const V = 21;
+const V = 22;
 const WEB = 'https://elclubdelconstructor.org';
 export const TIPOS = [
   { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',
@@ -73,6 +73,7 @@ function pagina(t) {
   <link rel="preload" href="/fonts/inter-tight-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/img/web/reformas/${ini.foto}.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="/css/reformas.css?v=${V}">
+  <link rel="stylesheet" href="/css/chat.css?v=${V}">
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body data-tipo="${hub ? '' : t.slug}">

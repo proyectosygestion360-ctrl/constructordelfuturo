@@ -364,3 +364,23 @@ body[data-shell] .modal .post-m   .post { grid-template-columns: minmax(0, 1fr);
 }
 .feed-side .norms li { grid-template-columns: 22px 1fr; align-items: center; }
 .feed-side .norms li .i { color: var(--gold-ink); }
+
+/* Lo que ha visto la IA de cada cliente, y los tres socios que mejor encajan */
+.filtro-ia { display: grid; gap: 5px; padding: 13px 15px; border-radius: 18px; background: rgba(255, 255, 255, .72); font-size: 14.5px; line-height: 1.4; color: #1D1D1F; }
+.obra-n:not(.hot) .filtro-ia { background: var(--stone); }
+.filtro-ia b { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.filtro-ia b i { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px #17171A; }
+.filtro-ia.listo b i { background: #17171A; }
+.filtro-ia.falta b i { background: linear-gradient(90deg, #17171A 50%, transparent 50%); }
+.filtro-ia p { margin: 0; }
+.fi-falta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; font-weight: 600; margin-top: 3px !important; }
+.fi-falta span { font-weight: 550; font-size: 13.5px; padding: 3px 10px; border-radius: 99px; background: #17171A; color: #fff; }
+.propuestos { display: grid; gap: 6px; }
+.propuestos > p { margin: 2px 0 0; font-size: 14px; font-weight: 650; }
+.propuestos button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 8px; border-radius: 19px; background: #fff; text-align: left; color: #1D1D1F; box-shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 10px 22px -16px rgba(16, 24, 40, .45); transition: transform .3s cubic-bezier(.16, 1, .3, 1), box-shadow .3s; }
+.propuestos button:hover { transform: translateY(-2px); box-shadow: 0 0 0 1.5px #17171A, 0 14px 26px -16px rgba(16, 24, 40, .5); }
+.propuestos .avatar { flex: none; width: 44px; height: 44px; border-radius: 14px; }
+.propuestos button > span:not(.avatar) { flex: 1; min-width: 0; }
+.propuestos b { display: block; font-size: 15.5px; font-weight: 650; }
+.propuestos small { display: block; font-size: 13.5px; line-height: 1.35; color: #55555B; }
+.propuestos em { font-style: normal; font-weight: 650; font-size: 14px; padding: 9px 15px; border-radius: 99px; background: #17171A; color: #fff; }

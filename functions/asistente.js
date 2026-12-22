@@ -16,6 +16,7 @@ import { preguntar } from './gemini.js';
 import { CHARLA, FILTRO, OFICIOS, PLAZOS, PRESUPUESTOS } from './saber.js';
 
 const POR_CHARLA = 24, POR_PERSONA = 60, POR_DIA = 800;
+const PAGINAS = { integral: 'reforma integral', banos: 'baños', cocinas: 'cocinas', tejados: 'tejados y fachadas', piscinas: 'piscinas', 'obra-nueva': 'casa nueva' };
 const T = (extra = {}) => ({ type: 'STRING', ...extra });
 export const ESQUEMA_CHARLA = {
   type: 'OBJECT', required: ['respuesta', 'opciones', 'obra', 'lista', 'pasarDuda'],
@@ -77,7 +78,7 @@ export const hablar = onCall({ timeoutSeconds: 60, maxInstances: 5 }, async (req
   if (c.n >= POR_CHARLA) return { charla: ref.id, lleno: true };
   const mensajes = [...c.mensajes, { de: 'persona', t: mensaje }];
   // Lo que ya se sabe viaja con el último mensaje, para no volver a preguntarlo.
-  const contexto = [d.pagina === 'inicio' ? 'Escribe desde la portada, donde entran sobre todo constructores.' : 'Escribe desde la página para clientes que quieren una obra.',
+  const contexto = [d.pagina === 'inicio' ? 'Escribe desde la portada, donde entran sobre todo constructores.' : `Escribe desde la página para clientes que quieren una obra${PAGINAS[d.pagina] ? `: ${PAGINAS[d.pagina]}` : ''}.`,
     c.obra ? `Lo que ya sabes de su obra: ${JSON.stringify(c.obra)}` : ''].filter(Boolean).join('\n');
   const r = (await quedaIA()) ? await preguntar('charla', { sistema: `${CHARLA}\n\nAHORA MISMO\n${contexto}`, mensajes, esquema: ESQUEMA_CHARLA }) : null;
   if (!r) return { charla: c.n ? ref.id : null, apagado: true };

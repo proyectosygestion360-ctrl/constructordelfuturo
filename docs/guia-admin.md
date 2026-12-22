@@ -15,7 +15,8 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 | Bloque | Qué haces |
 |---|---|
 | **Altas pendientes** | Cada empresa que se apunta espera aquí. Mira su ficha y pulsa **Aprobar**, o **Rechazar** indicando el motivo. La persona recibe un correo en los dos casos. |
-| **Solicitudes de clientes** | Los presupuestos que piden los clientes desde la web. Ves sus datos de contacto, compruebas que la petición es seria y pulsa **Publicar** para que la vean los socios Premium y VIP (los VIP, 48 horas antes). Si es spam, **Descartar**. |
+| **Clientes** | Los presupuestos que piden los clientes desde la web o el chat. Cada uno llega ya filtrado: **Listo para llamar**, **Le falta algo** (con lo que hay que preguntarle) o **Solo mira**. Debajo salen los tres socios que mejor encajan: pulsa **Elegir** en uno y recibe el teléfono del cliente. Si dudas, **Preguntar a socios**. Si es una broma, **Descartar**. |
+| **Obras** | Todos los contratos, en qué paso va cada uno y su PDF. |
 | **Peticiones de plan** | Socios que piden pasar a Premium o VIP. Cuando hayas cobrado, pulsa **Activar plan**. El cobro con tarjeta automático llega en la fase 2. |
 | **Personas** | Todos los socios. Les cambias el plan (Gratis, Premium o VIP) y el rol (socio, moderador o admin), o los suspendes. Si suspendes a alguien, deja de entrar al momento. |
 | **Registro de cambios** | Quién hizo qué y cuándo. No se puede borrar. |
@@ -23,7 +24,8 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 ## Correos que te llegan
 
 - Cada **alta nueva** te avisa para que la revises.
-- Cada **solicitud de cliente** te avisa para que la publiques.
+- Cada **cliente nuevo** te avisa y te dice en el asunto si está listo para llamar.
+- Cada **duda del chat** que no sabe contestar el asistente. Responde al correo y le llega a esa persona.
 - Cada **petición de plan** te avisa para que cobres y la actives.
 
 ## Para tener en cuenta

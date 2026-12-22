@@ -1,0 +1,91 @@
+// El asistente en un navegador real contra los emuladores (con una IA de mentira que no gasta nada):
+// un cliente pregunta, cuenta su obra y la manda desde el chat; al club le llega ya filtrada y elige empresa con un toque.
+// Uso (con los emuladores y el servidor en marcha, como en recorrido.mjs): node tests/asistente.mjs [carpeta-de-capturas]
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+
+process.env.FIREBASE_AUTH_EMULATOR_HOST ||= '127.0.0.1:9099';
+process.env.FIRESTORE_EMULATOR_HOST ||= '127.0.0.1:8080';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const { initializeApp } = await import('firebase-admin/app');
+const { getAuth } = await import('firebase-admin/auth');
+const { getFirestore, Timestamp } = await import('firebase-admin/firestore');
+initializeApp({ projectId: 'demo-club' });
+const A = getAuth(), D = getFirestore();
+const OUT = process.argv[2] || 'capturas';
+mkdirSync(OUT, { recursive: true });
+const WEB = 'http://localhost:8765/', x = Date.now().toString(36), fallos = [];
+const ok = (c, t) => { console.log(`${c ? '✓' : '✗'} ${t}`); if (!c) fallos.push(t); };
+
+async function cuenta(clave, ficha, rol = 'socio') {
+  const email = `${clave}-${x}@x.test`;
+  const { uid } = await A.createUser({ email, password: 'clave-segura-123', emailVerified: true });
+  await A.setCustomUserClaims(uid, { rol, plan: 'gratis' });
+  await D.doc(`usuarios/${uid}`).set({ email, rol, plan: 'gratis', estado: 'activo', alta: Timestamp.now(), avisos: { guia: true, guiaClub: true }, decalogo: { version: '2026-12', firmadoPor: 'Firma' } });
+  if (ficha) await D.doc(`socios/${uid}`).set({ tipo: 'empresa', sistemas: [], estado: 'activo', plan: 'gratis', fotos: [], servicios: [], sobre: 'Obras bien hechas.', disponible: true, creado: Timestamp.now(), ...ficha });
+  return { uid, email };
+}
+await Promise.all((await D.collection('limites').get()).docs.map((d) => d.ref.delete()));
+const [jefe, inca] = await Promise.all([cuenta('jefa', null, 'admin'), cuenta('inca', { nombre: `Baños Raiguer ${x}`, gremios: ['reformas'], zona: 'Inca' }),
+  cuenta('palma', { nombre: `Reformas Llevant ${x}`, gremios: ['reformas'], zona: 'Palma' }), cuenta('luz', { nombre: `Electra ${x}`, gremios: ['electricidad'], zona: 'Inca' })]);
+
+const nav = await chromium.launch();
+async function pagina(url, movil) {
+  const p = await (await nav.newContext(movil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } })).newPage();
+  p.setDefaultTimeout(12000); p.on('pageerror', (e) => fallos.push(`error de página: ${e.message}`)); p.on('dialog', (d) => d.accept());
+  p.captura = async (n) => { await p.waitForTimeout(600); await p.screenshot({ path: `${OUT}/${n}.png` }); };
+  p.dice = (t) => p.locator('.ch-l').getByText(t, { exact: false }).last().waitFor({ timeout: 15000 });
+  p.pulsa = (t) => p.locator('.ch-o button', { hasText: t }).click();
+  p.escribe = async (t) => { await p.fill('#ch-t', t); await p.press('#ch-t', 'Enter'); };
+  await p.goto(WEB + url);
+  return p;
+}
+
+async function cliente(movil, n) {
+  const c = await pagina('reformas/banos/', movil);
+  if (movil) { await c.captura(`${n}-arriba`); await c.evaluate(() => scrollTo(0, 1100)); }
+  await c.waitForSelector('.ch-b'); await c.captura(`${n}-boton`);
+  await c.click('.ch-b'); await c.dice('Pregúntame lo que quieras'); await c.captura(`${n}-abierto`);
+  await c.pulsa('¿Cuánto cuesta pedirlo?'); await c.dice('es gratis');
+  await c.pulsa('Quiero pedir presupuesto'); await c.pulsa('Reformar el baño'); await c.pulsa('Cambiar bañera por ducha');
+  await c.dice('municipio'); await c.captura(`${n}-charla`);
+  await c.escribe('Inca'); await c.pulsa('Lo antes posible'); await c.pulsa('6.000 a 15.000');
+  await c.dice('Esto es lo que mandamos'); await c.captura(`${n}-resumen`);
+  ok((await c.inputValue('.ch-c [name=que]')).includes('plato de ducha'), 'la obra sale ya escrita');
+  await c.fill('.ch-c [name=nombre]', `Laura ${x}`); await c.fill('.ch-c [name=email]', 'mal'); await c.click('.ch-c [type=submit]'); await c.dice('Escribe un correo válido');
+  await c.fill('.ch-c [name=email]', `laura-${x}@x.test`); await c.click('.ch-c [type=submit]'); await c.dice('Marca la casilla'); await c.captura(`${n}-aviso`);
+  await c.click('.ch-c .ch-ok input'); await c.click('.ch-c [type=submit]'); await c.dice('Enviado. Gracias.'); await c.captura(`${n}-enviado`);
+  ok(await c.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no se sale de la pantalla');
+  await c.keyboard.press('Escape'); ok(!(await c.isVisible('.ch-v')), 'se cierra');
+}
+async function portadaMovil() { const p = await pagina('?emu', true); await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.captura('3-portada-movil'); }
+async function portada() {
+  const p = await pagina('?emu', false);
+  await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.captura('3-portada');
+  await p.click('.ch-b'); await p.escribe('¿Trabajáis en Marte?'); await p.dice('Te contesta una persona'); await p.captura('3-duda');
+  await p.fill('.ch-d [name=email]', 'curioso@x.test'); await p.click('.ch-d .ch-ok input'); await p.click('.ch-d [type=submit]'); await p.dice('Te contestamos por correo'); ok(true, 'lo que no sabe se lo pasa a una persona');
+  await p.escribe('ia caída'); await p.dice('Ahora mismo no puedo'); ok(true, 'si la IA se cae, ofrece escribir a una persona');
+  await p.click('.ch-x'); await p.evaluate(() => { location.hash = 'entrar'; }); await p.fill('#en-email', jefe.email); await p.fill('#en-pass', 'clave-segura-123'); await p.click('form[data-form=entrar] [type=submit]');
+  await p.waitForSelector('body[data-shell=app]', { timeout: 20000 }); ok(!(await p.isVisible('.ch-b')), 'dentro de la plataforma no estorba');
+  return p;
+}
+const [, , j] = await Promise.all([cliente(true, '1-movil'), cliente(false, '2-ordenador'), portada(), portadaMovil()]);
+
+console.log('\n▸ El club');
+await D.collection('solicitudes').add({ obra: { gremio: 'reformas', zona: 'Palma', descripcion: 'Quiero hacer cosas en casa, ya diré.', presupuesto: '', plazo: '' }, estado: 'nueva', tomadaPor: [], interesados: [], creada: Timestamp.now(), publicadaEn: null });
+await j.evaluate(() => { location.hash = 'clientes'; });
+await j.waitForSelector('.filtro-ia.falta', { timeout: 20000 }); await j.waitForSelector('.filtro-ia.listo');
+await j.screenshot({ path: `${OUT}/4-club.png`, fullPage: true });
+ok(await j.evaluate(() => document.querySelector('.ngrid .filtro-ia').classList.contains('listo')), 'los que están listos salen los primeros');
+const carta = j.locator('.obra-n', { has: j.locator('.filtro-ia.listo') }).first();
+ok((await carta.locator('.propuestos button').count()) >= 2 && (await carta.locator('.propuestos b').first().textContent()).startsWith('Baños Raiguer'), 'propone primero a quien es del oficio y del mismo pueblo');
+ok(!(await carta.locator('.propuestos').textContent()).includes(`Electra ${x}`), 'no propone a quien no hace ese trabajo');
+await j.selectOption('[data-admfiltro=cclase]', 'falta'); await j.waitForSelector('.filtro-ia.listo', { state: 'detached' }); ok(true, 'se pueden ver solo los que les falta algo'); await j.selectOption('[data-admfiltro=cclase]', '');
+await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/4-club-movil.png` });
+ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'cabe en el móvil'); await j.setViewportSize({ width: 1440, height: 900 });
+await carta.locator('.propuestos button', { hasText: `Baños Raiguer ${x}` }).click(); await j.getByText('ya tiene el contacto').waitFor({ timeout: 15000 });
+ok((await D.collection('solicitudes').where('tomadaPor', 'array-contains', inca.uid).get()).size === 1, 'con un toque, el cliente es de esa empresa');
+
+await nav.close();
+console.log(fallos.length ? `\n✗ ${fallos.length} fallos:\n${fallos.join('\n')}` : '\n✓ Asistente sin fallos');
+process.exit(fallos.length ? 1 : 0);

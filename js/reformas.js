@@ -1,5 +1,6 @@
 // Páginas para quien busca una reforma: diapositivas, buscador (qué, dónde, cuándo) y ficha para pedir presupuesto.
 import { iniciar, solicitudEnviada } from './medicion.js';
+import { montarChat } from './chat.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -190,7 +191,7 @@ dlg.addEventListener('submit', async (e) => {
   const b = $('[type=submit]', dlg); b.disabled = true; b.firstChild.textContent = 'Enviando… ';
   try {
     const enviar = await conectar();
-    await enviar({ descripcion: texto(f), gremio: sel.otro || tipo(sel.slug).gremio, zona: sel.zona, presupuesto: f.presupuesto.value, plazo: sel.cuando || 'Cuando se pueda',
+    await enviar('nuevaSolicitud', { descripcion: texto(f), gremio: sel.otro || tipo(sel.slug).gremio, zona: sel.zona, presupuesto: f.presupuesto.value, plazo: sel.cuando || 'Cuando se pueda',
       nombre: f.nombre.value.trim(), email: f.email.value.trim(), telefono: f.telefono.value.trim(), web: f.web.value, aceptaPrivacidad: true, origen });
     solicitudEnviada();
     $('form', dlg).innerHTML = `<button class="fx" type="button" data-cerrar aria-label="Cerrar">${ico(EX, 20)}</button><div class="he"><i>${ico(OK, 34)}</i><h2>Recibido. Gracias.</h2><p>Ahora nos toca a nosotros. Leemos lo que necesitas, elegimos <b>la empresa</b> para tu obra y te escribimos para decirte cuál es.</p><button class="bt" type="button" data-cerrar>Entendido</button></div>`;
@@ -209,7 +210,7 @@ function conectar() {
     const app = fb.initializeApp(emu ? { ...FIREBASE, projectId: 'demo-club' } : FIREBASE);
     const fns = fb.getFunctions(app, REGION || 'europe-southwest1');
     if (emu) fb.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
-    return fb.httpsCallable(fns, 'nuevaSolicitud');
+    return async (fn, datos) => (await fb.httpsCallable(fns, fn)(datos)).data;
   })().catch((e) => { hecho = null; throw e; });
   return hecho;
 }
@@ -220,3 +221,10 @@ $$('.s h2, .pasos li, .suena li, .filtro, .tc, .faq details, .fin > div').forEac
 new IntersectionObserver(([x]) => { document.body.classList.toggle('bajo', !x.isIntersecting); }, { threshold: 0 }).observe($('.busca'));
 document.body.classList.add('listo');
 iniciar();
+const GREMIO = { ...Object.fromEntries(otros), ...Object.fromEntries([...tipos].reverse().map((t) => [t.gremio, t.corto])), reformas: 'Reforma' };
+montarChat({
+  pagina: pagina || 'reformas', origen, alEnviar: solicitudEnviada, nombres: { gremio: (g) => GREMIO[g] || 'Obra' },
+  llamar: async (fn, d) => (await conectar())(fn, d),
+  saludo: 'Hola. Pregúntame lo que quieras o cuéntame tu obra, y te lo dejo todo preparado para el club.',
+  opciones: ['Quiero pedir presupuesto', '¿Cuánto cuesta pedirlo?', '¿Quién me va a llamar?'],
+});

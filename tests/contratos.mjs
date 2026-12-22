@@ -27,7 +27,7 @@ async function socio(clave, nombre, plan = 'vip', rol = 'socio') {
   if (rol === 'socio') await D.doc(`socios/${uid}`).set({ nombre, tipo: 'empresa', gremios: ['reformas'], sistemas: [], zona: 'Palma', estado: 'activo', plan, fotos: [], servicios: [], sobre: 'Reformas de baños y cocinas.', disponible: true, creado: Timestamp.now() });
   return { uid, email };
 }
-const browser = await chromium.launch();
+const browser = await chromium.launch({ env: { ...process.env, LC_ALL: 'C.UTF-8' } }); // para que respete la ñ en los nombres de archivo
 async function pagina(quien, movil = false) {
   const ctx = await browser.newContext(movil ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
@@ -85,7 +85,9 @@ await b.click('form[data-form=ct-firmar-b] [type=submit]'); await texto(b, 'Marc
 await b.click('form[data-form=ct-firmar-b] .check'); await b.click('form[data-form=ct-firmar-b] [type=submit]'); await texto(b, 'Has firmado');
 await a.waitForSelector('form[data-form=ct-firmar-a]'); await a.click('form[data-form=ct-firmar-a] .check'); await a.click('form[data-form=ct-firmar-a] [type=submit]');
 await texto(a, 'Firmado por los dos'); await a.captura('6-firmado');
-await a.pdf({ path: `${OUT}/contrato.pdf`, format: 'A4', printBackground: true });
+const pdf = async (p, sel, n) => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.click(sel)]); await d.saveAs(`${OUT}/${n}.pdf`); return d.suggestedFilename(); };
+const nombre = await pdf(a, '[data-act=ct-pdf]', 'contrato'); console.log('  ' + nombre);
+ok(nombre === 'Contrato firmado - Reforma de baño en Santa Catalina.pdf', 'el socio se descarga el contrato firmado en PDF');
 await a.setViewportSize({ width: 1280, height: 620 }); await a.waitForTimeout(250); await a.screenshot({ path: `${OUT}/6b-portatil.png` });
 ok(await a.evaluate(() => { const r = document.querySelector('.rail'); const u = [...r.querySelectorAll('a')].pop(); u.scrollIntoView({ block: 'nearest' }); const b = u.getBoundingClientRect(); const ok = b.bottom <= innerHeight + 1; r.scrollTop = 0; return ok; }), 'en un portátil pequeño se llega a todo el menú');
 await a.setViewportSize({ width: 1440, height: 900 });
@@ -114,7 +116,7 @@ await c.click('label[for=cc-ok]'); await c.click('label[for="cc-14"]'); await c.
 await texto(c, 'Gracias. Ya está firmado'); await c.captura('11-cliente-firmado');
 await a.waitForSelector('form[data-form=ct-firmar-a]'); await a.click('form[data-form=ct-firmar-a] .check'); await a.click('form[data-form=ct-firmar-a] [type=submit]');
 await a.waitForSelector('[data-act=ct-pagado]'); await a.click('[data-act=ct-pagado]'); await texto(a, 'Pagados 7.200 € de 12.000 €'); ok(true, 'la empresa apunta un pago'); await a.captura('12-pagos');
-await c.reload(); await texto(c, 'Todo firmado'); await c.captura('13-cliente-todo');
+await c.reload(); await texto(c, 'Todo firmado'); ok((await pdf(c, '#pdf', 'contrato-cliente')) === 'Contrato firmado - Obra en Inca.pdf', 'el cliente se descarga el suyo sin cuenta'); await c.captura('13-cliente-todo');
 await a.click('[data-act=ct-terminar]'); await texto(a, 'Obra terminada');
 await ir(a, 'obras'); await a.waitForSelector('.ct-obra'); await a.captura('14-mis-obras-fin');
 
