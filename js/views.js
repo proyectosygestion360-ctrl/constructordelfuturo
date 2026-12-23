@@ -9,6 +9,7 @@ import * as G from './agenda.js';
 const R = () => modo.real;
 const esStaff = () => ['admin', 'moderador'].includes(nube.rol);
 import { tarjetaWeb } from './miweb.js';
+import { camposOficio, camposZona, llega, llegaLejos, zonasDe, alcance } from './campos.js';
 import { icon, esc, gremio, emblem, seal, brand, stars, ratingLine, avatar, cover, planBadge, trustBadges, ago } from './ui.js';
 
 const opt = (list, sel, first) =>
@@ -141,7 +142,7 @@ export function socioCard(c) {
       <div class="body">
         ${avatar(c, 'lg')}
         <h3>${esc(c.name)}</h3>
-        <p class="meta">${icon('pin', 14)}${place(c)} · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'}</p>
+        <p class="meta">${icon('pin', 14)}${place(c)}${llegaLejos(c) ? ` · Trabaja en ${esc(alcance(c))}` : ` · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'}`}</p>
         ${ratingLine(c.id)}
         <div class="tags">${g}${more}</div>
         <div class="foot"><span class="avail ${c.available ? 'on' : 'off'}">${esc(c.status || (c.available ? 'Disponible' : 'Sin hueco'))}</span><span class="go">Ver ficha ${icon('arrow', 15)}</span></div>
@@ -487,12 +488,12 @@ export function filterSocios(f) {
   const q = f.q.trim().toLowerCase();
   const list = state.companies.filter((c) => {
     if (f.gremio && !c.gremios.includes(f.gremio)) return false;
-    if (f.zona && c.zona !== f.zona) return false;
+    if (f.zona && !llega(c, f.zona)) return false;
     if (f.sistema && !(c.sistemas || []).includes(f.sistema)) return false;
     if (f.tipo && c.type !== f.tipo) return false;
     if (f.avail && !c.available) return false;
     if (q) {
-      const hay = [c.name, c.zona, c.about, ...(c.sistemas || []).map(sistema), ...c.services, ...c.gremios.map((g) => gremio(g).name)].join(' ').toLowerCase();
+      const hay = [c.name, ...zonasDe(c), c.about, ...(c.sistemas || []).map(sistema), ...c.services, ...c.gremios.map((g) => gremio(g).name)].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -602,14 +603,15 @@ export function socio(id) {
             <dl>
               <div><dt>Estado</dt><dd><span class="avail ${c.available ? 'on' : 'off'}">${esc(c.status || (c.available ? 'Disponible' : 'Sin hueco'))}</span></dd></div>
               <div><dt>Equipo</dt><dd>${esc(SIZES.find((s) => s.id === c.size)?.name || '')}</dd></div>
-              <div><dt>Zona</dt><dd>${esc(c.zona)}</dd></div>
+              <div><dt>Está en</dt><dd>${esc(c.zona)}</dd></div>
+              ${llegaLejos(c) ? `<div><dt>Trabaja en</dt><dd>${esc(alcance(c).replace(/^t/, 'T'))}</dd></div>` : ''}
               <div><dt>En el club</dt><dd>${ago(c.joined)}</dd></div>
               <div><dt>Decálogo</dt>${c.unsigned ? '<dd>Pendiente de firmar</dd>' : `<dd class="okk">${icon('shield', 15)}Firmado</dd>`}</div>
               ${c.page ? `<div><dt>Página</dt><dd><a href="/empresa/${esc(c.page)}" target="_blank" rel="noopener">Ver su página web</a></dd></div>` : ''}
               ${c.web ? `<div><dt>Web</dt><dd><a href="https://${esc(c.web.replace(/^https?:\/\//, ''))}" rel="noopener">${esc(c.web.replace(/^https?:\/\//, ''))}</a></dd></div>` : ''}
               ${c.phone ? `<div><dt>Teléfono</dt><dd>${esc(c.phone)}</dd></div>` : ''}
             </dl>
-            <div class="tags">${c.gremios.map((g) => `<span class="tag">${icon(gremio(g).icon, 14)}${esc(gremio(g).name)}</span>`).join('')}</div>
+            <h3 class="mini-h">${GREMIOS.every((g) => c.gremios.includes(g.id)) ? 'Hace de todo' : 'Qué hace'}</h3><div class="tags">${c.gremios.map((g) => `<span class="tag">${icon(gremio(g).icon, 14)}${esc(gremio(g).name)}</span>`).join('')}</div>
             ${(c.sistemas || []).length ? `<h3 class="mini-h">Sistemas constructivos</h3><div class="tags">${c.sistemas.map((x) => `<span class="tag sys">${esc(sistema(x))}</span>`).join('')}</div>` : ''}
           </div>
         </aside>
@@ -883,10 +885,8 @@ export function alta() {
           <label for="al-type-emp"><input type="radio" id="al-type-emp" name="type" value="empresa" checked><span><b>Empresa</b></span></label>
           <label for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
         </fieldset>
-        <div class="f2">
-          <div class="f"><label for="al-gremio">Tu oficio principal</label><select id="al-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige un oficio')}</select></div>
-          <div class="f"><label for="al-zona">Municipio</label><select id="al-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
-        </div>
+        ${camposOficio('al', [], (i) => icon(i, 15))}
+        ${camposZona('al')}
         <div class="f"><label for="al-email">Correo de contacto</label><input id="al-email" name="email" type="email" maxlength="80" placeholder="hola@tuempresa.es" autocomplete="email" required></div>
         <fieldset class="sign">
           <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
@@ -908,7 +908,6 @@ export function alta() {
    ========================================================= */
 export function miFicha() {
   const u = me();
-  const gchecks = GREMIOS.map((g) => `<label class="pick" for="mf-g-${g.id}"><input type="checkbox" id="mf-g-${g.id}" name="gremios" value="${g.id}" ${u.gremios.includes(g.id) ? 'checked' : ''}><span>${icon(g.icon, 15)}${g.name}</span></label>`).join('');
   const schecks = SISTEMAS.map((x) => `<label class="pick" for="mf-s-${x.id}"><input type="checkbox" id="mf-s-${x.id}" name="sistemas" value="${x.id}" ${(u.sistemas || []).includes(x.id) ? 'checked' : ''}><span>${x.name}</span></label>`).join('');
   return `<section class="page narrow">
     <div class="wrap">
@@ -935,9 +934,9 @@ export function miFicha() {
         <div class="f"><label for="mf-name">Nombre</label><input id="mf-name" name="name" type="text" maxlength="50" value="${esc(u.name)}" required></div>
         <div class="f"><label for="mf-about">Qué haces</label><textarea id="mf-about" name="about" rows="4" maxlength="600" placeholder="A qué te dedicas, dónde trabajas y qué te diferencia.">${esc(u.about)}</textarea></div>
         <div class="f"><label for="mf-services">Servicios <small>uno por línea</small></label><textarea id="mf-services" name="services" rows="4" placeholder="Baños y cocinas&#10;Alicatados">${esc(u.services.join('\n'))}</textarea></div>
-        <fieldset class="picks"><legend>Oficios</legend>${gchecks}</fieldset>
+        ${camposOficio('mf', u.gremios, (i) => icon(i, 15))}
+        ${camposZona('mf', u)}
         <fieldset class="picks"><legend>Sistemas constructivos <small>con los que tienes experiencia</small></legend>${schecks}</fieldset>
-        <div class="f"><label for="mf-zona">Municipio</label><select id="mf-zona" name="zona" required>${opt(ZONAS, u.zona)}</select></div>
         <div class="f2">
           <div class="f"><label for="mf-size">Equipo</label><select id="mf-size" name="size">${opt(SIZES, u.size)}</select></div>
           <div class="f"><label for="mf-years">Años en el sector</label><input id="mf-years" name="years" type="number" min="0" max="80" inputmode="numeric" value="${esc(u.years)}"></div>

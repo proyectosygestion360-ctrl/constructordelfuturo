@@ -22,6 +22,10 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 | **Personas** | Todos los socios. Les cambias el plan (Gratis, Premium o VIP) y el rol (socio o ayudante), o los suspendes. Si suspendes a alguien, deja de entrar al momento. |
 | **Registro de cambios** | Quién hizo qué y cuándo. No se puede borrar. |
 
+## Tus vídeos (píldoras)
+
+En **Inicio**, pulsa «Subir vídeo», elígelo del móvil (hasta 5 minutos) y ponle un título. Se prepara solo y en unos minutos lo ven todos los socios en su inicio, con aviso en la campana. El último que subes sale el primero; en «Ordenar y editar» puedes poner otro el primero, cambiar el título o borrarlo. Solo se pueden subir con la cuenta de administración.
+
 ## Correos que te llegan
 
 - Cada **socio nuevo**, para que lo sepas. Ya está dentro: no tienes que hacer nada.

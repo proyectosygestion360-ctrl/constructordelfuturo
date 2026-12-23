@@ -10,12 +10,14 @@ import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=29';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=30';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
 import { GREMIOS } from './data.js';
 import * as V from './views.js';
+import { leerCampos, alDia, llega } from './campos.js';
+import * as Pil from './pildoras.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
 import * as K from './contrato.js';
@@ -186,7 +188,7 @@ function pintar(route, html, shell) {
   const pop = popAbierto !== false && popAbierto >= 0 && document.querySelectorAll('#nav .tb-pop .pop')[popAbierto];
   if (pop) { pop.hidden = false; pop.style.animation = 'none'; pop.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'true'); }
   const recien = shell === 'app' ? N.reciente(route.name) : '';
-  if (recien) toast(recien, { href: '#comunidad', label: 'Verlo' });
+  if (recien) toast(recien, { href: /ha subido un vídeo\.$/.test(recien) ? '#panel' : '#comunidad', label: 'Verlo' });
   if (menuAbierto) abreMenu($('#nav .nav'), true, true);
   $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
   if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', false, h), { mid: true }) });
@@ -280,6 +282,8 @@ function syncJobForm() {
   if (row) row.hidden = !$('#pj-mode-com')?.checked;
 }
 
+const pintarOrden = () => { const b = $('[data-pil-o]'); if (b) b.outerHTML = Pil.ordenarModal(); };
+
 /* ---------- borradores de formularios ---------- */
 const val = (el) => (/checkbox|radio/.test(el.type) ? el.checked : el.value);
 
@@ -290,6 +294,7 @@ function applyDrafts() {
     if (/checkbox|radio/.test(el.type)) el.checked = v;
     else el.value = v;
   }
+  alDia();
 }
 
 function clearDrafts(form) {
@@ -635,6 +640,16 @@ const actions = {
     $('#co-text')?.focus({ preventScroll: true });
   },
 
+  /* los vídeos de Alex */
+  'pil-ver'(el) { cerrarPops(); const h = Pil.verModal(el.dataset.id); if (!h) return; Pil.visto(el.dataset.id); if ($('#modal-root').classList.contains('open')) closeModal(); openModal(h, { mid: true }); if (parse().name === 'panel') render(); },
+  'pil-subir'() { cerrarPops(); if (Pil.subida.activa) return toast('Espera a que termine el vídeo que estás subiendo.'); openModal(Pil.subirModal(), { mid: true }); },
+  'pil-ordenar'() { openModal(Pil.ordenarModal(), { mid: true }); },
+  'pil-editar'(el) { openModal(Pil.editarModal(el.dataset.id), { mid: true }); },
+  'pil-borrar'(el) { openModal(Pil.borrarModal(el.dataset.id), { mid: true }); },
+  async 'pil-borrar-si'(el) { if (await servidor(async () => { await acc.borrarPildora(el.dataset.id); return true; }, { el })) { closeModal(); toast('Vídeo borrado.'); } },
+  async 'pil-mover'(el) { if (await servidor(async () => { await acc.moverPildora(el.dataset.id, Number(el.dataset.d)); return true; }, { el })) pintarOrden(); },
+  async 'pil-primero'(el) { if (await servidor(async () => { await acc.pildoraPrimero(el.dataset.id); return true; }, { el })) pintarOrden(); },
+
   'ver-foto'(el) {
     const p = post(el.dataset.id);
     if (p) openModal(V.fotoModal(p, Number(el.dataset.i)), { wide: true });
@@ -850,19 +865,40 @@ const forms = {
     }
   },
 
+  async pildora(form, d) {
+    const titulo = d.get('titulo').trim(), texto = d.get('texto').trim(), id = form.dataset.id, archivo = d.get('archivo');
+    const mal = id ? '' : await Pil.revisar(archivo);
+    if (mal) return fail('pil-err', mal);
+    if (titulo.length < 3) return fail('pil-err', 'Ponle un título, para que sepan de qué va.');
+    clearDrafts(form);
+    if (id) {
+      if (await servidor(async () => { await acc.editarPildora(id, { titulo, texto }); return true; }, { el: form, err: 'pil-err' })) { closeModal(); toast('Guardado.'); }
+      return;
+    }
+    // La ventana se cierra y la subida sigue: se ve cómo va en el inicio.
+    Object.assign(Pil.subida, { titulo, pct: 0, activa: true });
+    closeModal();
+    if (parse().name === 'panel') render(); else go('panel');
+    const ok = await servidor(async () => { await acc.subirPildora({ archivo, titulo, texto }, Pil.avance); return true; });
+    Pil.subida.activa = false;
+    render();
+    if (ok) toast('Subido. Lo preparamos y sale solo en unos minutos.');
+  },
+
   async alta(form, d) {
+    const f = leerCampos(form);
     if (R()) {
       const name = d.get('name').trim();
       const signer = d.get('signer').trim();
       if (name.length < 2) return fail('al-err', 'Escribe el nombre de tu empresa.');
-      if (!d.get('gremio')) return fail('al-err', 'Elige tu oficio principal.');
+      if (!f.gremios.length) return fail('al-err', 'Marca al menos un trabajo de los que haces.');
       if (!d.get('zona')) return fail('al-err', 'Elige tu municipio.');
       if (signer.length < 5) return fail('al-err', 'Escribe el nombre y los apellidos de quien firma el decálogo.');
       if (!d.get('ok')) return fail('al-err', 'Para entrar hay que firmar el decálogo: marca la casilla.');
       if (!d.get('legal')) return fail('al-err', 'Marca que aceptas las condiciones de uso y la política de privacidad.');
       const ok = await servidor(async () => {
         await acc.alta({
-          nombre: name, tipo: d.get('type'), gremios: [d.get('gremio')], zona: d.get('zona'), firma: signer,
+          nombre: name, tipo: d.get('type'), ...f, firma: signer,
           decalogo: C.DECALOGO_VERSION, aceptaCondiciones: true, aceptaPrivacidad: true, comunicaciones: !!d.get('com'),
           textoVersion: C.DECALOGO_VERSION,
         });
@@ -879,7 +915,7 @@ const forms = {
     const email = d.get('email').trim();
     const signer = d.get('signer').trim();
     if (name.length < 2) return fail('al-err', 'Escribe el nombre de tu empresa.');
-    if (!d.get('gremio')) return fail('al-err', 'Elige tu oficio principal.');
+    if (!f.gremios.length) return fail('al-err', 'Marca al menos un trabajo de los que haces.');
     if (!d.get('zona')) return fail('al-err', 'Elige tu municipio.');
     if (!/^\S+@\S+\.\S+$/.test(email)) return fail('al-err', 'Revisa el correo: le falta algo.');
     if (signer.length < 5) return fail('al-err', 'Escribe el nombre y los apellidos de quien firma el decálogo.');
@@ -887,7 +923,7 @@ const forms = {
     const id = uniqueId(slug(name), state.companies);
     const now = new Date().toISOString();
     state.companies.push({
-      id, name, type: d.get('type'), gremios: [d.get('gremio')], sistemas: ['tradicional'], zona: d.get('zona'),
+      id, name, type: d.get('type'), ...f, sistemas: ['tradicional'],
       size: d.get('type') === 'autonomo' ? '1' : '2-5', years: 1, plan: 'gratis', verified: false, available: true, status: 'Disponible',
       hue: 120 + Math.floor(Math.random() * 90), joined: now, signed: now, signedBy: signer, web: '', phone: '', email, about: '', services: [],
       logo: null, cover: null, gallery: [],
@@ -928,13 +964,13 @@ const forms = {
   async ficha(form, d) {
     const u = me();
     const name = d.get('name').trim();
-    const gremios = d.getAll('gremios');
+    const { gremios, zona, zonas } = leerCampos(form);
     if (name.length < 2) return fail('mf-err', 'El nombre no puede quedar vacío.');
     if (!gremios.length) return fail('mf-err', 'Marca al menos un oficio.');
     const cambios = {
       name, about: d.get('about').trim(), gremios, sistemas: d.getAll('sistemas'),
       services: d.get('services').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 8),
-      zona: d.get('zona'),
+      zona, zonas,
       size: d.get('size'), years: Math.max(0, Math.min(80, Number(d.get('years')) || 0)),
       web: d.get('web').trim().replace(/^https?:\/\//, ''), phone: d.get('phone').trim(),
       status: d.get('status').trim(), available: !!d.get('available'),
@@ -1180,7 +1216,7 @@ function demoApplicants(jobId, invitedId) {
   const pool = state.companies.filter((c) => c.id !== state.me && c.id !== 'rapidex');
   const pick = [
     ...(invitedId ? [company(invitedId)] : []),
-    ...pool.filter((c) => c.gremios.includes(j.gremio) && c.zona === j.zona),
+    ...pool.filter((c) => c.gremios.includes(j.gremio) && llega(c, j.zona)),
     ...pool.filter((c) => c.gremios.includes(j.gremio)),
     ...pool.filter((c) => c.zona === j.zona),
     ...pool,
@@ -1310,6 +1346,7 @@ document.addEventListener('input', (e) => {
     return sumarPagos();
   }
   if ('ctimporte' in el.dataset) sumarPagos();
+  el.closest('form')?.querySelectorAll('.err:not([hidden])').forEach((p) => { p.hidden = true; }); // ya lo está arreglando
   if (el.type === 'file') return;
   if (el.id && el.closest('form')) {
     if (el.type === 'radio') el.form.querySelectorAll(`input[name="${el.name}"]`).forEach((r) => (drafts[r.id] = r.checked));

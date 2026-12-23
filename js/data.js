@@ -31,6 +31,15 @@ export const ZONAS = [
   'Santa Maria del Camí', 'Santanyí', 'Selva', 'Sencelles', 'Ses Salines', 'Sineu', 'Sóller', 'Son Servera',
   'Valldemossa', 'Vilafranca de Bonany',
 ];
+// Las comarcas, para decir de un toque hasta dónde se desplaza cada uno.
+export const COMARCAS = [
+  { id: 'palma', name: 'Palma', pista: 'Toda la ciudad', pueblos: ['Palma'] },
+  { id: 'tramuntana', name: 'Tramuntana', pista: 'Calvià, Sóller…', pueblos: ['Andratx', 'Banyalbufar', 'Bunyola', 'Calvià', 'Deià', 'Escorca', 'Esporles', 'Estellencs', 'Fornalutx', 'Pollença', 'Puigpunyent', 'Sóller', 'Valldemossa'] },
+  { id: 'raiguer', name: 'Raiguer', pista: 'Inca, Alcúdia…', pueblos: ['Alaró', 'Alcúdia', 'Binissalem', 'Búger', 'Campanet', 'Consell', 'Inca', 'Lloseta', 'Mancor de la Vall', 'Marratxí', 'Sa Pobla', 'Santa Maria del Camí', 'Selva'] },
+  { id: 'pla', name: 'Pla', pista: 'Sineu, Algaida…', pueblos: ['Algaida', 'Ariany', 'Costitx', 'Lloret de Vistalegre', 'Llubí', 'Maria de la Salut', 'Montuïri', 'Muro', 'Petra', 'Porreres', 'Sant Joan', 'Santa Eugènia', 'Santa Margalida', 'Sencelles', 'Sineu', 'Vilafranca de Bonany'] },
+  { id: 'llevant', name: 'Llevant', pista: 'Manacor, Artà…', pueblos: ['Artà', 'Capdepera', 'Manacor', 'Sant Llorenç des Cardassar', 'Son Servera'] },
+  { id: 'migjorn', name: 'Migjorn', pista: 'Llucmajor, Campos…', pueblos: ['Campos', 'Felanitx', 'Llucmajor', 'Santanyí', 'Ses Salines'] },
+];
 
 // Sistemas constructivos del directorio (razón 15).
 export const SISTEMAS = [

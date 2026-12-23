@@ -36,6 +36,8 @@ export function novedades() {
     l.push({ id: p.id, clave: `${p.id}/${ult.date}`, fecha: ult.date, quien, texto: ult.text, pide: 'Contesta',
       que: mia ? `${quien.length > 1 ? 'te han' : 'te ha'} contestado` : `${quien.length > 1 ? 'han' : 'ha'} comentado ${quien.length === 1 && quien[0] === p.by ? 'en su publicación' : `en la publicación de ${author(p.by).name}`}${estuve ? ', donde tú también escribiste' : ''}` });
   }
+  // Los vídeos nuevos de Alex también se avisan a todos, menos a quien lo ha subido.
+  for (const p of nube.pildoras) if (p.estado === 'lista' && p.autor !== u) l.push({ id: p.id, clave: p.id, fecha: p.publicada, quien: ['club'], nombre: 'Alex Castells', act: 'pil-ver', que: 'ha subido un vídeo', texto: p.titulo, pide: 'Míralo', foto: p.portada });
   return l.sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 12).map((x) => ({ ...x, nueva: x.fecha > v }));
 }
 export const nuevas = () => novedades().filter((x) => x.nueva).length;
@@ -52,13 +54,14 @@ export function vistas() {
 
 const nombres = (q) => { const n = q.map((id) => author(id).name); return n.length === 1 ? n[0] : n.length === 2 ? `${n[0]} y ${n[1]}` : `${n[0]} y ${n.length - 1} más`; };
 const corto = (t, n) => (t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t);
-export const enUnaLinea = (x) => `${nombres(x.quien)} ${x.que}.`;
+const quienes = (x) => x.nombre || nombres(x.quien);
+export const enUnaLinea = (x) => `${quienes(x)} ${x.que}.`;
 
 export function lista() {
   const l = novedades();
   if (!l.length) return '';
-  return `<h2>En la comunidad</h2><ul class="nov">${l.slice(0, 8).map((x) => `<li><button type="button" data-act="ver-post" data-id="${esc(x.id)}" data-escribe class="${x.nueva ? 'nueva' : ''}">
-      ${authorAvatar(author(x.quien[0]), 'sm')}<span><span><b>${esc(nombres(x.quien))}</b> ${esc(x.que)}</span><q>${esc(corto(x.texto, 80))}</q><small>${ago(x.fecha)} · <em>${x.pide}</em></small></span>
+  return `<h2>En la comunidad</h2><ul class="nov">${l.slice(0, 8).map((x) => `<li><button type="button" data-act="${x.act || 'ver-post'}" data-id="${esc(x.id)}" ${x.act ? '' : 'data-escribe'} class="${x.nueva ? 'nueva' : ''}">
+      ${authorAvatar(author(x.quien[0]), 'sm')}<span><span><b>${esc(quienes(x))}</b> ${esc(x.que)}</span><q>${esc(corto(x.texto, 80))}</q><small>${ago(x.fecha)} · <em>${x.pide}</em></small></span>
       ${x.foto ? `<img src="${esc(x.foto)}" alt="" loading="lazy">` : ''}</button></li>`).join('')}</ul><a class="nov-t" href="#comunidad">Ver toda la comunidad</a>`;
 }
 

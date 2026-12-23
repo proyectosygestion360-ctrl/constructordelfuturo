@@ -48,7 +48,7 @@ export function previa() {
   const d = new FormData(f), rs = reviewsOf(u.id);
   m.contentWindow?.postMessage({ empresa: {
     pagina: { frase: d.get('frase').trim(), fondo: d.get('fondo'), color: d.get('color') },
-    ficha: { nombre: u.name, tipo: u.type, gremios: u.gremios, zona: u.zona, anos: Number(u.years) || 0, sobre: u.about, servicios: u.services, logo: u.logo, portada: u.cover, fotos: u.gallery, telefono: u.phone, sinFirma: u.unsigned, valoracion: { suma: rs.reduce((a, r) => a + r.stars, 0), n: rs.length } },
+    ficha: { nombre: u.name, tipo: u.type, gremios: u.gremios, zona: u.zona, zonas: u.zonas, anos: Number(u.years) || 0, sobre: u.about, servicios: u.services, logo: u.logo, portada: u.cover, fotos: u.gallery, telefono: u.phone, sinFirma: u.unsigned, valoracion: { suma: rs.reduce((a, r) => a + r.stars, 0), n: rs.length } },
     opiniones: rs.map((r) => ({ estrellas: r.stars, texto: r.text })),
   } }, location.origin);
 }

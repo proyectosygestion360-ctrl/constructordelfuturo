@@ -1,6 +1,7 @@
 // Pantallas de la cuenta real: crear cuenta, confirmar correo, ficha y firma, entrar,
 // cuenta en pausa y "mis datos". Solo se usan cuando hay base de datos.
 import { GREMIOS, ZONAS, VALORES } from './data.js';
+import { camposOficio, camposZona, oficios, alcance } from './campos.js';
 import { me } from './store.js';
 import { icon, esc, seal } from './ui.js';
 import { nube, hayGoogle } from './nube.js';
@@ -100,10 +101,8 @@ export function alta() {
         <label for="al-type-emp"><input type="radio" id="al-type-emp" name="type" value="empresa" checked><span><b>Empresa</b></span></label>
         <label for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
       </fieldset>
-      <div class="f2">
-        <div class="f"><label for="al-gremio">Tu oficio principal</label><select id="al-gremio" name="gremio" required>${opt(GREMIOS, '', 'Elige un oficio')}</select></div>
-        <div class="f"><label for="al-zona">Municipio</label><select id="al-zona" name="zona" required>${opt(ZONAS, '', 'Elige municipio')}</select></div>
-      </div>
+      ${camposOficio('al', [], (i) => icon(i, 15))}
+      ${camposZona('al')}
       <fieldset class="sign">
         <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
         <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" value="${esc(/\S \S/.test(u.displayName || '') ? u.displayName : '')}" required></div>
@@ -138,8 +137,8 @@ export function confirmar() {
       <h2>${esc(d.nombre)}</h2>
       <ul class="cf-l">
         <li><small>Qué eres</small><b>${d.tipo === 'autonomo' ? 'Autónomo' : 'Empresa'}</b></li>
-        <li><small>Oficio</small><b>${d.gremios.map((g) => esc(GREMIOS.find((x) => x.id === g)?.name || g)).join(', ')}</b></li>
-        <li><small>Municipio</small><b>${esc(d.zona)}</b></li>
+        <li><small>Oficios</small><b>${esc(oficios(d.gremios))}</b></li>
+        <li><small>Trabajas en</small><b>${esc(alcance(d).replace(/^t/, 'T'))}</b></li>
         <li><small>Firma las <a class="textlink" href="#decalogo" target="_blank">10 normas</a></small><b>${esc(d.firma)}</b></li>
         <li><small>Correo</small><b>${esc(d.email)}</b></li>
       </ul>

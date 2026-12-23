@@ -83,7 +83,7 @@ async function constructor(movil, n) {
   await p.waitForSelector('.ch-b', { state: 'visible', timeout: 20000 }); await p.click('.ch-b'); await p.pulsa('Quiero entrar en el club'); await p.meLlamo('Biel'); await p.dice('¿Cómo se llama');
   await p.escribe(`Se llama Pons ${x}`); await p.pulsa('Soy autónomo'); await p.pulsa('Electricista'); await p.pulsa('Inca');
   await p.dice('Tu alta, lista para firmar'); await p.captura(`${n}-alta`);
-  await p.fill('.ch-alta [name=firma]', 'Biel'); await p.click('.ch-alta [type=submit]'); await p.dice('nombre y apellidos de quien');
+  await p.click('.ch-alta [data-cz-k="*"]'); await p.fill('.ch-alta [name=firma]', 'Biel'); await p.click('.ch-alta [type=submit]'); await p.dice('nombre y apellidos de quien');
   await p.fill('.ch-alta [name=firma]', 'Biel Pons Mas'); await p.fill('.ch-alta [name=email]', email); await p.click('.ch-alta [name=normas]'); await p.click('.ch-alta [name=ok]'); await p.click('.ch-alta [type=submit]');
   await p.dice('Mira tu correo'); await p.captura(`${n}-correo`);
   const s = (await D.collection('altas').where('email', '==', email).get()).docs[0];

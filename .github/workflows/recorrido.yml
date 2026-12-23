@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['js/**', 'css/**', 'index.html', 'functions/**', 'tests/recorrido.mjs', '.github/workflows/recorrido.yml']
+    paths: ['js/**', 'css/**', 'index.html', 'functions/**', 'tests/recorrido.mjs', 'tests/pildoras.mjs', 'storage.rules', 'firestore.rules', '.github/workflows/recorrido.yml']
 permissions:
   contents: read
 jobs:
@@ -28,7 +28,7 @@ jobs:
       - name: Recorrer el alta
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /dev/null 2>&1 &
-          npx --prefix tests firebase emulators:exec --only auth,firestore,functions,storage --project demo-club 'node tests/recorrido.mjs /tmp/capturas'
+          npx --prefix tests firebase emulators:exec --only auth,firestore,functions,storage --project demo-club 'node tests/recorrido.mjs /tmp/capturas && node tests/pildoras.mjs /tmp/capturas'
       - if: failure()
         uses: actions/upload-artifact@v4
         with: { name: capturas, path: /tmp/capturas, retention-days: 3 }

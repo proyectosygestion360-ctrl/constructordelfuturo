@@ -213,3 +213,18 @@ test('página de empresa: pública solo si está encendida, y nadie la escribe a
   await assertFails(updateDoc(doc(persona('ana'), 'socios/ana'), { pagina: 'otra' }));
   await assertFails(updateDoc(doc(persona('ana'), 'socios/ana'), { sinFirma: false }));
 });
+
+test('los vídeos de Alex los ven los socios y solo los lleva quien administra', async () => {
+  const jefe = persona('jefe', 'admin'), ana = persona('ana'), v = { titulo: 'Cómo presupuesto', texto: '', orden: 1, estado: 'preparando', autor: 'jefe', creado: new Date() };
+  await assertFails(setDoc(doc(ana, 'pildoras/v1'), { ...v, autor: 'ana' }));
+  await assertFails(setDoc(doc(persona('ayuda', 'moderador'), 'pildoras/v1'), { ...v, autor: 'ayuda' }));
+  await assertFails(setDoc(doc(jefe, 'pildoras/v1'), { ...v, estado: 'lista', video: 'https://otra.web/x.mp4' }));
+  await assertSucceeds(setDoc(doc(jefe, 'pildoras/v1'), v));
+  await assertSucceeds(getDoc(doc(ana, 'pildoras/v1')));
+  await assertFails(getDoc(doc(anonimo(), 'pildoras/v1')));
+  await assertFails(updateDoc(doc(ana, 'pildoras/v1'), { orden: 9 }));
+  await assertFails(updateDoc(doc(jefe, 'pildoras/v1'), { video: 'https://otra.web/x.mp4' }));
+  await assertSucceeds(updateDoc(doc(jefe, 'pildoras/v1'), { titulo: 'Otro título', orden: 9 }));
+  await assertFails(deleteDoc(doc(ana, 'pildoras/v1')));
+  await assertSucceeds(deleteDoc(doc(jefe, 'pildoras/v1')));
+});

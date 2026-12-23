@@ -1,6 +1,7 @@
 // Panel del equipo del club: altas, solicitudes de clientes, planes, roles y registro.
 import { PLANS, GREMIOS, ZONAS } from './data.js';
 import { state, rating } from './store.js';
+import { llega } from './campos.js';
 import { icon, esc, gremio, ago, avatar } from './ui.js';
 import { nube } from './nube.js';
 import { altasEsperando, esperando } from './secretaria.js';
@@ -61,7 +62,7 @@ export function candidatos(r) {
   const o = r?.obra || {}, oficio = r?.filtro?.gremio || o.gremio, ya = r?.tomadaPor || [];
   const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
   const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
-  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1 : 0);
+  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0);
   const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
   return { l, quiere, antes, esOficio };
 }
@@ -70,7 +71,7 @@ function propuestos(r) {
   const { l, quiere, antes, esOficio } = candidatos(r);
   const tres = l.filter((c) => !antes(c) && (esOficio(c) || quiere(c))).slice(0, 3);
   if (!tres.length) return '';
-  return `<div class="propuestos"><p>${tres.length === 1 ? 'Quien mejor encaja' : `Los ${tres.length} que mejor encajan`}</p>${tres.map((c) => `<button type="button" data-act="adm-pasar" data-id="${r.id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${[quiere(c) ? 'Quiere este cliente' : '', esOficio(c) ? 'Hace este trabajo' : '', c.zona === r.obra.zona ? `Está en ${esc(c.zona)}` : esc(c.zona), rating(c.id).n ? `★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''].filter(Boolean).join(' · ')}</small></span><em>Elegir</em></button>`).join('')}</div>`;
+  return `<div class="propuestos"><p>${tres.length === 1 ? 'Quien mejor encaja' : `Los ${tres.length} que mejor encajan`}</p>${tres.map((c) => `<button type="button" data-act="adm-pasar" data-id="${r.id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${[quiere(c) ? 'Quiere este cliente' : '', esOficio(c) ? 'Hace este trabajo' : '', c.zona === r.obra.zona ? `Está en ${esc(c.zona)}` : llega(c, r.obra.zona) ? `Está en ${esc(c.zona)} y llega a ${esc(r.obra.zona)}` : `Está en ${esc(c.zona)}`, rating(c.id).n ? `★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''].filter(Boolean).join(' · ')}</small></span><em>Elegir</em></button>`).join('')}</div>`;
 }
 
 /** Tarjeta de un cliente que pide presupuesto. En la página de clientes va entera; en el inicio, resumida. */
@@ -103,9 +104,9 @@ export function repartirModal(id) {
   const o = r?.obra || {};
   const ya = r?.tomadaPor || [];
   const { l, quiere, antes, esOficio } = candidatos(r);
-  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', c.zona === o.zona && 'zona'].filter(Boolean);
+  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', llega(c, o.zona) && 'zona'].filter(Boolean);
   const cuantos = (k) => l.filter((c) => es(c).includes(k)).length;
-  const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `De ${o.zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
+  const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `Llegan a ${o.zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
   return `<div class="hoja reparto"><h2>${ya.length ? '¿Por quién la cambias?' : '¿Qué empresa eliges?'}</h2>
     <p class="hint">${esc(gremio(o.gremio).name)} en ${esc(o.zona)}. ${ya.length ? 'La de ahora deja de ver los datos del cliente y le avisamos.' : 'Solo esta empresa recibe el teléfono del cliente. Tú respondes de elegirla bien.'}</p>
     ${l.length > 1 && ver.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${!k}">${esc(t)}<em>${n}</em></button>`).join('')}</div>` : ''}
@@ -171,7 +172,7 @@ export function personas(us) {
   const l = us
     .filter((u) => !filtro.estado || u.estado === filtro.estado)
     .filter((u) => !filtro.gremio || ficha(u.id)?.gremios?.includes(filtro.gremio))
-    .filter((u) => !filtro.zona || ficha(u.id)?.zona === filtro.zona)
+    .filter((u) => !filtro.zona || llega(ficha(u.id), filtro.zona))
     .filter((u) => !q || `${u.email} ${ficha(u.id)?.name || ''}`.toLowerCase().includes(q))
     .sort((a, b) => (ficha(a.id)?.name || a.email || '').localeCompare(ficha(b.id)?.name || b.email || ''));
   const esAdmin = nube.rol === 'admin';

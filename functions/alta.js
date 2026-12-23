@@ -6,21 +6,21 @@ import { logger } from 'firebase-functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, admins, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
-import { GREMIOS, ZONAS, DECALOGO, DECALOGO_VERSION } from './club.js';
+import { GREMIOS, ZONAS, leerZonas, DECALOGO, DECALOGO_VERSION } from './club.js';
 import { pdfDecalogo, PDF_DECALOGO } from './decalogo-pdf.js';
 import { marcarCharla } from './charlas.js';
 import { mirarAlta } from './aprobaciones.js';
 
 /** Comprueba la ficha que llega de la web y la deja como se guarda. */
 function leerFicha(d) {
-  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, 8) : [];
+  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, GREMIOS.length) : [];
   if (!gremios.length || gremios.some((g) => !GREMIOS.includes(g))) throw new HttpsError('invalid-argument', 'Elige al menos un oficio.');
   return {
     nombre: texto(d.nombre, 'nombre de empresa', { min: 2, max: 80 }),
     tipo: deLista(d.tipo, ['empresa', 'autonomo'], 'tipo'),
     gremios,
     sistemas: Array.isArray(d.sistemas) ? d.sistemas.slice(0, 7).map(String) : [],
-    zona: deLista(d.zona, ZONAS, 'municipio'),
+    zona: deLista(d.zona, ZONAS, 'municipio'), zonas: leerZonas(d),
     tamano: opcional(d.tamano, 10),
     anos: Math.max(0, Math.min(99, parseInt(d.anos, 10) || 0)),
     web: opcional(d.web, 120),
@@ -163,7 +163,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
   const d = req.data || {};
   if (d.web) return { ok: true }; // Campo trampa: solo lo rellenan los robots.
   const firma = comprobarFirma(d);
-  const ficha = leerFicha({ nombre: d.nombre, tipo: d.tipo, gremios: d.gremios, zona: d.zona });
+  const ficha = leerFicha({ nombre: d.nombre, tipo: d.tipo, gremios: d.gremios, zona: d.zona, zonas: d.zonas });
   const email = correo(d.email);
   await limitar(req, 'alta', 5, 'Ya has pedido varias altas hoy. Mira tu correo o prueba mañana.');
   await limitar({ rawRequest: { ip: email } }, 'alta-correo', 4, 'Ya te hemos mandado varios correos hoy. Mira en «Spam» o prueba mañana.');
@@ -210,7 +210,7 @@ async function altaDe(llave) {
 export const verAlta = onCall(async (req) => {
   await limitar(req, 'ver-alta', 60, 'Demasiados intentos. Prueba mañana.');
   const { a } = await altaDe(req.data?.llave);
-  return { email: a.email, nombre: a.ficha.nombre, zona: a.ficha.zona, tipo: a.ficha.tipo, gremios: a.ficha.gremios, firma: a.firma, hecha: a.estado === 'hecha' };
+  return { email: a.email, nombre: a.ficha.nombre, zona: a.ficha.zona, zonas: a.ficha.zonas || [], tipo: a.ficha.tipo, gremios: a.ficha.gremios, firma: a.firma, hecha: a.estado === 'hecha' };
 });
 
 /** Elige contraseña: se crea la cuenta con el correo ya confirmado y queda dentro del club. */

@@ -220,11 +220,13 @@ export function crearCharla(raiz, o) {
   }
 
   /** El alta de un constructor: la IA la trae rellena, la persona la revisa y firma. Se confirma desde el correo. */
-  function alta(a) {
+  async function alta(a) {
+    const { camposOficio, camposZona, leerCampos, alDia } = await import('./campos.js');
     lista.querySelectorAll('.ch-alta').forEach((x) => x.remove());
     const f = h(`<form class="ch-c ch-alta" novalidate><h3>Tu alta, lista para firmar</h3>
-      <div class="ch-r">${[a.tipo === 'autonomo' ? 'Autónomo' : 'Empresa', o.nombres.gremio(a.gremio), a.zona, 'Gratis'].map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+      <div class="ch-r">${[a.tipo === 'autonomo' ? 'Autónomo' : 'Empresa', a.zona, 'Gratis'].map((x) => `<span>${esc(x)}</span>`).join('')}</div>
       <label><span>Tu empresa</span><input name="nombre" type="text" maxlength="80" autocomplete="organization" value="${esc(a.nombre)}"></label>
+      ${camposOficio('ch', [a.gremio])}${camposZona('ch', { zona: a.zona }, { sinPueblo: true })}
       <label><span>Nombre y apellidos de quien firma</span><input name="firma" type="text" maxlength="80" autocomplete="name" value="${esc(nombre || '')}"></label>
       <label><span>Tu correo</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email"></label>
       ${acepta('Firmo las <a href="/#decalogo" target="_blank" rel="noopener">10 normas del club</a> y me comprometo a cumplirlas.', 'normas')}
@@ -234,17 +236,19 @@ export function crearCharla(raiz, o) {
       e.preventDefault();
       const v = (n) => f.elements[n].value.trim();
       if (v('nombre').length < 2) return error(f, 'Escribe el nombre de tu empresa.', f.elements.nombre);
+      const campos = leerCampos(f);
+      if (!campos.gremios.length) return error(f, 'Marca al menos un trabajo de los que haces.', f.querySelector('[data-cg-todo]'));
       if (!/\S+\s+\S+/.test(v('firma'))) return error(f, 'Escribe nombre y apellidos de quien firma.', f.elements.firma);
       if (correoMal(v('email'))) return error(f, 'Escribe un correo válido. Ahí te mandamos el enlace para entrar.', f.elements.email);
       if (!f.elements.normas.checked) return error(f, 'Para entrar hay que firmar las 10 normas. Marca la casilla.', f.elements.normas);
       if (!f.elements.ok.checked) return error(f, 'Marca que aceptas las condiciones y la privacidad.', f.elements.ok);
       const email = v('email');
-      envia(f, 'pedirAlta', { nombre: v('nombre'), tipo: a.tipo, gremios: [a.gremio], zona: a.zona, firma: v('firma'), email, decalogo: DECALOGO, aceptaCondiciones: true, aceptaPrivacidad: true }, () => {
+      envia(f, 'pedirAlta', { nombre: v('nombre'), tipo: a.tipo, ...campos, firma: v('firma'), email, decalogo: DECALOGO, aceptaCondiciones: true, aceptaPrivacidad: true }, () => {
         hecho(f, 'Mira tu correo', `Te hemos mandado un enlace a <b>${esc(email)}</b>. Ábrelo, elige tu contraseña y ya estás dentro. Si no lo ves, mira en «Spam».`);
         charla = null;
       });
     });
-    pon(f); alPrincipio(f);
+    pon(f); alDia(f.parentElement); alPrincipio(f);
   }
 
   /** Lo que no sabe la IA lo contesta una persona, por correo. */

@@ -65,7 +65,7 @@ async function registrar(p, email, espera = '#al-name') {
 
 async function alta(p, nombre, gremio = 'reformas', zona = 'Palma') {
   await p.fill('#al-name', nombre);
-  await p.selectOption('#al-gremio', gremio);
+  await p.check(`#al-g-${gremio}`, { force: true });
   await p.selectOption('#al-zona', zona);
   await p.fill('#al-signer', 'Persona Firmante Prueba');
   await p.check('#al-ok', { force: true });

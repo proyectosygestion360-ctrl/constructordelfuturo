@@ -13,6 +13,7 @@ import { openReqs, author, authorAvatar, place, linkBtn, planName } from './view
 import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
 import { lista, nuevas } from './novedades.js';
+import { filaPildoras } from './pildoras.js';
 import { cartasInicio, cuantas, porDecidir } from './peticiones.js';
 
 const R = () => modo.real;
@@ -83,7 +84,8 @@ const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><sma
   <button type="button" data-act="logout">${icon('logout', 18)}Salir</button>`;
 
 const cosas = () => (enClub()
-  ? [['button data-act="ev-nuevo" data-club="1"', 'handshake', 'Convocar una reunión', 'Les llega a todos los socios'],
+  ? [...(jefe() ? [['button data-act="pil-subir"', 'play', 'Subir un vídeo', 'Sale en el inicio de todos los socios']] : []),
+    ['button data-act="ev-nuevo" data-club="1"', 'handshake', 'Convocar una reunión', 'Les llega a todos los socios'],
     ['a href="#comunidad"', 'megaphone', 'Escribir un aviso', 'Sale a nombre del club'],
     ['button data-act="copiar-alta"', 'user', 'Invitar a un constructor', 'Copia el enlace para darse de alta']]
   : [['a href="#publicar"', 'briefcase', 'Publicar un trabajo', 'Pasa una obra o busca gente'],
@@ -274,6 +276,7 @@ export function panel() {
       <div class="solo-movil">${G.barra()}</div>
       <div class="st-grid">
         <div class="st-main">
+          ${filaPildoras()}
           ${nuevo ? primeros([
             [comp.todo.length < 4, 'Completa tu ficha', 'Con fotos y teléfono. Es lo que verán clientes y socios.', 'a href="#mi-ficha"'],
             [publicado, 'Preséntate', 'Di en la comunidad quién eres y qué haces.', 'button type="button" data-act="escribir" data-cat="presentaciones"'],
@@ -283,7 +286,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=29" alt="" width="960" height="640"><video src="video/saludo.mp4?v=29" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=30" alt="" width="960" height="640"><video src="video/saludo.mp4?v=30" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -344,7 +347,7 @@ function control() {
       <div class="solo-movil">${G.barra()}</div>
       ${jefe() ? `<div class="solo-movil">${resumen()}</div>` : ''}
       <div class="st-grid">
-        <div class="st-main">${fila1}${fila2}</div>
+        <div class="st-main">${pide || vacio ? fila1 + filaPildoras() : filaPildoras() + fila1}${fila2}</div>
         <aside class="st-side">
           <div class="vent foto">
             <img src="img/web/club-juntos-3.webp" alt="">

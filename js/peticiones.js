@@ -129,7 +129,7 @@ export function conLoMio(c) {
   const u = state.me;
   if (!u || c.id !== u) return c;
   for (const { datos: d } of nube.peticiones.filter((p) => p.tipo === 'ficha' && esperan(p)).sort((a, b) => a.creada.localeCompare(b.creada))) {
-    const pon = { nombre: 'name', tipo: 'type', gremios: 'gremios', sistemas: 'sistemas', zona: 'zona', tamano: 'size', anos: 'years', web: 'web', telefono: 'phone', sobre: 'about', servicios: 'services', estadoAgenda: 'status', logo: 'logo', portada: 'cover' };
+    const pon = { nombre: 'name', tipo: 'type', gremios: 'gremios', sistemas: 'sistemas', zona: 'zona', zonas: 'zonas', tamano: 'size', anos: 'years', web: 'web', telefono: 'phone', sobre: 'about', servicios: 'services', estadoAgenda: 'status', logo: 'logo', portada: 'cover' };
     for (const [k, v] of Object.entries(d || {})) if (pon[k]) c[pon[k]] = v;
   }
   return c;

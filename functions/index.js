@@ -22,6 +22,7 @@ export { proponerContrato, verContrato, responderContrato, firmarContrato, avanz
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
 export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
 export { guardarPagina } from './paginas.js';
+export { prepararPildora, pildoraBorrada } from './pildoras.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────

@@ -14,7 +14,7 @@ import { logger } from 'firebase-functions';
 import { createHash } from 'node:crypto';
 import { db, admins, admin, conCorreo, ahora, verificada, texto, opcional, deLista, auditar, correosDe } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
-import { GREMIOS, ZONAS } from './club.js';
+import { GREMIOS, ZONAS, leerZonas } from './club.js';
 import { preguntar } from './gemini.js';
 import { quedaIA, tapar } from './asistente.js';
 import { REVISION, OFICIOS } from './saber.js';
@@ -308,6 +308,7 @@ const LEER = {
     // Estar libre o no lo cambia cada uno al momento: no hay nada que revisar.
     const libre = { ...(typeof d.disponible === 'boolean' ? { disponible: d.disponible } : {}) };
     if (Object.keys(libre).length) await ref.update({ ...libre, actualizado: ahora() });
+    if (d.campos && !Array.isArray(d.campos.zonas)) delete c.zonas; // quien tenga la web abierta de antes no borra las suyas
     const datos = Object.fromEntries(Object.entries(c).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(s[k] ?? (Array.isArray(v) ? [] : typeof v === 'number' ? 0 : ''))));
     const [logo] = fotosDe([d.logo], `socios/${a.uid}/`, 1), [portada] = fotosDe([d.portada], `socios/${a.uid}/`, 1), fotosMas = fotosDe(d.fotosMas, `socios/${a.uid}/`, 12);
     if (logo) datos.logo = logo;
@@ -316,17 +317,17 @@ const LEER = {
     if (!Object.keys(datos).length) return null;
     return [datos, {
       titulo: '', texto: datos.sobre || '', fotos: [logo, portada, ...fotosMas].filter(Boolean),
-      puntos: [...Object.entries(datos).filter(([k]) => CAMPOS[k] && k !== 'sobre').map(([k, v]) => `${CAMPOS[k]}: ${k === 'gremios' ? v.map((g) => OFICIOS[g]).join(', ') : Array.isArray(v) ? v.join(', ') : v || '(lo quita)'}`), logo && 'Cambia su logo o su foto', portada && 'Cambia su portada', fotosMas.length && `Añade ${fotosMas.length} ${fotosMas.length === 1 ? 'foto' : 'fotos'} de obras`],
+      puntos: [...Object.entries(datos).filter(([k]) => CAMPOS[k] && k !== 'sobre').map(([k, v]) => `${CAMPOS[k]}: ${k === 'gremios' ? v.map((g) => OFICIOS[g]).join(', ') : k === 'zonas' && v.length === ZONAS.length ? 'toda Mallorca' : Array.isArray(v) ? v.join(', ') : v || '(lo quita)'}`), logo && 'Cambia su logo o su foto', portada && 'Cambia su portada', fotosMas.length && `Añade ${fotosMas.length} ${fotosMas.length === 1 ? 'foto' : 'fotos'} de obras`],
     }];
   },
 };
-const CAMPOS = { nombre: 'Nombre', tipo: 'Es', gremios: 'Oficios', sistemas: 'Formas de construir', zona: 'Municipio', tamano: 'Personas', anos: 'Años', web: 'Web', telefono: 'Teléfono', sobre: 'Descripción', servicios: 'Servicios', estadoAgenda: 'Disponibilidad' };
+const CAMPOS = { nombre: 'Nombre', tipo: 'Es', gremios: 'Oficios', sistemas: 'Formas de construir', zona: 'Municipio', zonas: 'Trabaja en', tamano: 'Personas', anos: 'Años', web: 'Web', telefono: 'Teléfono', sobre: 'Descripción', servicios: 'Servicios', estadoAgenda: 'Disponibilidad' };
 function leerCampos(d) {
-  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, 8) : [];
+  const gremios = Array.isArray(d.gremios) ? [...new Set(d.gremios)].slice(0, GREMIOS.length) : [];
   if (!gremios.length || gremios.some((g) => !GREMIOS.includes(g))) throw new HttpsError('invalid-argument', 'Elige al menos un oficio.');
   const lista = (l, n, max) => (Array.isArray(l) ? l : []).slice(0, n).map((x) => opcional(x, max)).filter(Boolean);
   return {
-    nombre: texto(d.nombre, 'nombre de empresa', { min: 2, max: 80 }), tipo: deLista(d.tipo, ['empresa', 'autonomo'], 'tipo'), gremios, sistemas: lista(d.sistemas, 7, 40), zona: deLista(d.zona, ZONAS, 'municipio'),
+    nombre: texto(d.nombre, 'nombre de empresa', { min: 2, max: 80 }), tipo: deLista(d.tipo, ['empresa', 'autonomo'], 'tipo'), gremios, sistemas: lista(d.sistemas, 7, 40), zona: deLista(d.zona, ZONAS, 'municipio'), zonas: leerZonas(d),
     tamano: opcional(d.tamano, 10), anos: Math.max(0, Math.min(99, parseInt(d.anos, 10) || 0)), web: opcional(d.web, 120), telefono: opcional(d.telefono, 30), sobre: opcional(d.sobre, 1500), servicios: lista(d.servicios, 8, 80), estadoAgenda: opcional(d.estadoAgenda, 30) || 'Disponible',
   };
 }

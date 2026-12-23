@@ -2,6 +2,7 @@
 // Se dibuja con su ficha (fotos, servicios, opiniones) y lo que ha elegido en «Mi página web».
 // Con ?previa se pinta lo que manda el editor de la plataforma, sin publicar nada.
 import { GREMIOS, ZONAS, DECALOGO } from './data.js';
+import { alcance, llegaLejos } from './campos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -71,7 +72,7 @@ export function pintar(d) {
   document.documentElement.dataset.fondo = p.fondo || 'claro';
   document.documentElement.dataset.color = p.color || 'ambar';
   $('meta[name=theme-color]').content = p.fondo === 'oscuro' ? '#0F1013' : '#F5F5F7';
-  const servicios = (f.servicios?.length ? f.servicios : (f.gremios || []).map(nombreGremio)).slice(0, 8);
+  const servicios = (f.servicios?.length ? f.servicios : (f.gremios || []).map(nombreGremio));
   const fotos = f.fotos || [];
   const portada = f.portada || fotos[0] || (f.gremios?.includes('obra-nueva') ? R + 'nueva.webp' : foto(nombreGremio(f.gremios?.[0])));
   const frase = p.frase || FRASE;
@@ -92,7 +93,7 @@ export function pintar(d) {
   <main>
     <section class="hero" id="inicio">
       <img src="${esc(portada)}" alt="" fetchpriority="high">
-      <div class="ht"><p class="zo">${esc(f.zona)}, Mallorca</p><h1>${resalta(frase)}</h1>
+      <div class="ht"><p class="zo">${esc(f.zona)}${llegaLejos(f) ? ` · Trabajamos en ${esc(alcance(f))}`.replace('Trabajamos', auto ? 'Trabajo' : 'Trabajamos') : ', Mallorca'}</p><h1>${resalta(frase)}</h1>
         <form class="pi" data-pi><label class="sr" for="pi">¿Qué obra quieres hacer?</label><input id="pi" maxlength="200" placeholder="¿Qué obra quieres hacer?" autocomplete="off"><button class="bt" type="submit"><span>Pedir presupuesto</span><i>${ico(FLE, 16)}</i></button></form></div>
       ${hechos.length ? `<ul class="he">${hechos.map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join('')}</ul>` : ''}
     </section>

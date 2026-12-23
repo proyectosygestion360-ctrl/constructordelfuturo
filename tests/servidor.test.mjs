@@ -638,6 +638,13 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   assert.equal((await D.doc(`socios/${vip1.uid}`).get()).data().sobre, 'Reformas de baños y cocinas.');
   assert.deepEqual(await pide(vip2, 'ficha', { campos: { ...campos, nombre: 'Empresa vip2', sobre: '' } }), { ok: true }, 'sin cambios no molesta a nadie');
 
+  // Hasta dónde llega: su municipio va siempre, lo inventado no entra, y una web antigua que no lo manda no se lo borra.
+  const lejos = await pide(vip1, 'ficha', { campos: { ...campos, zonas: ['Inca', 'Madrid'] } });
+  await espera(async () => (await pet(lejos.id)).estado === 'aprobada', 'que salgan las zonas');
+  assert.deepEqual((await D.doc(`socios/${vip1.uid}`).get()).data().zonas, ['Palma', 'Inca']);
+  assert.deepEqual(await pide(vip1, 'ficha', { campos }), { ok: true });
+  assert.deepEqual((await D.doc(`socios/${vip1.uid}`).get()).data().zonas, ['Palma', 'Inca']);
+
   // Si Alex lo pone en automático, lo limpio sale solo y lo raro le sigue llegando.
   await D.doc('club/asistente').set({ solo: { comentario: true } });
   const [bien, raro] = [await pide(vip2, 'comentario', { post: 'post1', texto: 'Muy buen trabajo.' }), await pide(vip2, 'comentario', { post: 'post1', texto: 'Vaya estafador' })];

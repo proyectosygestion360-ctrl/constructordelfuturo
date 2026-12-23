@@ -18,6 +18,7 @@ export const nube = {
   rol: '',
   plan: 'gratis',
   admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} },
+  pildoras: [],      // los vídeos de Alex, en su orden
   peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
   pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
@@ -88,7 +89,7 @@ async function sesion(u) {
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
   nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} };
-  nube.peticiones = [];
+  nube.peticiones = []; nube.pildoras = [];
   nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
@@ -164,6 +165,10 @@ function escuchar() {
   on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'desc'), limit(600)), (s) => {
     raw.comentarios = s.docs.map((d) => d.data()).reverse(); refrescar();
   });
+  // Los vídeos de Alex, en el orden que él ha puesto.
+  on(query(collection(db, 'pildoras'), orderBy('orden', 'desc'), limit(100)), (s) => {
+    nube.pildoras = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, publicada: x.publicada ? iso(x.publicada) : '' }; }); refrescar();
+  });
   // Calendario: lo abierto a todos (desde hace dos meses), lo mío y a lo que me invitan.
   const desde = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
   const eventos = (clave) => (s) => { raw.eventos[clave] = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); };
@@ -231,7 +236,7 @@ function volcar() {
 
   state.companies = Object.entries(raw.socios).map(([id, d]) => ({
     id, name: d.nombre || 'Socio', type: d.tipo || 'empresa', gremios: d.gremios || [], sistemas: d.sistemas || [],
-    zona: d.zona || 'Palma', size: d.tamano || '', years: d.anos || 0, plan: d.plan || 'gratis', verified: !!d.verificado,
+    zona: d.zona || 'Palma', zonas: d.zonas || [], size: d.tamano || '', years: d.anos || 0, plan: d.plan || 'gratis', verified: !!d.verificado,
     available: d.disponible !== false, status: d.estadoAgenda || 'Disponible', hue: hue(id), joined: iso(d.creado),
     signed: iso(d.creado), signedBy: '', web: d.web || '', phone: d.telefono || '', email: '', about: d.sobre || '',
     services: d.servicios || [], logo: d.logo || null, cover: d.portada || null, gallery: d.fotos || [], estado: d.estado,
@@ -399,7 +404,7 @@ export const acc = {
   // Ficha
   async ficha(c) {
     const cambios = {
-      nombre: c.name, tipo: c.type, gremios: c.gremios, sistemas: c.sistemas, zona: c.zona, tamano: c.size, anos: Number(c.years) || 0,
+      nombre: c.name, tipo: c.type, gremios: c.gremios, sistemas: c.sistemas, zona: c.zona, zonas: c.zonas || [], tamano: c.size, anos: Number(c.years) || 0,
       web: c.web || '', telefono: c.phone || '', sobre: c.about || '', servicios: c.services || [],
       estadoAgenda: c.status || 'Disponible',
     };
@@ -415,6 +420,24 @@ export const acc = {
     const actual = raw.socios[uid()]?.fotos || [];
     await fb.updateDoc(fb.doc(db, 'socios', uid()), { fotos: actual.filter((f) => f !== url), actualizado: ts() });
   },
+
+  // Los vídeos de Alex. Si se corta la conexión, la subida sigue donde iba.
+  async subirPildora({ archivo, titulo, texto }, alAvanzar) {
+    const id = fb.doc(fb.collection(db, 'pildoras')).id;
+    const tarea = fb.uploadBytesResumable(fb.storageRef(st, `pildoras/${id}/original`), archivo, { contentType: archivo.type || 'video/mp4' });
+    tarea.on('state_changed', (s) => alAvanzar(Math.min(99, Math.round((s.bytesTransferred / s.totalBytes) * 100))));
+    await tarea;
+    const orden = Math.max(Date.now(), ...nube.pildoras.map((p) => p.orden + 1));
+    await fb.setDoc(fb.doc(db, 'pildoras', id), { titulo, texto, orden, estado: 'preparando', autor: uid(), creado: ts() });
+  },
+  editarPildora: (id, d) => fb.updateDoc(fb.doc(db, 'pildoras', id), d),
+  borrarPildora: (id) => fb.deleteDoc(fb.doc(db, 'pildoras', id)),
+  async moverPildora(id, d) {
+    const l = nube.pildoras, i = l.findIndex((p) => p.id === id), otra = l[i + d];
+    if (!otra) return;
+    await Promise.all([acc.editarPildora(id, { orden: otra.orden }), acc.editarPildora(otra.id, { orden: l[i].orden })]);
+  },
+  pildoraPrimero: (id) => acc.editarPildora(id, { orden: Math.max(Date.now(), nube.pildoras[0].orden + 1) }),
 
   // Comunidad
   async publicar(cat, texto, imagenes = []) {

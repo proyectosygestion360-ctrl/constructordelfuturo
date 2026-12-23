@@ -173,6 +173,19 @@ service cloud.firestore {
     }
 
     // ── Contenido del club (avisos, decálogo vigente) y registro de admin ─
+    // ── Los vídeos de Alex ──────────────────────────────────────────────
+    // Los ven los socios. Los sube, ordena y borra quien administra; el vídeo ya preparado lo pone el servidor.
+    match /pildoras/{id} {
+      allow read: if isSocio();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['titulo', 'texto', 'orden', 'estado', 'autor', 'creado'])
+        && request.resource.data.estado == 'preparando' && request.resource.data.autor == request.auth.uid
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 3 && request.resource.data.titulo.size() <= 80
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 400 && request.resource.data.orden is number;
+      allow update: if isAdmin() && onlyChanges(['titulo', 'texto', 'orden'])
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() >= 3 && request.resource.data.titulo.size() <= 80
+        && request.resource.data.texto is string && request.resource.data.texto.size() <= 400 && request.resource.data.orden is number;
+      allow delete: if isAdmin();
+    }
     match /club/{doc} {
       allow read: if true;
       allow write: if isAdmin();

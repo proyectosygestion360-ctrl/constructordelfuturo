@@ -42,3 +42,6 @@ export const ZONAS = [
 
 /** El club tiene un solo administrador: la empresa que lo lleva. De los correos configurados se queda con el suyo (o con el primero). */
 export const unicoAdmin = (correos) => (correos.find((c) => c.replace(/[^a-z0-9]/g, '').includes('proyectosygestion')) || correos[0] || '');
+
+/** Los municipios a los que se desplaza una empresa. El suyo va siempre. */
+export const leerZonas = (d) => { const l = Array.isArray(d.zonas) ? d.zonas : []; return ZONAS.filter((z) => z === d.zona || l.includes(z)); };
