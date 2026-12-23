@@ -68,13 +68,14 @@ export function alta() {
       `<div class="neo block form">
         ${pasos(2)}
         <span class="ic big">${icon('mail', 28)}</span>
-        <h2>Mira tu correo</h2>
-        <p>Te hemos enviado un enlace a <b>${esc(u.email)}</b>. Ábrelo y vuelve aquí.</p>
-        <p class="hint">¿No lo ves? Mira en «Promociones» o en «Spam».</p>
-        <p class="err" id="vf-err" role="alert" hidden></p>
-        <div class="actions">${btn('Ya lo he confirmado', 'type="button" data-act="comprobar"', 'lg block')}</div>
+        ${nube.correoMal ? `<h2>El correo no ha salido</h2>
+        <p>Tu cuenta ya está creada con <b>${esc(u.email)}</b>. Solo falta mandarte el enlace para confirmarla.</p>` : `<h2>Mira tu correo</h2>
+        <p>Te hemos enviado un enlace a <b>${esc(u.email)}</b>. Ábrelo y sigues desde ahí.</p>
+        <p class="hint">¿No lo ves? Mira en «Promociones» o en «Spam».</p>`}
+        <p class="err" id="vf-err" role="alert" ${nube.correoMal ? '' : 'hidden'}>${esc(nube.correoMal)}</p>
+        <div class="actions">${nube.correoMal ? btn('Enviármelo otra vez', 'type="button" data-act="reenviar"', 'lg block') : btn('Ya lo he confirmado', 'type="button" data-act="comprobar"', 'lg block')}</div>
         <div class="row center">
-          <button type="button" class="textlink" data-act="reenviar">Enviármelo otra vez</button>
+          ${nube.correoMal ? '' : '<button type="button" class="textlink" data-act="reenviar">Enviármelo otra vez</button>'}
           <button type="button" class="textlink" data-act="logout">Usar otro correo</button>
         </div>
       </div>`);
@@ -106,6 +107,16 @@ export function alta() {
       <p class="err" id="al-err" role="alert" hidden></p>
       <div class="actions">${btn('Firmar y entrar', 'type="submit"', 'lg block')}</div>
     </form>`);
+}
+
+/* ---------- el enlace del correo: confirma y sigue ---------- */
+export const correo = { codigo: '', hecho: false, error: '' };
+export function confirmarCorreo() {
+  if (!correo.hecho && !correo.error) return cargando();
+  return pagina(porque(correo.hecho ? 'Correo <em>confirmado</em>' : 'Este enlace <em>ya no vale</em>', correo.hecho ? 'Entra con tu correo y tu contraseña, y termina tu ficha.' : correo.error),
+    `<div class="neo block form">${correo.hecho ? pasos(3) : ''}<span class="ic big">${icon(correo.hecho ? 'check' : 'mail', 28)}</span>
+      <h2>${correo.hecho ? 'Ya casi estás dentro' : 'Entra en tu cuenta'}</h2><p>${correo.hecho ? 'Solo te queda contarnos quién eres y firmar las 10 normas.' : 'Entra con tu correo y tu contraseña. Si te falta confirmarlo, te mandamos otro enlace.'}</p>
+      <div class="actions"><a class="btn lg block" href="#entrar"><span>Entrar</span><i class="chip">${icon('arrow', 16)}</i></a></div></div>`);
 }
 
 /* ---------- confirmar el alta que preparó el asistente ---------- */

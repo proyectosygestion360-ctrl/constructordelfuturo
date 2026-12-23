@@ -93,6 +93,10 @@ if [ "$RAMA" = "main" ]; then
   esac
 fi
 
+# Un alta de verdad, de principio a fin, con el buzón de pruebas de Resend. Si falla, nadie puede entrar en el club.
+ALTA_OK=0
+if [ "$RAMA" = "main" ]; then PROJECT="$P" WEB="$WEB" timeout 150 node scripts/probar-alta.mjs || ALTA_OK=1; fi
+
 # Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
 echo "── Últimos errores de las funciones (12 h) ──"
 gcloud logging read 'resource.type="cloud_run_revision" AND severity>=ERROR' --project "$P" --freshness=12h --limit 15 \
@@ -114,3 +118,4 @@ cat > docs/estado-despliegue.md <<MD
 - Región de datos: Madrid (europe-southwest1)
 - Prueba del servidor tras publicar: $([ "$SERVIDOR_OK" = "200" ] && echo "responde bien" || echo "falla ($SERVIDOR_OK)")
 MD
+exit $ALTA_OK # con el estado ya apuntado, un alta que no funciona deja el despliegue en rojo

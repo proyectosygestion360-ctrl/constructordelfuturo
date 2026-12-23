@@ -10,7 +10,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
-import { WEB_URL, enviar, plantilla, esc } from './correo.js';
+import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
 import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
@@ -55,16 +55,19 @@ function limpiar(d) {
 export const enviarVerificacion = onCall(conCorreo, async (req) => {
   const a = sesion(req);
   if (a.token.email_verified) return { yaVerificado: true };
-  const link = await auth.generateEmailVerificationLink(a.token.email, { url: `${WEB_URL.value()}/#alta` });
-  await enviar({
+  // El enlace lleva a nuestra propia web, que confirma con ese código. Así no depende de los dominios que Google tenga autorizados.
+  const codigo = new URL(await auth.generateEmailVerificationLink(a.token.email)).searchParams.get('oobCode');
+  if (!codigo) throw new HttpsError('unavailable', NO_SALE);
+  const sale = await enviar({
     a: a.token.email,
     asunto: 'Confirma tu correo · El Club del Constructor',
     html: plantilla({
       titulo: 'Confirma tu <b>correo</b>',
       parrafos: ['Un clic y seguimos con tu alta en el club.', 'Si no has pedido entrar en El Club del Constructor, ignora este correo.'],
-      boton: { texto: 'Confirmar mi correo', url: link },
+      boton: { texto: 'Confirmar mi correo', url: `${WEB_URL.value()}/#correo-${codigo}` },
     }),
   });
+  if (!sale) throw new HttpsError('unavailable', NO_SALE);
   return { enviado: true };
 });
 

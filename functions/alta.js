@@ -5,7 +5,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, correosStaff, limitar } from './base.js';
-import { WEB_URL, enviar, plantilla, esc } from './correo.js';
+import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
 import { GREMIOS, ZONAS, DECALOGO, DECALOGO_VERSION } from './club.js';
 import { pdfDecalogo, PDF_DECALOGO } from './decalogo-pdf.js';
 import { marcarCharla } from './charlas.js';
@@ -165,7 +165,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
   });
   await lote.commit();
   await marcarCharla(d.charla, { resultado: 'alta', quien: 'constructor', nombre: firma, empresa: ficha.nombre });
-  await enviar({
+  const sale = await enviar({
     a: email, asunto: 'Confirma tu alta · El Club del Constructor',
     html: plantilla({
       titulo: 'Tu alta está <b>casi lista</b>',
@@ -177,6 +177,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
       nota: `El enlace vale ${DIAS} días. Si no has pedido entrar en el club, ignora este correo: no se crea ninguna cuenta.`,
     }),
   });
+  if (!sale) throw new HttpsError('unavailable', NO_SALE);
   return { ok: true };
 });
 

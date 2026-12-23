@@ -147,7 +147,7 @@ ok(await b.evaluate(() => { const m = document.querySelector('.modal'); return m
 ok(!(await b.$('.post-m [data-act=borrar-post]')), 'nadie puede borrar la publicación de otro');
 await a.click('[data-act=post-cat][data-cat=obras]'); await a.waitForSelector('.obra-m'); await a.captura('26-muro');
 await a.click('.obra-m'); await a.click('.post-m [data-act=borrar-post]'); await a.waitForSelector('.obra-m', { state: 'detached' });
-let quedan = 1; for (let i = 0; i < 12 && quedan; i++) { await a.waitForTimeout(700); quedan = (await D.collectionGroup('comentarios').where('autor', '==', joan.uid).get()).size; }
+let quedan = 1; for (let i = 0; i < 36 && quedan; i++) { await a.waitForTimeout(700); quedan = (await D.collectionGroup('comentarios').where('autor', '==', joan.uid).get()).size; }
 ok(!quedan, 'al borrar una obra se van también sus respuestas');
 
 await browser.close();

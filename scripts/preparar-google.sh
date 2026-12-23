@@ -63,6 +63,16 @@ curl -s -X PATCH "${H[@]}" "https://identitytoolkit.googleapis.com/admin/v2/proj
   -d '{"signIn":{"email":{"enabled":true,"passwordRequired":true}}}' | grep -q '"enabled": true' \
   && ok "Cuentas" "Correo y contraseña activado" || fallo "Cuentas" "No se pudo activar el acceso con correo"
 
+# 4b. El dominio del club, autorizado en las cuentas. Sin él, Google rechaza los enlaces que vuelven a la web.
+DOM=$(tr -d '[:space:]' < config/dominio.txt 2>/dev/null || true)
+CONF="https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config"
+if [ -n "$DOM" ]; then
+  curl -s "${H[@]}" "$CONF" > /tmp/cuentas.json
+  LISTA=$(DOM="$DOM" node -e "const c=require('/tmp/cuentas.json');if(!Array.isArray(c.authorizedDomains))process.exit(1);console.log(JSON.stringify({authorizedDomains:[...new Set([...c.authorizedDomains,process.env.DOM,'www.'+process.env.DOM])]}))") \
+    && curl -s -X PATCH "${H[@]}" "$CONF?updateMask=authorizedDomains" -d "$LISTA" | grep -q "\"$DOM\"" \
+    && ok "Dominio de las cuentas" "$DOM autorizado" || fallo "Dominio de las cuentas" "No se pudo autorizar $DOM"
+fi
+
 # 5. Almacén de fotos en Madrid.
 curl -s -X POST "${H[@]}" "https://firebasestorage.googleapis.com/v1alpha/projects/$P/defaultBucket" \
   -d "{\"location\":\"$REGION\"}" >/dev/null || true

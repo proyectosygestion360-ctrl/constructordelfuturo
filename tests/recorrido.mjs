@@ -50,8 +50,15 @@ async function registrar(p, email, espera = '#al-name') {
   await p.click('form[data-form=registro] [type=submit]');
   await esperarTexto(p, 'Mira tu correo');
   const u = await A.getUserByEmail(email);
-  await A.updateUser(u.uid, { emailVerified: true });
-  await p.click('[data-act=comprobar]');
+  // Abre el enlace que lleva el correo, como haría la persona.
+  let codigo;
+  for (let i = 0; i < 40 && !codigo; i++) {
+    const { oobCodes = [] } = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-club/oobCodes')).json();
+    codigo = oobCodes.filter((x) => x.email === email && x.requestType === 'VERIFY_EMAIL').at(-1)?.oobCode;
+    if (!codigo) await new Promise((ok) => setTimeout(ok, 250));
+  }
+  if (!codigo) throw new Error(`No se ha pedido el correo de confirmación de ${email}`);
+  await p.evaluate((c) => { location.hash = `correo-${c}`; }, codigo);
   await p.waitForSelector(espera, { timeout: 20000 });
   return u.uid;
 }

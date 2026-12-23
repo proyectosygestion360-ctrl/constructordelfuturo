@@ -11,6 +11,7 @@ export const nube = {
   activa: false,     // hay base de datos real
   listo: false,      // ya sabemos si hay sesión
   user: null,        // cuenta de Firebase (correo, verificado)
+  correoMal: '',     // por qué no salió el correo de confirmación, si no salió
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
@@ -19,7 +20,7 @@ export const nube = {
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
-let fb, auth, db, fns, st, REGION;
+let fb, auth, db, fns, st, REGION, cuentas = '';
 let pintar = () => {};
 let subs = [];
 let raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
@@ -40,6 +41,7 @@ export async function arrancar(render) {
   // Pruebas en local (localhost con ?emu): base de datos de mentira, nunca la real.
   const emu = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
   if (emu) cfg = { ...cfg, projectId: 'demo-club', storageBucket: 'demo-club.appspot.com', authDomain: 'demo-club.firebaseapp.com' };
+  cuentas = `${emu ? 'http://127.0.0.1:9099/' : 'https://'}identitytoolkit.googleapis.com/v1/accounts:update?key=${cfg.apiKey}`;
   const app = fb.initializeApp(cfg);
   auth = fb.getAuth(app);
   db = fb.getFirestore(app);
@@ -288,6 +290,7 @@ export function explicar(e) {
     'auth/weak-password': 'La contraseña necesita al menos 8 caracteres.',
     'auth/invalid-email': 'Revisa el correo: le falta algo.',
     'auth/too-many-requests': 'Demasiados intentos. Espera un minuto y vuelve a probar.',
+    'auth/enlace': 'Puede que ya lo hayas usado o que haya caducado.',
     'auth/network-request-failed': 'Sin conexión. Revisa internet y vuelve a probar.',
   };
   return m[e?.code] || e?.message?.replace(/^FirebaseError: /, '').replace(/\s*\[\d{3}\]$/, '') || 'Algo no ha ido bien. Vuelve a probar.';
@@ -321,12 +324,21 @@ export const acc = {
   async registrar(email, pass) {
     if (pass.length < 8) throw { code: 'auth/weak-password' };
     await fb.createUserWithEmailAndPassword(auth, email, pass);
-    await llamar('enviarVerificacion');
+    await acc.reenviar().catch((e) => console.warn('correo', e)); // la cuenta ya está: la pantalla siguiente cuenta qué ha pasado
   },
   entrar: (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass),
   salir: () => fb.signOut(auth),
   recuperar: (email) => llamar('recuperarClave', { email }),
-  reenviar: () => llamar('enviarVerificacion'),
+  async reenviar() {
+    try { await llamar('enviarVerificacion'); nube.correoMal = ''; } catch (e) { nube.correoMal = e?.code === 'functions/unavailable' ? explicar(e) : 'No hemos podido mandarte el correo. Espera un minuto y pulsa «Enviármelo otra vez».'; throw e; } finally { refrescar(); }
+  },
+  /** Confirma el correo con el código del enlace. Dice si además hay sesión abierta en este navegador. */
+  async confirmarCorreo(oobCode) {
+    const r = await fetch(cuentas, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oobCode }) });
+    const dentro = !!auth.currentUser && await acc.comprobar();
+    if (!r.ok && !dentro) throw { code: r.status >= 500 ? 'auth/network-request-failed' : 'auth/enlace' };
+    return dentro;
+  },
   async comprobar() {
     await fb.reload(auth.currentUser);
     if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); await sesion(auth.currentUser); }

@@ -8,7 +8,7 @@ import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=26';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=27';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -37,7 +37,7 @@ let lastRoute = '';
 
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
 const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
-const PUBLIC = ['confirmar', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
+const PUBLIC = ['confirmar', 'correo', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
 const EQUIPO = ['asistente', 'altas', 'registro', 'directorio'];
 const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
@@ -48,7 +48,7 @@ function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   if (!h) return { name: 'inicio' };
   if (SIMPLE.includes(h)) return { name: h };
-  const m = h.match(/^(socio|trabajo|chat|contrato|confirmar)-(.+)$/);
+  const m = h.match(/^(socio|trabajo|chat|contrato|confirmar|correo)-(.+)$/);
   if (m) return { name: m[1], id: m[2] };
   return { name: 'inicio', anchor: h };
 }
@@ -95,6 +95,17 @@ function render() {
     }
   }
 
+  if (route.name === 'correo') {
+    if (!R()) return ir('alta');
+    if (C.correo.codigo !== route.id) {
+      Object.assign(C.correo, { codigo: route.id, hecho: false, error: '' });
+      acc.confirmarCorreo(route.id).then((dentro) => {
+        C.correo.hecho = true;
+        if (dentro) { toast('Correo confirmado.'); ir('alta'); }
+      }, (e) => { C.correo.error = explicar(e); }).then(() => { if (parse().name === 'correo') render(); });
+    }
+  }
+
   if (route.name === 'chat') {
     const t = threadWith(route.id);
     if (t && (t.seen || 0) < t.msgs.length) {
@@ -126,6 +137,7 @@ function render() {
     altas: () => A.altas(),
     asistente: () => S.asistente(),
     confirmar: () => C.confirmar(),
+    correo: () => C.confirmarCorreo(),
     registro: () => A.cambios(),
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
@@ -202,7 +214,7 @@ function titleFor(r) {
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
-    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
+    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
