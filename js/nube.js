@@ -11,6 +11,7 @@ export const nube = {
   activa: false,     // hay base de datos real
   listo: false,      // ya sabemos si hay sesión
   user: null,        // cuenta de Firebase (correo, verificado)
+  google: false,     // se puede entrar con Google (está encendido y este navegador lo permite)
   correoMal: '',     // por qué no salió el correo de confirmación, si no salió
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
@@ -20,7 +21,7 @@ export const nube = {
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
 
-let fb, auth, db, fns, st, REGION, cuentas = '';
+let fb, auth, db, fns, st, REGION, cuentas = '', clave = '', emulado = false, preguntado = false;
 let pintar = () => {};
 let subs = [];
 let raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
@@ -53,11 +54,26 @@ export async function arrancar(render) {
     fb.connectFunctionsEmulator(fns, '127.0.0.1', 5001);
     fb.connectStorageEmulator(st, '127.0.0.1', 9199);
   }
+  clave = cfg.apiKey; emulado = emu;
   nube.activa = true;
   modo.real = true;
   vaciar();
   fb.onAuthStateChanged(auth, (u) => sesion(u));
   return true;
+}
+
+/** ¿Está encendido entrar con Google? Se pregunta a Google, así el botón sale solo en cuanto se activa.
+    Los navegadores de dentro de Instagram, Facebook y parecidos no lo permiten: ahí no se enseña. */
+export async function hayGoogle() {
+  if (preguntado) return;
+  preguntado = true;
+  if (/Instagram|FBAN|FBAV|Line\/|TikTok|; wv\)/i.test(navigator.userAgent)) return;
+  if (!emulado) {
+    const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri?key=${clave}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ providerId: 'google.com', continueUri: location.origin }) }).then((x) => x.json(), () => null);
+    if (!r?.authUri) return;
+  }
+  nube.google = true;
+  refrescar();
 }
 
 function vaciar() {
@@ -290,6 +306,7 @@ export function explicar(e) {
     'auth/weak-password': 'La contraseña necesita al menos 8 caracteres.',
     'auth/invalid-email': 'Revisa el correo: le falta algo.',
     'auth/too-many-requests': 'Demasiados intentos. Espera un minuto y vuelve a probar.',
+    'auth/popup-blocked': 'Tu navegador ha bloqueado la ventana de Google. Permítela y vuelve a pulsar.',
     'auth/enlace': 'Puede que ya lo hayas usado o que haya caducado.',
     'auth/network-request-failed': 'Sin conexión. Revisa internet y vuelve a probar.',
   };
@@ -325,6 +342,12 @@ export const acc = {
     if (pass.length < 8) throw { code: 'auth/weak-password' };
     await fb.createUserWithEmailAndPassword(auth, email, pass);
     await acc.reenviar().catch((e) => console.warn('correo', e)); // la cuenta ya está: la pantalla siguiente cuenta qué ha pasado
+  },
+  /** Con Google el correo ya viene confirmado: crea la cuenta o entra en la que haya. Si cierra la ventana, no pasa nada. */
+  async google() {
+    const con = new fb.GoogleAuthProvider();
+    con.setCustomParameters({ prompt: 'select_account' });
+    try { await fb.signInWithPopup(auth, con); } catch (e) { if (!/popup-closed|cancelled-popup|user-cancelled/.test(e?.code)) throw e; }
   },
   entrar: (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass),
   salir: () => fb.signOut(auth),

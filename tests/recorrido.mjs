@@ -360,6 +360,27 @@ try {
   ok(true, 'entra desde el móvil');
   await m.captura('15-movil-panel');
 
+  paso('Entrar con Google');
+  // La ventana de Google necesita apis.google.com: donde la red no llega, se dice y se sigue.
+  if (await fetch('https://apis.google.com/js/api.js', { signal: AbortSignal.timeout(6000) }).then((r) => r.ok, () => false)) {
+    // Quien se quedó a medias esperando el correo entra con Google y conserva su cuenta.
+    const { uid: medias } = await A.createUser({ email: 'marta@gmail.test', password: 'clave-segura-123' });
+    const g = await pagina('google');
+    await g.goto(WEB + '#alta');
+    await g.fill('#rg-email', 'a medias');
+    const [v] = await Promise.all([g.waitForEvent('popup', { timeout: 20000 }), g.click('[data-act=google]')]);
+    await v.waitForSelector('#add-account-button'); await v.click('#add-account-button');
+    await v.fill('#email-input', 'marta@gmail.test');
+    await v.fill('#display-name-input', 'Marta García');
+    await v.click('#sign-in');
+    await g.waitForSelector('#al-name', { timeout: 20000 });
+    ok(await g.inputValue('#al-signer') === 'Marta García', 'con Google va directo a su ficha, sin esperar ningún correo');
+    const u = await A.getUserByEmail('marta@gmail.test');
+    ok(u.uid === medias && u.emailVerified, 'la cuenta que estaba a medias es la misma y queda confirmada');
+    await g.captura('17-google-ficha');
+    await g.context().close();
+  } else console.log('    (sin acceso a apis.google.com: esta parte se prueba en GitHub)');
+
   paso('Suspender quita el acceso');
   await ad.goto(WEB + '#socios');
   await ad.locator(`[data-act=adm-rechazar][data-uid="${uid2}"]`).click();

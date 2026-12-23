@@ -3,7 +3,7 @@
 import { GREMIOS, ZONAS, VALORES } from './data.js';
 import { me } from './store.js';
 import { icon, esc, seal } from './ui.js';
-import { nube } from './nube.js';
+import { nube, hayGoogle } from './nube.js';
 
 /** Versión vigente del decálogo; la misma que exige el servidor. */
 export const DECALOGO_VERSION = '2026-12';
@@ -46,6 +46,12 @@ const pass = (id, label, auto) => `<div class="f"><label for="${id}">${label}</l
     <div class="pass"><input id="${id}" name="pass" type="password" minlength="8" maxlength="128" autocomplete="${auto}" required>
     <button type="button" class="ver" data-act="ver-clave" data-for="${id}" aria-label="Mostrar la contraseña">${icon('eye', 18)}</button></div></div>`;
 
+/** Entrar con Google. El dibujo de la G es el oficial: Google pide usarlo tal cual. */
+const conGoogle = (err) => {
+  hayGoogle(); // se pregunta solo al llegar aquí, no a cada visita
+  return nube.google ? `<button type="button" class="con-g" data-act="google" data-err="${err}"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Seguir con Google</span></button><p class="ac-or"><span>o con tu correo</span></p>` : '';
+};
+
 const pagina = (izq, der) => `<section class="page alta"><div class="wrap alta-grid">${izq}${der}</div></section>`;
 
 /* ---------- alta en tres pasos ---------- */
@@ -56,6 +62,7 @@ export function alta() {
       `<form class="neo block form" data-form="registro" novalidate>
         ${pasos(1)}
         <h2>Crea tu cuenta</h2>
+        ${conGoogle('rg-err')}
         <div class="f"><label for="rg-email">Tu correo</label><input id="rg-email" name="email" type="email" maxlength="120" placeholder="hola@tuempresa.es" autocomplete="email" required></div>
         ${pass('rg-pass', 'Contraseña <small>(8 caracteres o más)</small>', 'new-password')}
         <p class="err" id="rg-err" role="alert" hidden></p>
@@ -99,7 +106,7 @@ export function alta() {
       </div>
       <fieldset class="sign">
         <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
-        <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" required></div>
+        <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" value="${esc(/\S \S/.test(u.displayName || '') ? u.displayName : '')}" required></div>
         <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo" target="_blank">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>. Me llega una copia en PDF a mi correo.</span></label>
       </fieldset>
       <label class="check" for="al-legal"><input id="al-legal" name="legal" type="checkbox" required><i>${icon('check', 14)}</i><span>He leído y acepto las <a class="textlink" href="#condiciones" target="_blank">condiciones de uso</a> y la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
@@ -160,6 +167,7 @@ export function entrar() {
       <a class="ac-logo" href="#inicio" aria-label="Volver a la portada"><img src="img/emblema-128.png" alt="" width="44" height="44"></a>
       <h2>Entra en tu plataforma</h2>
       <p class="ac-sub">Tu ficha, los trabajos, la comunidad y tus mensajes.</p>
+      ${conGoogle('en-err')}
       <div class="f"><label for="en-email">Correo</label><input id="en-email" name="email" type="email" maxlength="120" autocomplete="email" required value="${esc(guardado)}" placeholder="tu@empresa.com"></div>
       ${pass('en-pass', 'Contraseña', 'current-password')}
       <div class="ac-row">
