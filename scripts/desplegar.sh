@@ -97,6 +97,9 @@ fi
 ALTA_OK=0
 if [ "$RAMA" = "main" ]; then PROJECT="$P" WEB="$WEB" timeout 150 node scripts/probar-alta.mjs || ALTA_OK=1; fi
 
+# Un vídeo de Alex, de principio a fin. Avisa si falla, pero no frena lo demás.
+if [ "$RAMA" = "main" ]; then PROJECT="$P" timeout 240 node scripts/probar-video.mjs || true; fi
+
 # Diagnóstico: últimos fallos del servidor (sin correos), para ver enseguida si falta un permiso.
 echo "── Últimos errores de las funciones (12 h) ──"
 gcloud logging read 'resource.type="cloud_run_revision" AND severity>=ERROR' --project "$P" --freshness=12h --limit 15 \
