@@ -4,6 +4,7 @@ import { state, rating } from './store.js';
 import { icon, esc, gremio, ago, avatar } from './ui.js';
 import { nube } from './nube.js';
 import { altasEsperando, esperando } from './secretaria.js';
+import { lleva } from './peticiones.js';
 
 const planName = (id) => PLANS.find((p) => p.id === id)?.name || 'Gratis';
 const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -18,7 +19,7 @@ const elegir = (campo, l, todos) => `<select data-admfiltro="${campo}" aria-labe
 
 export const ENLACE_ALTA = 'https://elclubdelconstructor.org/#alta';
 
-/** Tarjeta de alguien que espera la aprobación del club. */
+/** Tarjeta de un alta que el asistente no ha dejado pasar sola. */
 export function cartaAlta(u) {
   const c = ficha(u.id);
   return `<article class="ncard alta-n">
@@ -26,12 +27,20 @@ export function cartaAlta(u) {
       ${c ? avatar(c, 'nc') : ''}
       <b class="nm">${esc(c?.name || 'Sin ficha')}</b>
       <small class="rl2">${c ? `${icon('pin', 13)}${esc(c.zona)} · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'}` : esc(u.email)}</small>
+      ${nube.admin.revisiones[`alta_${u.id}`] ? `<p class="al-por">${esc(nube.admin.revisiones[`alta_${u.id}`].motivo)}</p>` : ''}
       <span class="gts">${(c?.gremios || []).slice(0, 2).map((g) => `<span class="gt">${esc(gremio(g).name)}</span>`).join('')}${u.porAsistente ? '<span class="gt por-as">Por el asistente</span>' : ''}</span>
       <small class="firma-n">${icon('shield', 14)}Firmó ${esc(u.decalogo?.firmadoPor || '—')}, ${fecha(u.alta)}</small>
       <div class="jfoot"><button class="rb" type="button" data-act="adm-rechazar" data-uid="${u.id}" data-nombre="${esc(c?.name || u.email)}" aria-label="Rechazar a ${esc(c?.name || u.email)}" title="Rechazar">${icon('x', 17)}</button>
-        <button class="btn sm" type="button" data-act="adm-decidir" data-uid="${u.id}" data-d="activo"><span>Aprobar</span><i class="chip">${icon('check', 14)}</i></button></div>
+        <button class="btn sm" type="button" data-act="adm-decidir" data-uid="${u.id}" data-d="activo"><span>Dejar entrar</span><i class="chip">${icon('check', 14)}</i></button></div>
     </article>`;
 }
+
+/** Quien ha entrado hace poco. No hay que hacer nada; si no encaja, se quita. */
+const haEntrado = (u) => {
+  const c = ficha(u.id);
+  return `<li><a class="al-e" href="#socio-${u.id}">${avatar(c, 'sm')}<span><b>${esc(c.name)}</b><small>${c.gremios.slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)} · entró ${ago(u.alta).toLowerCase()}${u.porAsistente ? ' · por el chat' : ''}</small></span></a>
+    <button class="textlink" type="button" data-act="adm-rechazar" data-uid="${u.id}" data-d="suspendido" data-nombre="${esc(c.name)}">Quitar</button></li>`;
+};
 
 /** De dónde ha llegado: un anuncio (con su campaña) o una página de la web. */
 function deDonde(o) {
@@ -106,13 +115,15 @@ export function repartirModal(id) {
 const nada = (ic, t, p) => `<div class="st-vacio">${`<i>${icon(ic, 24)}</i>`}<div><b>${t}</b><p>${p}</p></div></div>`;
 const pagina = (t, sub, cuerpo, der = '') => `<section class="page gestion"><div class="wrap"><header class="page-h"><div><h1>${t}</h1><p class="sub">${sub}</p></div>${der}</header>${cuerpo}</div></section>`;
 
-/** Altas: quien ha firmado el decálogo y espera el visto bueno. */
+/** Altas: entran solas. Aquí se ve quién ha entrado y las pocas que el asistente le deja a Alex. */
 export function altas() {
   const us = nube.admin.usuarios;
   const pend = us.filter((u) => u.estado === 'pendiente');
   const medias = us.filter((u) => u.estado === 'sin-alta' && !u.rol);
-  return pagina('Altas', 'Personas que han firmado las 10 normas y esperan tu visto bueno.',
-    `${pend.length ? `<div class="ngrid">${pend.map(cartaAlta).join('')}</div>` : nada('check', 'No hay altas pendientes', 'Cuando alguien firme el decálogo, lo verás aquí y te llegará un correo.')}
+  const nuevos = us.filter((u) => u.estado === 'activo' && u.rol !== 'admin' && ficha(u.id) && u.alta && Date.now() - new Date(u.alta) < 30 * 864e5).sort((a, b) => b.alta.localeCompare(a.alta));
+  return pagina('Altas', lleva('alta') ? 'Quien se apunta entra solo. Yo te aviso y, si algo huele mal, te lo dejo aquí.' : 'Quien se apunta espera a que tú le dejes entrar.',
+    `${pend.length ? `<div class="ngrid">${pend.map(cartaAlta).join('')}</div>` : ''}
+    ${nuevos.length ? `<article class="neo block"><h2>Han entrado este mes</h2><p class="hint">Ya están dentro. No tienes que hacer nada.</p><ul class="adm-list flat al-l">${nuevos.map(haEntrado).join('')}</ul></article>` : pend.length ? '' : nada('users', 'Aún no ha entrado nadie', 'Manda el enlace a tu grupo. En cuanto alguien entre, te llega un correo y sale aquí.')}
     ${altasEsperando().length ? `<article class="neo block"><h2>Les falta abrir su correo</h2><p class="hint">El asistente les ha preparado el alta. Si alguna se atasca, escríbele tú.</p><ul class="adm-list flat">${altasEsperando().map(esperando).join('')}</ul></article>` : ''}
     ${medias.length ? `<article class="neo block"><h2>Se quedaron a medias</h2><p class="hint">Crearon la cuenta, pero aún no han rellenado su ficha.</p><ul class="adm-list flat">${medias.map((u) => `<li><div class="adm-main"><b>${esc(u.email)}</b></div></li>`).join('')}</ul></article>` : ''}`,
     `<button class="btn" type="button" data-act="copiar-alta"><span>Copiar el enlace de alta</span><i class="chip">${icon('user', 15)}</i></button>`);
@@ -183,7 +194,7 @@ export function personas(us) {
         <td class="acc">${accion}</td>
       </tr>`;
     }).join('')}</tbody></table></div>
-    <p class="hint roles-n"><b>Administrador</b> solo hay uno: Proyectos y Gestión 360. <b>Socio</b> usa el club. <b>Ayudante</b> también aprueba altas y reparte clientes, pero no toca planes ni roles.</p>`;
+    <p class="hint roles-n"><b>Administrador</b> solo hay uno: Proyectos y Gestión 360. <b>Socio</b> usa el club. <b>Ayudante</b> también reparte clientes, pero no aprueba nada ni toca planes ni roles.</p>`;
 }
 
 function registro() {
@@ -193,7 +204,8 @@ function registro() {
   const texto = (a) => ({
     'socio-activo': 'aprobó o reactivó a', 'socio-rechazado': 'rechazó a', 'socio-suspendido': 'suspendió a',
     'cambiar-plan': 'cambió el plan de', 'cambiar-rol': 'cambió el rol de', 'publicar-solicitud': 'publicó una solicitud',
-    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de',
+    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'peticion-rechazada': 'rechazó lo que mandó',
+    'pagina-encendida': 'publicó su página web', 'pagina-apagada': 'apagó su página web',
   }[a.accion] || a.accion);
   const objeto = (a) => {
     const d = a.detalle || {};

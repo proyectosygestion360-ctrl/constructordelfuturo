@@ -132,8 +132,8 @@ const duda = j.locator('.as-duda', { hasText: 'Marte' }).first();
 await duda.locator('textarea').fill('Todavía no. Trabajamos en toda Mallorca.'); await duda.locator('[type=submit]').click(); await j.getByText('Le llega a su correo').waitFor({ timeout: 15000 }); ok(true, 'la duda se contesta desde el panel');
 await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-asistente-movil.png`, fullPage: true });
 ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'el asistente cabe en el móvil'); await j.setViewportSize({ width: 1440, height: 900 });
-await j.evaluate(() => { location.hash = 'altas'; }); const pons = j.locator('.alta-n', { hasText: `Pons ${x}` }); await pons.getByText('Por el asistente').waitFor(); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-altas.png` });
-await pons.locator('[data-act=adm-decidir]').click(); await pons.waitFor({ state: 'detached', timeout: 15000 }); ok(true, 'el alta se aprueba con un toque');
+await j.evaluate(() => { location.hash = 'altas'; }); const pons = j.locator('.al-l li', { hasText: `Pons ${x}` }); await pons.getByText('por el chat').waitFor(); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-altas.png` });
+ok(await pons.locator('[data-act=adm-decidir]').count() === 0, 'el alta ha entrado sola y Alex ve quién es');
 
 await nav.close();
 console.log(fallos.length ? `\n✗ ${fallos.length} fallos:\n${fallos.join('\n')}` : '\n✓ Asistente sin fallos');

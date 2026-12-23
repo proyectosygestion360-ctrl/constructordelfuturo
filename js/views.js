@@ -1,4 +1,5 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
+import { esperando } from './peticiones.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
 import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo } from './store.js';
@@ -690,13 +691,14 @@ export function trabajo(id) {
   const assigned = j.assignedTo ? company(j.assignedTo) : null;
 
   let side;
+  const espera = R() && esperando(mine ? 'asignacion' : 'oferta', j.id);
   if (mine) {
     if (j.status === 'abierto') {
       side = `<h2>Solicitudes <em class="pill">${j.applicants.length}</em></h2>
         ${j.applicants.length ? `<ul class="applicants">${j.applicants.map((a) => { const ac = company(a.by); return `<li>
             <a class="who" href="#socio-${a.by}">${avatar(ac, 'sm')}<span><b>${esc(ac?.name || '')}</b>${ratingLine(a.by)}</span></a>
             <p>${esc(a.msg)}</p>
-            <div class="row"><button class="btn sm" type="button" data-act="assign" data-job="${j.id}" data-id="${a.by}"><span>Asignar</span><i class="chip">${icon('check', 14)}</i></button>
+            <div class="row">${espera ? (espera.datos?.para === a.by ? '<span class="pill">Elegido. Falta el sí de Alex</span>' : '') : `<button class="btn sm" type="button" data-act="assign" data-job="${j.id}" data-id="${a.by}"><span>Asignar</span><i class="chip">${icon('check', 14)}</i></button>`}
             <button class="btn line sm" type="button" data-act="message" data-id="${a.by}"><span>Mensaje</span></button></div></li>`; }).join('')}</ul>`
           : `<p class="hint">Todavía no se ha apuntado nadie. Te avisamos aquí en cuanto llegue la primera solicitud.</p>`}`;
     } else if (j.status === 'asignado') {
@@ -719,6 +721,8 @@ export function trabajo(id) {
   } else if (applied) {
     side = `<h2>Solicitud enviada</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya tiene tu solicitud. Te responderá por mensajes.</p>
       <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Escribir a ${esc(c.name)}</span></button>`;
+  } else if (espera) {
+    side = `<h2>Ya lo has pedido</h2><p class="hint">Alex le echa un vistazo y se lo pasa a ${esc(c.name)}. Te avisamos aquí.</p>`;
   } else if (u?.club) {
     side = `<h2>Lo ves como equipo</h2><p class="hint">Es un trabajo entre socios. Si algo no encaja, escribe a quien lo publica.</p>
       <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Escribir a ${esc(c.name)}</span></button>`;
@@ -1035,7 +1039,7 @@ export function feed(f) {
 
 /** La bienvenida de Alex, siempre arriba. Cuando ya te has presentado, se queda en una línea. */
 function bienvenida(u) {
-  const hecho = u.club || state.posts.some((p) => p.by === u.id);
+  const hecho = u.club || state.posts.some((p) => p.by === u.id) || (R() && nube.peticiones.some((p) => p.tipo === 'publicacion' && p.estado === 'pendiente'));
   return `<section class="bienv ${hecho ? 'corta' : ''}" aria-label="Bienvenida de Alex Castells">
     <img src="img/web/alex-perfil.webp" width="200" height="200" alt="Alex Castells">
     <div><p class="b-q"><b>Alex Castells</b><span>Fundador del club</span></p>

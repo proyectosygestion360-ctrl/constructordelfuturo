@@ -42,6 +42,14 @@ const falla = async (p, code) => {
 
 let admin;
 const socios = {};
+/** Lo que manda un socio espera a Alex. Aquí lo manda, comprueba que espera, y Alex lo aprueba. Devuelve lo que se creó. */
+const conSi = async (p, nombre, datos) => {
+  const r = await p.call(nombre, datos);
+  assert.equal(r.pendiente, true, `${nombre} tiene que esperar a Alex`);
+  await espera(async () => (await D.doc(`revisiones/${r.id}`).get()).exists, 'que el asistente lo lea');
+  await admin.call('decidirPeticion', { ids: [r.id], decision: 'aprobar' });
+  return { ...r, id: (await D.doc(`aprobaciones/${r.id}`).get()).data().hecho };
+};
 before(async () => {
   admin = await como('admin@club.test');
   const s = await admin.call('miSesion');
@@ -59,7 +67,7 @@ test('el alta exige correo confirmado, decálogo vigente y consentimientos', asy
   await falla(c.call('completarAlta', ficha('Alguien', { zona: 'Madrid' })), 'invalid-argument');
 });
 
-test('alta correcta: queda pendiente con plan Gratis y la firma guardada', async () => {
+test('alta correcta: entra sola con plan Gratis y la firma guardada', async () => {
   for (const n of ['gratis', 'premium', 'vip1', 'vip2', 'vip3', 'vip4']) {
     const p = await como(`${n}@x.test`);
     await p.call('miSesion');
@@ -69,14 +77,39 @@ test('alta correcta: queda pendiente con plan Gratis y la firma guardada', async
     socios[n] = p;
   }
   const u = (await D.doc(`usuarios/${socios.gratis.uid}`).get()).data();
-  assert.equal(u.estado, 'pendiente');
+  assert.equal(u.estado, 'activo');
+  assert.equal((await D.doc(`socios/${socios.gratis.uid}`).get()).data().estado, 'activo', 'sale en el directorio sin que nadie la apruebe');
   assert.equal(u.plan, 'gratis');
   assert.equal(u.decalogo.version, '2026-12');
   assert.equal(u.decalogo.firmadoPor, 'Persona Firmante');
   await falla(socios.gratis.call('completarAlta', ficha('Otra vez')), 'already-exists');
 });
 
-test('solo el equipo aprueba socios y solo admin cambia planes', async () => {
+test('un alta que huele mal se queda esperando a Alex, y la decide él', async () => {
+  const [falsa, repe] = [await como('falsa@x.test'), await como('repe@x.test')];
+  await falsa.call('completarAlta', ficha('asdf asdf'));
+  await repe.call('completarAlta', ficha('EMPRESA  Grátis'));
+  const est = async (p) => (await D.doc(`socios/${p.uid}`).get()).data().estado;
+  assert.deepEqual([await est(falsa), await est(repe)], ['pendiente', 'pendiente']);
+  assert.match((await D.doc(`revisiones/alta_${repe.uid}`).get()).data().motivo, /Ya hay un socio/);
+  assert.equal((await falsa.call('miSesion')).estado, 'pendiente', 'no se cuela al volver a entrar');
+  await admin.call('miSesion');
+  assert.equal(await est(falsa), 'pendiente');
+  await A.setCustomUserClaims(repe.uid, { rol: 'moderador', plan: 'gratis' }); await repe.refrescar();
+  await falla(repe.call('decidirSocio', { uid: falsa.uid, decision: 'activo' }), 'permission-denied'); // ni quien ayuda
+  await admin.call('decidirSocio', { uid: falsa.uid, decision: 'activo' });
+  assert.equal(await est(falsa), 'activo');
+  // Sin IA, entra: nadie se queda en la puerta por un fallo nuestro.
+  const sinIA = await como('sin-ia@x.test');
+  await sinIA.call('completarAlta', ficha('Reformas ia caída'));
+  assert.equal(await est(sinIA), 'activo');
+  // Quien esperaba desde antes de que fueran automáticas entra la próxima vez que se abre la plataforma.
+  await Promise.all([D.doc(`socios/${sinIA.uid}`), D.doc(`usuarios/${sinIA.uid}`)].map((r) => r.update({ estado: 'pendiente' })));
+  await admin.call('miSesion');
+  assert.equal(await est(sinIA), 'activo');
+});
+
+test('solo Alex quita o deja entrar y solo él cambia planes', async () => {
   await falla(socios.gratis.call('decidirSocio', { uid: socios.gratis.uid, decision: 'activo' }), 'permission-denied');
   await falla(socios.gratis.call('cambiarPlan', { uid: socios.gratis.uid, plan: 'vip' }), 'permission-denied');
   for (const n of Object.keys(socios)) await admin.call('decidirSocio', { uid: socios[n].uid, decision: 'activo' });
@@ -281,12 +314,13 @@ test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async
   await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ de: socios.vip4.uid, autorTrabajo: socios.vip3.uid, mensaje: 'Lo hago', cuando: 'lunes' });
   await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
   await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
-  await socios.vip3.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
+  await conSi(socios.vip3, 'asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
+  assert.ok((await D.collection(`conversaciones/${[socios.vip3.uid, socios.vip4.uid].sort().join('_')}/mensajes`).get()).docs.some((d) => d.data().texto.includes('Alicatar baño')), 'le llega un mensaje');
   await falla(socios.vip4.call('cerrarTrabajo', { id: ref.id }), 'failed-precondition'); // sin contrato no se cierra
   await contratoEntreSocios(ref.id, socios.vip3, socios.vip4);
   await socios.vip4.call('cerrarTrabajo', { id: ref.id });
   await falla(socios.gratis.call('valorar', { trabajo: ref.id, estrellas: 1 }), 'permission-denied');
-  await socios.vip3.call('valorar', { trabajo: ref.id, estrellas: 5, texto: 'Impecable' });
+  await conSi(socios.vip3, 'valorar', { trabajo: ref.id, estrellas: 5, texto: 'Impecable' });
   await falla(socios.vip3.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'already-exists');
   const s = (await D.doc(`socios/${socios.vip4.uid}`).get()).data();
   assert.deepEqual(s.valoracion, { suma: 5, n: 1 });
@@ -326,7 +360,7 @@ test('calendario: convocar, invitar, contestar y anular', async () => {
   await falla(gratis.call('crearEvento', { ...base, enlace: 'javascript:alert(1)' }), 'invalid-argument');
   await falla(gratis.call('crearEvento', { ...base, invitados: [] }), 'invalid-argument');
   await falla(gratis.call('crearEvento', { ...base, para: 'club' }), 'permission-denied');
-  const { id } = await gratis.call('crearEvento', base);
+  const { id } = await conSi(gratis, 'crearEvento', base);
   await falla(vip1.call('responderEvento', { id, respuesta: 'si' }), 'not-found');
   await premium.call('responderEvento', { id, respuesta: 'si' });
   assert.deepEqual((await D.doc(`eventos/${id}`).get()).data().van.sort(), [gratis.uid, premium.uid].sort());
@@ -347,7 +381,7 @@ test('calendario: convocar, invitar, contestar y anular', async () => {
   await gratis.call('responderEvento', { id: club.id, respuesta: 'si' });
   // Queda una de cada para comprobar después que borrar la cuenta las limpia.
   socios.club = club.id;
-  socios.suya = (await gratis.call('crearEvento', { ...base, para: 'todos' })).id;
+  socios.suya = (await conSi(gratis, 'crearEvento', { ...base, para: 'todos', hora: '18:00' })).id;
 });
 
 // ── El asistente ──
@@ -405,7 +439,7 @@ test('la respuesta va llegando a trozos y empieza sabiendo lo que ya eligió', a
   assert.equal((await p.call('hablar', { hola: true })).hola, true);
 });
 
-test('el asistente prepara el alta, se confirma desde el correo y la aprueba una persona', async () => {
+test('el asistente prepara el alta, se confirma desde el correo y entra sola', async () => {
   await Promise.all((await D.collection('limites').get()).docs.map((x) => x.ref.delete()));
   const p = await como('curioso@x.test');
   let r = await p.call('hablar', { mensaje: 'Quiero entrar en el club', pagina: 'inicio' });
@@ -439,14 +473,14 @@ test('el asistente prepara el alta, se confirma desde el correo y la aprueba una
   const u = await A.getUserByEmail(email);
   assert.deepEqual([u.emailVerified, u.customClaims.rol, u.customClaims.plan], [true, 'socio', 'gratis']);
   const [us, so] = [(await D.doc(`usuarios/${u.uid}`).get()).data(), (await D.doc(`socios/${u.uid}`).get()).data()];
-  assert.deepEqual([us.estado, us.porAsistente, us.decalogo.firmadoPor, us.consentimientos.comunicaciones, so.estado, so.nombre], ['pendiente', true, 'Biel Pons Mas', false, 'pendiente', 'Pons Electricitat']);
+  assert.deepEqual([us.estado, us.porAsistente, us.decalogo.firmadoPor, us.consentimientos.comunicaciones, so.estado, so.nombre], ['activo', true, 'Biel Pons Mas', false, 'activo', 'Pons Electricitat']);
 
   // Con cuenta ya hecha, ni se dice en la web ni se toca nada.
   assert.deepEqual(await p.call('pedirAlta', { ...alta, nombre: 'Otro Nombre' }), { ok: true });
   assert.equal((await D.collection('altas').where('email', '==', email).where('estado', '==', 'esperando').get()).docs.filter((x) => x.data().ficha.nombre === 'Otro Nombre').length, 0);
 });
 
-test('el equipo contesta las dudas desde el panel, y nadie más', async () => {
+test('Alex contesta las dudas desde su panel, y nadie más', async () => {
   const p = await como('curioso@x.test');
   await p.call('mandarDuda', { email: 'pregunta@x.es', duda: '¿Hacéis obras en Cabrera?', aceptaPrivacidad: true });
   const d = (await D.collection('dudas').where('email', '==', 'pregunta@x.es').get()).docs[0];
@@ -454,11 +488,12 @@ test('el equipo contesta las dudas desde el panel, y nadie más', async () => {
   await falla(p.call('contestarDuda', { id: d.id, texto: 'Sí' }), 'permission-denied');
   const jefe = await como('equipo-dudas@x.test');
   await A.setCustomUserClaims(jefe.uid, { rol: 'moderador', plan: 'gratis' }); await jefe.refrescar();
-  await falla(jefe.call('contestarDuda', { id: d.id, texto: '' }), 'invalid-argument');
-  assert.equal((await jefe.call('contestarDuda', { id: d.id, texto: 'Sí, también allí.' })).ok, true);
+  await falla(jefe.call('contestarDuda', { id: d.id, texto: 'Sí' }), 'permission-denied'); // el asistente es solo de Alex
+  await falla(admin.call('contestarDuda', { id: d.id, texto: '' }), 'invalid-argument');
+  assert.equal((await admin.call('contestarDuda', { id: d.id, texto: 'Sí, también allí.' })).ok, true);
   const y = (await d.ref.get()).data();
-  assert.deepEqual([y.estado, y.respuesta, y.por], ['contestada', 'Sí, también allí.', jefe.uid]);
-  await falla(jefe.call('contestarDuda', { id: d.id, texto: 'Otra vez' }), 'failed-precondition');
+  assert.deepEqual([y.estado, y.respuesta, y.por], ['contestada', 'Sí, también allí.', admin.uid]);
+  await falla(admin.call('contestarDuda', { id: d.id, texto: 'Otra vez' }), 'failed-precondition');
 });
 
 test('cada cliente llega ya filtrado: listo, le falta algo o solo mira', async () => {
@@ -497,6 +532,7 @@ test('el decálogo: las mismas 10 normas en la web y en el servidor, PDF firmado
   assert.equal((await D.doc(`socios/${f.uid}`).get()).data().sinFirma, undefined);
   assert.equal((await D.doc(`usuarios/${f.uid}`).get()).data().decalogo.firmadoPor, 'Fundador De Prueba');
   assert.ok((await f.call('miDecalogo')).pdf);
+  await D.doc(`usuarios/${f.uid}`).update({ rol: 'socio' });
   socios.fundador = f;
 });
 
@@ -506,12 +542,14 @@ test('página web propia: opcional, dirección única, y el cliente que escribe 
   await falla(otra.call('guardarPagina', base), 'failed-precondition'); // sin ficha
   await otra.call('miSesion');
   await otra.call('completarAlta', ficha('Otra Web'));
-  await falla(otra.call('guardarPagina', { ...base, direccion: 'otra-web' }), 'failed-precondition'); // sin aprobar no se publica
-  await otra.call('guardarPagina', { ...base, activa: false, direccion: 'otra-web' });                 // pero se puede preparar
+  const web = await otra.call('guardarPagina', { ...base, direccion: 'otra-web' });
+  assert.deepEqual([web.pendiente, web.activa, (await D.doc('paginas/otra-web').get()).data().activa], [true, false, false], 'la dirección ya es suya, pero no se ve hasta que Alex diga que sí');
+  await otra.call('retirarPeticion', { id: web.id });
+  await otra.call('guardarPagina', { ...base, activa: false, direccion: 'otra-web' }); // guardarla apagada es cosa suya
   for (const mala of ['Mi Web', 'año', 'ab', '-hola', 'a/b', '../x']) await falla(f.call('guardarPagina', { ...base, direccion: mala }), 'invalid-argument');
   await falla(f.call('guardarPagina', { ...base, direccion: 'admin' }), 'already-exists');
   await falla(f.call('guardarPagina', { ...base, color: 'rojo' }), 'invalid-argument');
-  await f.call('guardarPagina', base);
+  await conSi(f, 'guardarPagina', base);
   await falla(otra.call('guardarPagina', { ...base, activa: false }), 'already-exists');
   assert.equal((await D.doc(`socios/${f.uid}`).get()).data().pagina, 'fundadora');
 
@@ -529,7 +567,7 @@ test('página web propia: opcional, dirección única, y el cliente que escribe 
   await falla(admin.call('repartirSolicitud', { id, para: socios.vip1.uid }), 'failed-precondition'); // solo dio permiso a esa empresa
 
   // Cambia de dirección: la vieja queda libre. Apagada, ya no recibe clientes.
-  await f.call('guardarPagina', { ...base, direccion: 'fundadora-mallorca' });
+  await conSi(f, 'guardarPagina', { ...base, direccion: 'fundadora-mallorca' });
   assert.equal((await D.doc('paginas/fundadora').get()).exists, false);
   await falla(otra.call('nuevaSolicitud', obra), 'not-found');
   await f.call('guardarPagina', { ...base, activa: false, direccion: 'fundadora-mallorca' });
@@ -538,6 +576,84 @@ test('página web propia: opcional, dirección única, y el cliente que escribe 
   assert.equal((await f.call('exportarMisDatos')).paginaWeb[0].id, 'fundadora-mallorca');
   await f.call('borrarMiCuenta', { confirmo: 'BORRAR' });
   assert.equal((await D.doc('paginas/fundadora-mallorca').get()).exists, false);
+});
+
+test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos y ficha', async () => {
+  const { gratis, vip1, vip2 } = socios;
+  const pide = (p, tipo, datos) => p.call('proponer', { tipo, datos });
+  const rev = (id) => espera(async () => (await D.doc(`revisiones/${id}`).get()).data(), 'el consejo');
+  const pet = async (id) => (await D.doc(`aprobaciones/${id}`).get()).data();
+
+  await falla(pide(vip1, 'publicacion', { id: 'pa', categoria: 'avisos', texto: 'Aviso a nombre del club' }), 'permission-denied');
+  await falla(pide(vip1, 'publicacion', { id: '../x', categoria: 'dudas', texto: 'Una duda cualquiera' }), 'invalid-argument');
+  const datos = { id: 'post1', categoria: 'obras', texto: 'Hemos acabado un baño en Inca.', fotos: ['https://malo.example/f.jpg', `http://127.0.0.1:9199/v0/b/x/o/${encodeURIComponent(`foro/${gratis.uid}/robada.jpg`)}?alt=media`] };
+  const r = await pide(vip1, 'publicacion', datos);
+  assert.deepEqual([r.pendiente, (await D.doc('foro/post1').get()).exists, (await pet(r.id)).datos.fotos], [true, false, []], 'no sale, y solo valen fotos suyas');
+  await falla(pide(vip1, 'publicacion', datos), 'already-exists'); // dos veces no
+  assert.equal((await rev(r.id)).consejo, 'aprobar');
+  for (const p of [vip1, gratis]) await falla(p.call('decidirPeticion', { ids: [r.id], decision: 'aprobar' }), 'permission-denied');
+  const dos = await Promise.allSettled([1, 2].map(() => admin.call('decidirPeticion', { ids: [r.id], decision: 'aprobar' })));
+  assert.equal(dos.filter((x) => x.status === 'fulfilled').length, 1, 'dos toques seguidos no publican dos veces');
+  assert.equal((await D.doc('foro/post1').get()).data().autor, vip1.uid);
+
+  // El asistente avisa de lo que no ve claro, y Alex dice que no con un motivo.
+  const tel = await pide(gratis, 'comentario', { post: 'post1', texto: 'Llámame al 600 111 222 y lo vemos' });
+  const mal = await pide(gratis, 'comentario', { post: 'post1', texto: 'Este es un estafador' });
+  const caida = await pide(gratis, 'comentario', { post: 'post1', texto: 'Con la ia caída también espera' });
+  assert.match((await rev(tel.id)).motivo, /teléfono/);
+  assert.deepEqual([(await rev(tel.id)).consejo, (await rev(mal.id)).consejo, (await rev(caida.id)).consejo], ['mirar', 'mirar', 'mirar']);
+  await falla(admin.call('decidirPeticion', { ids: [mal.id], decision: 'rechazar', motivo: '' }), 'invalid-argument');
+  await admin.call('decidirPeticion', { ids: [mal.id], decision: 'rechazar', motivo: 'Dilo con respeto.' });
+  assert.deepEqual([(await pet(mal.id)).estado, (await pet(mal.id)).motivo], ['rechazada', 'Dilo con respeto.']);
+  await falla(vip1.call('retirarPeticion', { id: tel.id }), 'not-found'); // la de otro, no
+  await gratis.call('retirarPeticion', { id: tel.id });
+  assert.equal(await pet(tel.id), undefined);
+  assert.equal((await D.collection('foro/post1/comentarios').get()).size, 0);
+
+  // Trabajos: se publican, se piden y se aprueban varios a la vez.
+  const j = await pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Reforma de cocina', detalle: 'Cambiar muebles, encimera y alicatado.', gremio: 'reformas', zona: 'Inca', modalidad: 'comision', porcentaje: 99, importe: '9.000 €', fecha: 'Enero', invitado: vip2.uid });
+  await falla(pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Corto', detalle: 'x', gremio: 'reformas', zona: 'Inca', modalidad: 'comision' }), 'invalid-argument');
+  await rev(j.id);
+  const lote = await admin.call('decidirPeticion', { ids: [j.id, caida.id, 'no-existe'], decision: 'aprobar' });
+  assert.deepEqual([lote.hechas, lote.fallos.length], [2, 1]);
+  const job = (await pet(j.id)).hecho, t = (await D.doc(`trabajos/${job}`).get()).data();
+  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.invitado], [vip1.uid, 'abierto', null, undefined]);
+  assert.equal((await D.collection(`conversaciones/${[vip1.uid, vip2.uid].sort().join('_')}/mensajes`).get()).size, 1, 'al invitado le llega el mensaje al aprobarse');
+  await falla(pide(vip1, 'oferta', { trabajo: job, mensaje: 'Me lo quedo yo mismo' }), 'failed-precondition');
+  const of = await pide(vip2, 'oferta', { trabajo: job, mensaje: 'Puedo empezar el lunes.' });
+  await rev(of.id);
+  await D.doc(`trabajos/${job}`).update({ estado: 'asignado' });
+  await falla(admin.call('decidirPeticion', { ids: [of.id], decision: 'aprobar' }), 'failed-precondition');
+  assert.deepEqual([(await pet(of.id)).estado, /ya no está abierto/.test((await pet(of.id)).fallo)], ['pendiente', true], 'si algo ha cambiado, vuelve a la bandeja y dice por qué');
+
+  // La ficha la lleva solo el asistente: lo normal sale, lo raro lo decide Alex.
+  const campos = { nombre: 'Empresa vip1', tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', sobre: 'Reformas de baños y cocinas.', plan: 'premium', estado: 'x' };
+  const f1 = await pide(vip1, 'ficha', { campos, disponible: false });
+  assert.equal(f1.solo, true);
+  const s = await espera(async () => { const x = (await D.doc(`socios/${vip1.uid}`).get()).data(); return x.sobre && x; }, 'que salga sola');
+  assert.deepEqual([s.sobre, s.disponible, s.plan, s.estado], ['Reformas de baños y cocinas.', false, 'vip', 'activo']);
+  assert.equal((await espera(async () => { const x = await pet(f1.id); return x.estado === 'aprobada' && x; }, 'que conste')).por, 'asistente');
+  const f2 = await pide(vip1, 'ficha', { campos: { ...campos, sobre: 'gana dinero desde casa' } });
+  assert.equal((await rev(f2.id)).consejo, 'no');
+  assert.equal((await D.doc(`socios/${vip1.uid}`).get()).data().sobre, 'Reformas de baños y cocinas.');
+  assert.deepEqual(await pide(vip2, 'ficha', { campos: { ...campos, nombre: 'Empresa vip2', sobre: '' } }), { ok: true }, 'sin cambios no molesta a nadie');
+
+  // Si Alex lo pone en automático, lo limpio sale solo y lo raro le sigue llegando.
+  await D.doc('club/asistente').set({ solo: { comentario: true } });
+  const [bien, raro] = [await pide(vip2, 'comentario', { post: 'post1', texto: 'Muy buen trabajo.' }), await pide(vip2, 'comentario', { post: 'post1', texto: 'Vaya estafador' })];
+  await espera(async () => (await pet(bien.id)).estado === 'aprobada', 'que salga solo');
+  await rev(raro.id);
+  assert.equal((await pet(raro.id)).estado, 'pendiente');
+  await D.doc('club/asistente').delete();
+
+  // Reuniones: avisa si dos se pisan. Lo que hace Alex sale directo.
+  const fecha = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), ev = { para: 'todos', titulo: 'Café', fecha, hora: '10:00', dura: 60, lugar: 'Palma', invitados: [] };
+  assert.equal((await admin.call('crearEvento', ev)).hecho, undefined);
+  const choca = await vip1.call('crearEvento', { ...ev, titulo: 'Otro café', hora: '10:30' });
+  assert.match((await rev(choca.id)).motivo, /ya hay otra/);
+  await falla(vip1.call('crearEvento', { ...ev, lugar: '', hora: '12:00' }), 'invalid-argument');
+  const misDatos = await vip1.call('exportarMisDatos');
+  assert.ok(misDatos.peticiones.some((x) => x.tipo === 'reunion' && x.asistente.consejo === 'mirar'), 'lo mandado y el consejo van en mis datos');
 });
 
 test('protección de datos: descargar y borrar mi cuenta', async () => {
@@ -552,6 +668,7 @@ test('protección de datos: descargar y borrar mi cuenta', async () => {
   await socios.gratis.call('borrarMiCuenta', { confirmo: 'BORRAR' });
   assert.equal((await D.doc(`socios/${socios.gratis.uid}`).get()).exists, false);
   assert.equal((await D.doc(`usuarios/${socios.gratis.uid}`).get()).exists, false);
+  for (const c of ['aprobaciones', 'revisiones']) assert.equal((await D.collection(c).where('autor', '==', socios.gratis.uid).get()).size, 0);
   assert.equal((await D.doc(`eventos/${socios.suya}`).get()).exists, false);
   assert.ok(!(await D.doc(`eventos/${socios.club}`).get()).data().van.includes(socios.gratis.uid));
   assert.deepEqual([(await D.doc('contratos/firmado').get()).exists, (await D.doc('contratos/medias').get()).exists], [true, false]);

@@ -12,6 +12,8 @@ import { modo } from './store.js';
 import { openReqs, author, authorAvatar, place, linkBtn, planName } from './views.js';
 import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
+import { lista, nuevas } from './novedades.js';
+import { cartasInicio, cuantas, porDecidir } from './peticiones.js';
 
 const R = () => modo.real;
 const esStaff = () => R() && ['admin', 'moderador'].includes(nube.rol);
@@ -19,7 +21,9 @@ const esStaff = () => R() && ['admin', 'moderador'].includes(nube.rol);
 export const tb = { modo: 'club' };
 export const enClub = () => esStaff() && (!!me()?.club || tb.modo === 'club');
 
-const altasPend = () => nube.admin.usuarios.filter((x) => x.estado === 'pendiente');
+/** El asistente, las altas y el registro son solo de Alex; quien ayuda no los ve. */
+const jefe = () => nube.rol === 'admin';
+const altasPend = () => !jefe() ? [] : nube.admin.usuarios.filter((x) => x.estado === 'pendiente');
 const sinLeer = () => myThreads().filter((t) => t.unread).length;
 const dib = (ic, t) => (ic === 'orbe' ? esfera() : icon(ic, t));
 const num = (n) => (n ? `<em class="dot">${n}</em>` : '');
@@ -29,13 +33,13 @@ function secciones() {
   const inv = G.pendientes().length;
   if (enClub()) return [
     ['panel', 'home', 'Inicio', ['panel']],
-    ['altas', 'user', 'Altas', ['altas'], altasPend().length],
+    ...(jefe() ? [['asistente', 'orbe', 'Asistente', ['asistente'], cuantas() + dudasNuevas().length]] : []),
     ['clientes', 'megaphone', 'Clientes', ['clientes'], nube.admin.solicitudes.length],
-    ['asistente', 'orbe', 'Asistente', ['asistente'], dudasNuevas().length],
+    ...(jefe() ? [['altas', 'user', 'Altas', ['altas']]] : []),
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
-    ['comunidad', 'chat', 'Comunidad', ['comunidad']],
+    ['comunidad', 'chat', 'Comunidad', ['comunidad'], nuevas()],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
     ['obras', 'doc', 'Obras', ['obras', 'contrato']],
     ['mensajes', 'mail', 'Mensajes', ['mensajes', 'chat'], sinLeer()],
@@ -45,7 +49,7 @@ function secciones() {
     ['panel', 'home', 'Inicio', ['panel']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
-    ['comunidad', 'chat', 'Comunidad', ['comunidad']],
+    ['comunidad', 'chat', 'Comunidad', ['comunidad'], nuevas()],
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
     ...(R() ? [['obras', 'doc', 'Mis obras', ['obras', 'contrato'], porFirmar()]] : []),
@@ -57,9 +61,9 @@ function secciones() {
 
 function avisos() {
   const l = [];
-  const a = altasPend().length, s = nube.admin.solicitudes.length, i = G.pendientes().length, m = sinLeer();
+  const a = enClub() ? cuantas() : 0, s = nube.admin.solicitudes.length, i = G.pendientes().length, m = sinLeer();
   const n = (k, uno, varios) => (k === 1 ? uno : `${k} ${varios}`);
-  if (enClub() && a) l.push(['altas', 'user', n(a, 'Una persona espera tu aprobación', 'personas esperan tu aprobación')]);
+  if (enClub() && a) l.push(['asistente', 'check', n(a, 'Una cosa espera tu visto bueno', 'cosas esperan tu visto bueno')]);
   if (enClub() && s) l.push(['clientes', 'megaphone', n(s, 'Un cliente nuevo pide obra', 'clientes nuevos piden obra')]);
   const d = enClub() ? dudasNuevas().length : 0;
   if (d) l.push(['asistente', 'chat', n(d, 'Una duda de la web por contestar', 'dudas de la web por contestar')]);
@@ -95,13 +99,14 @@ export const crearModal = () => `<div class="hoja"><h2>¿Qué quieres hacer?</h2
 export function armazon(route) {
   const u = me();
   const cur = (names) => (names.includes(route.name) ? 'aria-current="page"' : '');
-  const av = avisos();
+  const av = avisos(), com = lista(), n = av.length + nuevas();
+  const campana = `<div class="pop avs" hidden>${av.length ? `<h2>Te toca a ti</h2>${av.map(([h, ic, t]) => `<a href="#${h}">${icon(ic, 18)}${t}</a>`).join('')}` : ''}${com}${av.length || com ? '' : '<h2>Avisos</h2><p>Todo al día. Aquí verás quién publica y quién comenta.</p>'}</div>`;
   return `<header class="tb">
       <a class="tb-logo" href="#panel" aria-label="El Club del Constructor, inicio">${emblem(44)}</a>
       ${G.barra()}
       <div class="tb-pop">
-        <button class="tb-b" type="button" data-act="abrir-pop" aria-expanded="false" aria-label="Avisos${av.length ? `: ${av.length}` : ''}">${icon('bell', 21)}${num(av.length)}</button>
-        <div class="pop avs" hidden><h2>Avisos</h2>${av.length ? av.map(([h, ic, t]) => `<a href="#${h}">${icon(ic, 18)}${t}</a>`).join('') : '<p>Todo al día. No tienes nada pendiente.</p>'}</div>
+        <button class="tb-b" type="button" data-act="abrir-pop" aria-expanded="false" aria-label="Avisos${n ? `: ${n}` : ''}">${icon('bell', 21)}${num(n)}</button>
+        ${campana}
       </div>
       <div class="tb-pop">
         <button class="tb-b yo" type="button" data-act="abrir-pop" aria-expanded="false" aria-label="Mi cuenta">${avatar(u, 'sm')}</button>
@@ -112,8 +117,8 @@ export function armazon(route) {
     <div class="topbar glass">
       <a class="brand" href="#panel" aria-label="El Club del Constructor">${emblem(32)}<span>${enClub() ? 'Control del club' : 'El Club del Constructor'}</span></a>
       <div class="right">
-        <div class="tb-pop"><button class="icon-b" type="button" data-act="abrir-pop" aria-expanded="false" aria-label="Avisos">${icon('bell', 20)}${num(av.length)}</button>
-          <div class="pop avs" hidden><h2>Avisos</h2>${av.length ? av.map(([h, ic, t]) => `<a href="#${h}">${icon(ic, 18)}${t}</a>`).join('') : '<p>Todo al día. No tienes nada pendiente.</p>'}</div></div>
+        <div class="tb-pop"><button class="icon-b" type="button" data-act="abrir-pop" aria-expanded="false" aria-label="Avisos${n ? `: ${n}` : ''}">${icon('bell', 20)}${num(n)}</button>
+          ${campana}</div>
         <button class="me" type="button" data-act="mas" aria-label="Mi cuenta">${avatar(u, 'sm')}</button>
       </div>
     </div>`;
@@ -121,15 +126,15 @@ export function armazon(route) {
 
 export function tabbar(route) {
   const is = (...n) => (n.includes(route.name) ? 'aria-current="page"' : '');
-  const a = (h, ic, t, n = 0) => `<a href="#${h}" ${is(h)}>${icon(ic, 21)}<span>${t}</span>${n ? '<i class="pt"></i>' : ''}</a>`;
+  const a = (h, ic, t, n = 0) => `<a href="#${h}" ${is(h)}>${dib(ic, 21)}<span>${t}</span>${n ? '<i class="pt"></i>' : ''}</a>`;
   const club = enClub();
-  const visibles = club ? ['panel', 'altas', 'clientes'] : ['panel', 'calendario', 'comunidad'];
+  const visibles = club ? ['panel', jefe() ? 'asistente' : 'socios', 'clientes'] : ['panel', 'calendario', 'comunidad'];
   const resto = secciones().filter(([h]) => !visibles.includes(h));
   const mas = `<button type="button" data-act="mas" ${is(...resto.flatMap((x) => x[3]))}>${icon('grid', 21)}<span>Más</span>${resto.some((x) => x[4]) ? '<i class="pt"></i>' : ''}</button>`;
   const crear = `<button type="button" class="main" data-act="crear" aria-label="Crear">${icon('plus', 21)}<span>Crear</span></button>`;
   return `<div class="tabbar glass">${club
-    ? `${a('panel', 'home', 'Inicio')}${a('altas', 'user', 'Altas', altasPend().length)}${crear}${a('clientes', 'megaphone', 'Clientes', nube.admin.solicitudes.length)}${mas}`
-    : `${a('panel', 'home', 'Inicio')}${a('calendario', 'calendar', 'Agenda')}${crear}${a('comunidad', 'chat', 'Comunidad')}${mas}`}</div>`;
+    ? `${a('panel', 'home', 'Inicio')}${jefe() ? a('asistente', 'orbe', 'Asistente', cuantas() + dudasNuevas().length) : a('socios', 'users', 'Socios')}${crear}${a('clientes', 'megaphone', 'Clientes', nube.admin.solicitudes.length)}${mas}`
+    : `${a('panel', 'home', 'Inicio')}${a('calendario', 'calendar', 'Agenda')}${crear}${a('comunidad', 'chat', 'Comunidad', nuevas())}${mas}`}</div>`;
 }
 
 /** Todas las secciones y la cuenta, para el móvil. */
@@ -239,13 +244,13 @@ export function panel() {
   const quedado = state.events.some((e) => e.van.includes(u.id) && e.para !== 'yo');
   const nuevo = (comp.todo.length >= 4 || !publicado || !quedado) && !mios.length && !apuntado.length;
   const nota = R() && u.estado === 'pendiente'
-    ? `<p class="st-nota">${icon('clock', 17)}<span><b>Tu alta está en revisión.</b> Ya puedes usar todo. Tu ficha será pública cuando el club la apruebe.</span></p>`
+    ? `<p class="st-nota">${icon('clock', 17)}<span><b>Alex va a echar un vistazo a tu ficha.</b> Mientras, ya puedes usar todo. Te avisamos por correo en cuanto salga en el directorio.</span></p>`
     : R() && porFirmar() ? `<p class="st-nota">${icon('doc', 17)}<span><b>${porFirmar() === 1 ? 'Tienes un contrato' : `Tienes ${porFirmar()} contratos`} por hacer o firmar.</b> <a class="textlink" href="#obras">Abrir mis obras</a></span></p>`
     : porCerrar ? `<p class="st-nota">${icon('star', 17)}<span>Tienes <b>${porCerrar} ${porCerrar === 1 ? 'obra' : 'obras'}</b> por cerrar y valorar.</span></p>` : '';
 
   const filaSocios = fila('st-socios', 'Socios', `<a class="cnt" href="#socios">Ver los ${state.companies.length}</a>`,
     socios.length > 4 ? `<button type="button" class="chipf on" data-st-g="">Todos</button>${oficios.map((g) => `<button type="button" class="chipf" data-st-g="${g}">${esc(gremio(g).name)}</button>`).join('')}` : '',
-    socios.length ? `<div class="nrow" data-row="socios">${socios.map(notchSocio).join('')}</div>` : vacia('users', 'Eres de los primeros', 'Los socios nuevos aparecen aquí en cuanto el club los aprueba.'));
+    socios.length ? `<div class="nrow" data-row="socios">${socios.map(notchSocio).join('')}</div>` : vacia('users', 'Eres de los primeros', 'Los socios nuevos aparecen aquí en cuanto entran.'));
   const filaTrabajos = jobs.length
     ? fila('st-trab', 'Mis trabajos', '<a class="cnt" href="#trabajos">Ver todos los del club</a>',
       jobs.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="abierto">Abiertos</button><button type="button" class="chipf" data-st-s="asignado">En obra</button><button type="button" class="chipf" data-st-s="terminado">Terminados</button>' : '',
@@ -278,7 +283,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=28" alt="" width="960" height="640"><video src="video/saludo.mp4?v=28" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=29" alt="" width="960" height="640"><video src="video/saludo.mp4?v=29" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -306,17 +311,18 @@ function control() {
   const recientes = socios.filter((c) => Date.now() - new Date(c.joined).getTime() < 7 * 864e5).length;
   const piden = us.filter((x) => x.planPedido && (PLANS.find((p) => p.id === x.planPedido.plan)?.level || 0) > (PLANS.find((p) => p.id === x.plan)?.level || 0)).length;
 
-  const vacio = !altas.length && !socios.length;
-  const pocos = !altas.length && socios.length < 4; // Con pocos socios, la invitación va a su lado y no se repite en el lateral.
+  const pide = porDecidir().length + altas.length;
+  const vacio = !pide && !socios.length;
+  const pocos = !pide && socios.length < 4; // Con pocos socios, la invitación va a su lado y no se repite en el lateral.
   const fila1 = vacio
     ? primeros([
       [false, 'Invita a los primeros', 'Copia el enlace de alta y mándalo a tu grupo. Entrar es gratis.', 'button type="button" data-act="copiar-alta"'],
       [G.proximos().some((e) => e.tipo === 'club'), 'Convoca la primera reunión', 'Un desayuno para que se conozcan. Les llega a todos.', 'button type="button" data-act="ev-nuevo" data-club="1"'],
       [state.posts.some((p) => p.by === 'club'), 'Da la bienvenida', 'Escribe un aviso a nombre del club en la comunidad.', 'a href="#comunidad"'],
     ])
-    : altas.length
-      ? fila('st-altas', 'Altas por revisar', '<a class="cnt" href="#altas">Ver todas</a>', '', `<div class="nrow">${altas.slice(0, 10).map(cartaAlta).join('')}</div>`)
-      : fila('st-altas', 'Socios', '<a class="cnt" href="#socios">Ver todos</a>', '', `<div class="nrow">${socios.slice(0, 10).map(notchSocio).join('')}${pocos ? `<div class="invita-n"><b class="nm">Trae a los siguientes</b><p>Manda el enlace a tu grupo. Entrar es gratis y tú decides quién pasa.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>` : ''}</div>`);
+    : pide
+      ? fila('st-altas', 'Te toca decidir', '<a class="cnt" href="#asistente">Ver todo</a>', '', `<div class="nrow">${altas.slice(0, 6).map(cartaAlta).join('')}${cartasInicio()}</div>`)
+      : fila('st-altas', 'Socios', '<a class="cnt" href="#socios">Ver todos</a>', '', `<div class="nrow">${socios.slice(0, 10).map(notchSocio).join('')}${pocos ? `<div class="invita-n"><b class="nm">Trae a los siguientes</b><p>Manda el enlace a tu grupo. Entrar es gratis y se hace en un minuto.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>` : ''}</div>`);
   const fila2 = fila('st-obras', 'Clientes que piden obra', '<a class="cnt" href="#clientes">Ver todos</a>',
     obras.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="nueva">Sin empresa</button><button type="button" class="chipf" data-st-s="publicada">Preguntando</button><button type="button" class="chipf" data-st-s="completa">Con empresa</button>' : '',
     obras.length ? `<div class="nrow" data-row="jobs">${obras.slice(0, 12).map(cartaObra).join('')}</div>`
@@ -328,7 +334,7 @@ function control() {
         ${titular('Control <b>del club</b>', 'Control del club')}
         ${crearPop()}
         <ul class="st-stats">
-          ${dato('#altas', reel(altas.length, 'altas'), 'Altas', 'por aprobar')}
+          ${jefe() ? dato('#asistente', reel(pide, 'altas'), 'Por decidir', 'te espera tu asistente') : ''}
           ${dato('#clientes', reel(nuevas, 'nuevas'), 'Clientes', 'por publicar')}
           ${dato('#socios', reel(socios.length, 'socios'), 'Socios', recientes ? `${recientes} ${recientes === 1 ? 'nuevo' : 'nuevos'} esta semana` : 'en el club')}
         </ul>
@@ -336,7 +342,7 @@ function control() {
       ${me()?.unsigned ? avisoFirma() : ''}
       ${piden ? `<p class="st-nota">${icon('crown', 17)}<span><b>${piden === 1 ? 'Un socio pide' : `${piden} socios piden`} otro plan.</b> <a class="textlink" href="#socios">Ver quién</a></span></p>` : ''}
       <div class="solo-movil">${G.barra()}</div>
-      <div class="solo-movil">${resumen()}</div>
+      ${jefe() ? `<div class="solo-movil">${resumen()}</div>` : ''}
       <div class="st-grid">
         <div class="st-main">${fila1}${fila2}</div>
         <aside class="st-side">
@@ -347,7 +353,7 @@ function control() {
               <button type="button" class="btn sm" ${prox ? `data-act="ev-ver" data-id="${prox.id}"` : 'data-act="ev-nuevo" data-club="1"'}><span>${prox ? 'Ver' : 'Convocar'}</span></button></span>
           </div>
           <section class="st-dark" aria-label="Lo último del club">
-            ${resumen()}
+            ${jefe() ? resumen() : ''}
             ${vacio || pocos ? '' : `<div class="dk"><p class="dk-h">Que entren más constructores</p><p class="dk-p">Manda el enlace de alta a tu grupo. Entrar es gratis.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}
             ${mensajesDk(me())}
             ${comunidadDk()}

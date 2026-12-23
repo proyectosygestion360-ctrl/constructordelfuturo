@@ -15,11 +15,14 @@ import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
+import { pasarEsperando } from './alta.js';
+import { HACER, pedir, mensajeDe, socioActivo } from './aprobaciones.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
 export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
 export { guardarPagina } from './paginas.js';
+export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -40,6 +43,9 @@ export const miSesion = onCall(async (req) => {
     data = (await ref.get()).data();
     return { ...limpiar(data), refrescar: true };
   }
+  const espera = data.rol === 'admin' ? (await db.collection('usuarios').where('estado', '==', 'pendiente').get()).docs : data.estado === 'pendiente' ? [await ref.get()] : [];
+  const sinMirar = espera.filter((d) => !d.data().espera && d.data().decalogo).map((d) => d.id).slice(0, 20);
+  if (sinMirar.length) { await pasarEsperando(sinMirar); data = (await ref.get()).data(); }
   // Si el equipo cambió su plan o su rol, la sesión se pone al día al momento.
   const cambio = (data.rol || '') !== (a.token.rol || '') || (data.rol && (data.plan || 'gratis') !== (a.token.plan || 'gratis'));
   return { ...limpiar(data), refrescar: !!cambio };
@@ -98,9 +104,9 @@ export const recuperarClave = onCall(conCorreo, async (req) => {
 
 // ── Administración ──────────────────────────────────────────────────────
 
-/** Aprobar, rechazar o suspender un socio. */
+/** Alex deja entrar, rechaza o suspende a un socio. */
 export const decidirSocio = onCall(conCorreo, async (req) => {
-  const a = staff(req);
+  const a = admin(req);
   const { uid, decision, motivo } = req.data || {};
   const estado = deLista(decision, ['activo', 'rechazado', 'suspendido'], 'decisión');
   const ref = db.doc(`socios/${texto(uid, 'socio', { max: 128 })}`);
@@ -112,15 +118,15 @@ export const decidirSocio = onCall(conCorreo, async (req) => {
   if (claims.rol === 'admin' && estado !== 'activo') throw new HttpsError('failed-precondition', 'Al administrador del club no se le puede quitar el acceso.');
   const rol = ['admin', 'moderador'].includes(claims.rol) ? claims.rol : estado === 'activo' ? 'socio' : 'pausado';
   await db.batch()
-    .update(ref, { estado, verificado: estado === 'activo', actualizado: ahora() })
-    .update(db.doc(`usuarios/${uid}`), { estado, rol })
+    .update(ref, { estado, actualizado: ahora() })
+    .update(db.doc(`usuarios/${uid}`), { estado, rol, espera: FieldValue.delete() })
     .commit();
   await auth.setCustomUserClaims(uid, { ...claims, rol });
   await auditar(a.uid, `socio-${estado}`, { uid, motivo: opcional(motivo, 300) });
   const [email] = await correosDe([uid]);
   const nombre = esc(snap.data().nombre);
   const textos = {
-    activo: ['Tu ficha ya es pública', [`${nombre} ya aparece en el directorio del club. Gracias por firmar el decálogo.`]],
+    activo: ['Tu ficha ya se ve', [`${nombre} ya aparece en el directorio del club. Gracias por firmar el decálogo.`]],
     rechazado: ['No hemos podido aprobar tu alta', [`Hemos revisado el alta de ${nombre} y por ahora no podemos aprobarla.`, esc(opcional(motivo, 300))]],
     suspendido: ['Tu ficha está en pausa', [`Hemos pausado la ficha de ${nombre}. Escríbenos si quieres hablarlo.`, esc(opcional(motivo, 300))]],
   }[estado];
@@ -430,11 +436,22 @@ export const asignarTrabajo = onCall(conCorreo, async (req) => {
   if (!s.exists || s.data().autor !== a.uid) throw new HttpsError('permission-denied', 'Solo quien publicó el trabajo puede asignarlo.');
   if (s.data().estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya está asignado.');
   if (!(await ref.collection('ofertas').doc(para).get()).exists) throw new HttpsError('failed-precondition', 'Ese socio no ha ofertado.');
-  await ref.update({ estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
-  const [email] = await correosDe([para]);
-  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(s.data().titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${ref.id}` } }) });
-  return { ok: true };
+  const nombre = (await db.doc(`socios/${para}`).get()).data()?.nombre || 'Un socio';
+  return pedir(a, 'asignacion', { id: ref.id, para }, { titulo: s.data().titulo, puntos: [`Se lo pasa a ${nombre}`, s.data().importe && `Dinero: ${s.data().importe}`] }, ref.id);
 });
+HACER.asignacion = async (uid, { id, para }) => {
+  const ref = db.doc(`trabajos/${id}`);
+  const t = await db.runTransaction(async (tx) => {
+    const x = (await tx.get(ref)).data();
+    if (x?.estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya no está abierto.');
+    tx.update(ref, { estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
+    return x;
+  });
+  await mensajeDe(uid, para, `Te he asignado el trabajo «${t.titulo}». Hablamos por aquí para cerrar los detalles.`);
+  const [email] = await correosDe([para]);
+  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(t.titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${ref.id}` } }) });
+  return { id };
+};
 
 /** Cerrar un trabajo terminado. A partir de aquí las dos partes pueden valorarse. */
 export const cerrarTrabajo = onCall(async (req) => {
@@ -452,7 +469,7 @@ export const cerrarTrabajo = onCall(async (req) => {
 });
 
 /** Valorar con estrellas a la otra parte de un trabajo cerrado. Una vez por trabajo. */
-export const valorar = onCall(async (req) => {
+export const valorar = onCall(conCorreo, async (req) => {
   const a = verificada(req);
   const id = texto(req.data?.trabajo, 'trabajo', { max: 64 });
   const estrellas = parseInt(req.data?.estrellas, 10);
@@ -462,18 +479,23 @@ export const valorar = onCall(async (req) => {
   if (!t || t.estado !== 'cerrado') throw new HttpsError('failed-precondition', 'Solo se valora una obra cerrada.');
   const para = a.uid === t.autor ? t.asignadoA : a.uid === t.asignadoA ? t.autor : null;
   if (!para) throw new HttpsError('permission-denied', 'Solo valoran las dos partes del trabajo.');
-
+  if ((await db.doc(`socios/${para}/valoraciones/${id}_${a.uid}`).get()).exists) throw new HttpsError('already-exists', 'Ya valoraste este trabajo.');
+  const nombre = (await db.doc(`socios/${para}`).get()).data()?.nombre || 'Un socio';
+  return pedir(a, 'valoracion', { id, para, estrellas, comentario }, { titulo: t.titulo, texto: comentario, puntos: [`Le pone ${estrellas} ${estrellas === 1 ? 'estrella' : 'estrellas'} a ${nombre}`] }, id);
+});
+HACER.valoracion = async (uid, { id, para, estrellas, comentario }) => {
   const socioRef = db.doc(`socios/${para}`);
-  const valRef = socioRef.collection('valoraciones').doc(`${id}_${a.uid}`);
+  const valRef = socioRef.collection('valoraciones').doc(`${id}_${uid}`);
   await db.runTransaction(async (tx) => {
     if ((await tx.get(valRef)).exists) throw new HttpsError('already-exists', 'Ya valoraste este trabajo.');
     const s = (await tx.get(socioRef)).data();
+    if (!s) throw new HttpsError('failed-precondition', 'Ese socio ya no está en el club.');
     const valoracion = { suma: (s.valoracion?.suma || 0) + estrellas, n: (s.valoracion?.n || 0) + 1 };
-    tx.set(valRef, { de: a.uid, trabajo: id, estrellas, texto: comentario, creado: ahora() });
+    tx.set(valRef, { de: uid, trabajo: id, estrellas, texto: comentario, creado: ahora() });
     tx.update(socioRef, { valoracion, orden: orden(s.plan || 'gratis', valoracion) });
   });
-  return { ok: true };
-});
+  return { id };
+};
 
 // ── Calendario y reuniones ──────────────────────────────────────────────
 
@@ -481,11 +503,6 @@ const DURACIONES = [30, 60, 90, 120, 240, 480];
 const MAX_INVITADOS = 40;
 const EVENTOS_AL_DIA = 25;
 
-function socioActivo(req) {
-  const a = verificada(req);
-  if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
-  return a;
-}
 /** 2027-01-14 → «jueves, 14 de enero» */
 const diaLargo = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
 const cuando = (e) => `${diaLargo(e.fecha)}${e.dura >= 480 ? '' : `, a las ${e.hora}`}`;
@@ -530,11 +547,23 @@ export const crearEvento = onCall(conCorreo, async (req) => {
   const e = {
     autor: a.uid, para, titulo: texto(d.titulo, 'qué es', { min: 3, max: 90 }), detalle: opcional(d.detalle, 800),
     fecha, hora, dura: deLista(Number(d.dura), DURACIONES, 'cuánto dura'), lugar: opcional(d.lugar, 120), enlace,
-    invitados, van: [a.uid], noVan: [], cancelada: false, creado: ahora(),
+    invitados,
   };
+  if (!['yo'].includes(para) && !e.lugar && !e.enlace) throw new HttpsError('invalid-argument', 'Di dónde es, o pon el enlace de la videollamada.');
+  // Lo que solo ve uno mismo se apunta y ya está. Una reunión con más gente pasa por Alex.
+  if (para === 'yo') return { ok: true, ...(await HACER.reunion(a.uid, e)) };
+  const nombres = (await Promise.all(invitados.map((x) => db.doc(`socios/${x}`).get()))).map((x) => x.data()?.nombre).filter(Boolean);
+  return pedir(a, 'reunion', e, {
+    titulo: e.titulo, texto: e.detalle,
+    puntos: [`${cuando(e).replace(/^./, (x) => x.toUpperCase())}`, e.lugar && `En ${e.lugar}`, enlace && `Por videollamada: ${enlace}`, para === 'invitados' ? `Invita a ${nombres.slice(0, 6).join(', ')}${nombres.length > 6 ? ` y ${nombres.length - 6} más` : ''}` : para === 'club' ? 'Reunión oficial del club' : 'Abierta a todos los socios'],
+  });
+});
+HACER.reunion = async (uid, d) => {
+  if (Date.parse(`${d.fecha}T12:00:00Z`) < Date.now() - 36 * 36e5) throw new HttpsError('failed-precondition', 'El día de esta reunión ya ha pasado.');
+  const { invitados } = d, e = { ...d, van: [uid], noVan: [], cancelada: false, creado: ahora() };
   const ref = await db.collection('eventos').add(e);
   if (invitados.length) {
-    const quien = (await db.doc(`socios/${a.uid}`).get()).data()?.nombre || 'Un socio del club';
+    const quien = (await db.doc(`socios/${uid}`).get()).data()?.nombre || 'Un socio del club';
     const correos = await quierenReuniones(invitados);
     await Promise.all(correos.map((to) => enviar({
       a: to,
@@ -546,8 +575,8 @@ export const crearEvento = onCall(conCorreo, async (req) => {
       }),
     })));
   }
-  return { ok: true, id: ref.id };
-});
+  return { id: ref.id };
+};
 
 /** Voy, no puedo, o quitar la respuesta. */
 export const responderEvento = onCall(async (req) => {
@@ -611,7 +640,7 @@ export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, paginas, dudas] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, paginas, dudas, peticiones, revisiones] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
@@ -622,6 +651,8 @@ export const exportarMisDatos = onCall(async (req) => {
     contratosDe(a.uid),
     paginasDe(a.uid),
     a.token.email_verified ? db.collection('dudas').where('email', '==', a.token.email).get() : { docs: [] },
+    db.collection('aprobaciones').where('autor', '==', a.uid).get(),
+    db.collection('revisiones').where('autor', '==', a.uid).get(),
   ]);
   const mensajes = [];
   for (const c of conv.docs) {
@@ -640,6 +671,8 @@ export const exportarMisDatos = onCall(async (req) => {
     contratos: json(contratos),
     paginaWeb: json(paginas),
     dudas: json(dudas).map(({ duda, respuesta, creada }) => ({ duda, respuesta, creada })),
+    // Lo que ha mandado a Alex y lo que su asistente opinó de ello.
+    peticiones: json(peticiones).map(({ id, tipo, vista, estado, motivo, creada, decidida }) => ({ tipo, vista, estado, motivo, creada, decidida, asistente: json(revisiones).filter((r) => r.id === id).map(({ consejo, resumen, motivo: m }) => ({ consejo, resumen, motivo: m }))[0] || null })),
     mensajes,
   };
 });
@@ -683,6 +716,7 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
   });
   // Lo que dejó por el asistente de la web: sus dudas y su petición de alta.
   for (const c of ['dudas', 'altas']) (await db.collection(c).where('email', '==', email).get()).forEach((d) => writer.delete(d.ref));
+  for (const c of ['aprobaciones', 'revisiones']) (await db.collection(c).where('autor', '==', uid).get()).forEach((d) => writer.delete(d.ref));
   (await paginasDe(uid)).forEach((d) => writer.delete(d.ref));
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));

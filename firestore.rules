@@ -4,13 +4,17 @@ rules_version = '2';
 //
 // Roles (van dentro de la sesión de cada persona, los pone el servidor):
 //   admin      → lo ve y lo gestiona todo
-//   moderador  → modera comunidad y solicitudes
+//   moderador  → reparte clientes y borra lo que sobre en la comunidad
 //   socio      → empresa o autónomo dado de alta
 // Plan (solo socios): gratis, premium o vip.
 //
 // Lo delicado (crear solicitudes de clientes, tomarlas, valorar, cambiar roles
 // o planes, borrar cuentas) no se escribe desde el navegador: pasa por las
 // funciones del servidor, que comprueban las reglas del club.
+//
+// Lo que un socio quiere que vean los demás (publicaciones, comentarios, trabajos,
+// ofertas, su ficha, reuniones) tampoco: va al asistente de Alex y no sale hasta
+// que se aprueba. Los mensajes privados son la excepción: solo los ven los dos.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -42,13 +46,12 @@ service cloud.firestore {
     // La web pública solo enseña fichas aprobadas.
     match /socios/{uid} {
       allow read: if resource.data.estado == 'activo' || isMe(uid) || isSocio() || isStaff();
-      allow update: if (isMe(uid) && verified() && onlyChanges([
-          'nombre', 'tipo', 'gremios', 'sistemas', 'zona', 'tamano', 'anos', 'web',
-          'sobre', 'servicios', 'disponible', 'estadoAgenda', 'logo', 'portada', 'telefono', 'fotos', 'actualizado'
-        ]) && text(request.resource.data.nombre, 80) && text(request.resource.data.sobre, 1500)
-          && request.resource.data.gremios is list && request.resource.data.gremios.size() <= 8
-          && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 12)
-        || isStaff();
+      // Su ficha la cambia a través del asistente. Desde aquí, solo decir si está libre y quitar fotos suyas.
+      allow update: if (isMe(uid) && verified() && onlyChanges(['disponible', 'fotos', 'actualizado'])
+          && request.resource.data.disponible is bool
+          && request.resource.data.fotos is list && resource.data.fotos.hasAll(request.resource.data.fotos)
+          && request.resource.data.fotos.size() <= resource.data.fotos.size())
+        || isAdmin();
       allow create, delete: if false;
 
       // Valoraciones recibidas: las escribe el servidor tras una obra cerrada.
@@ -66,10 +69,18 @@ service cloud.firestore {
     }
 
     // ── Asistente de la web ─────────────────────────────────────────────
-    // Charlas, dudas y altas preparadas: el equipo las lee; solo las escribe el servidor.
-    match /charlas/{id} { allow read: if isStaff(); allow write: if false; }
-    match /dudas/{id} { allow read: if isStaff(); allow write: if false; }
-    match /altas/{id} { allow read: if isStaff(); allow write: if false; }
+    // Es el asistente personal de Alex: charlas, dudas y altas preparadas solo las lee él, y solo las escribe el servidor.
+    match /charlas/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /dudas/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /altas/{id} { allow read: if isAdmin(); allow write: if false; }
+
+    // Lo que mandan los socios y espera el visto bueno. Cada uno ve lo suyo; Alex, todo.
+    match /aprobaciones/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.autor == request.auth.uid);
+      allow write: if false;
+    }
+    // Lo que el asistente le aconseja a Alex sobre cada cosa.
+    match /revisiones/{id} { allow read: if isAdmin(); allow write: if false; }
 
     // ── Solicitudes de presupuesto de clientes ──────────────────────────
     // Premium las ve 48 h después de publicarse; VIP desde el primer momento.
@@ -91,28 +102,14 @@ service cloud.firestore {
     // ── Bolsa de trabajo entre socios ───────────────────────────────────
     match /trabajos/{id} {
       allow read: if isSocio() || isStaff();
-      allow create: if isSocio()
-        && request.resource.data.autor == request.auth.uid
-        && request.resource.data.estado == 'abierto'
-        && request.resource.data.modalidad in ['comision', 'socio']
-        && text(request.resource.data.titulo, 120)
-        && text(request.resource.data.detalle, 3000)
-        && request.resource.data.keys().hasOnly(['autor', 'tipo', 'titulo', 'detalle', 'gremio', 'zona', 'modalidad',
-             'porcentaje', 'fecha', 'importe', 'estado', 'creado'])
-        && request.resource.data.creado == request.time;
-      allow update: if (isSocio() && resource.data.autor == request.auth.uid
-          && onlyChanges(['titulo', 'detalle', 'gremio', 'zona', 'fecha', 'importe', 'porcentaje']))
-        || isStaff();
+      allow create, update: if false;
       allow delete: if (isSocio() && resource.data.autor == request.auth.uid && resource.data.estado == 'abierto') || isStaff();
 
-      // Ofertas: cada socio escribe solo la suya; la ven el autor del trabajo y quien la hace.
+      // Ofertas: la ven el autor del trabajo y quien la hace.
       match /ofertas/{uid} {
         function owner() { return get(/databases/$(database)/documents/trabajos/$(id)).data.autor; }
         allow read: if isMe(uid) || (signedIn() && owner() == request.auth.uid) || isStaff();
-        allow create, update: if isSocio() && isMe(uid) && uid != owner()
-          && request.resource.data.de == uid && request.resource.data.autorTrabajo == owner()
-          && text(request.resource.data.mensaje, 1500)
-          && request.resource.data.keys().hasOnly(['de', 'autorTrabajo', 'trabajo', 'mensaje', 'cuando', 'creado']);
+        allow create, update: if false;
         allow delete: if isMe(uid) || isStaff();
       }
     }
@@ -128,18 +125,7 @@ service cloud.firestore {
     // ── Comunidad (foro) ────────────────────────────────────────────────
     match /foro/{id} {
       allow read: if isSocio() || isStaff();
-      allow create: if isSocio()
-        && request.resource.data.autor == request.auth.uid
-        && request.resource.data.categoria in ['presentaciones', 'obras', 'dudas', 'agenda', 'compras', 'avisos']
-        && (request.resource.data.categoria != 'avisos' || isStaff())
-        && text(request.resource.data.texto, 4000)
-        && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6
-        && request.resource.data.keys().hasOnly(['autor', 'categoria', 'texto', 'fotos', 'creado', 'likes', 'comentarios'])
-        && request.resource.data.likes == 0 && request.resource.data.comentarios == 0
-        && request.resource.data.creado == request.time;
-      allow update: if (isSocio() && resource.data.autor == request.auth.uid && onlyChanges(['texto', 'fotos', 'editado'])
-          && request.resource.data.fotos is list && request.resource.data.fotos.size() <= 6)
-        || isStaff();
+      allow create, update: if false;
       allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
 
       // Un "me gusta" por persona; el contador lo suma el servidor.
@@ -151,10 +137,7 @@ service cloud.firestore {
       }
       match /comentarios/{c} {
         allow read: if isSocio() || isStaff();
-        allow create: if isSocio() && request.resource.data.autor == request.auth.uid
-          && text(request.resource.data.texto, 1500) && request.resource.data.post == id
-          && request.resource.data.keys().hasOnly(['autor', 'post', 'texto', 'creado'])
-          && request.resource.data.creado == request.time;
+        allow create, update: if false;
         allow delete: if (isSocio() && resource.data.autor == request.auth.uid) || isStaff();
       }
     }

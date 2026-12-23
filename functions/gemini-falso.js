@@ -15,6 +15,13 @@ export async function falso(tarea, mensajes, alTrozo, sistema = '') {
 }
 
 function contesta(tarea, mensajes, antes) {
+  if (tarea === 'revisar') {
+    const t = mensajes.at(-1).t.toLowerCase();
+    if (sabe(t, /ia caída/)) return null;
+    if (sabe(t, /asdf|gana dinero/)) return { resumen: 'No es algo del club.', motivo: 'Es publicidad que no tiene que ver con la construcción.', consejo: 'no' };
+    if (sabe(t, /estafador/)) return { resumen: 'Se queja de otro socio.', motivo: 'Acusa a otro socio sin contar qué pasó.', consejo: 'mirar' };
+    return { resumen: 'Todo se entiende.', motivo: 'Está claro y es de construcción.', consejo: 'aprobar' };
+  }
   if (tarea === 'filtro') {
     const t = mensajes.at(-1).t.toLowerCase();
     if (sabe(t, /ia caída/)) return null;

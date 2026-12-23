@@ -8,7 +8,7 @@ const { getAuth } = require('firebase-admin/auth');
 const P = process.env.PROJECT, K = (process.env.RESEND_API_KEY || '').trim();
 const tapa = (s) => String(s ?? '').replace(/[^\s"'<>:,]+@[^\s"'<>,]+/g, '[correo]');
 const casa = (e) => { const d = String(e).split('@')[1]?.replace(/>$/, '').toLowerCase() || '?'; return /gmail|googlemail/.test(d) ? 'gmail' : /hotmail|outlook|live|msn/.test(d) ? 'microsoft' : /yahoo|icloud|me\.com/.test(d) ? 'yahoo/icloud' : 'otro'; };
-const TIPOS = ['Confirma tu correo', 'Confirma tu alta', 'Bienvenido', 'Nueva alta pendiente', 'Tu cuenta de administraci', 'Una duda', 'Cliente nuevo', 'Listo para llamar', 'Le falta algo', 'Solo mira', 'Cambia', 'Tu ficha', 'Ya tienes cuenta', 'Tu decálogo'];
+const TIPOS = ['Confirma tu correo', 'Confirma tu alta', 'Bienvenido', 'Socio nuevo', 'Mira esta alta', 'Tu cuenta de administraci', 'Una duda', 'Cliente nuevo', 'Listo para llamar', 'Le falta algo', 'Solo mira', 'Cambia', 'Tu ficha', 'Ya tienes cuenta', 'Tu decálogo'];
 const tipo = (s) => TIPOS.find((t) => String(s).startsWith(t)) || 'otro';
 const pide = async (u) => { const r = await fetch(`https://api.resend.com/${u}`, { headers: { Authorization: `Bearer ${K}` } }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
 

@@ -1,6 +1,6 @@
 // Piezas pequeñas que se repiten: iconos, estrellas, avatares, avisos y ventanas.
 import { GREMIOS } from './data.js';
-import { rating, underReview } from './store.js';
+import { rating, underReview, modo } from './store.js';
 
 const P = {
   // gremios
@@ -134,7 +134,7 @@ export function planBadge(c) {
 export function trustBadges(c) {
   const out = [];
   if (underReview(c.id)) out.push(`<span class="badge warn">En revisión</span>`);
-  else if (c.verified) out.push(`<span class="badge ok">${icon('shield', 13)}Verificado</span>`);
+  else if (c.verified && !modo.real) out.push(`<span class="badge ok">${icon('shield', 13)}Verificado</span>`);
   return out.join('');
 }
 

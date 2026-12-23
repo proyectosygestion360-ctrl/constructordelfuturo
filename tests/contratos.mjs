@@ -43,9 +43,11 @@ async function pagina(quien, movil = false) {
   }
   return p;
 }
-const texto = (p, t) => p.getByText(t, { exact: false }).first().waitFor({ timeout: 15000 });
+const texto = (p, t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 15000 });
 const ir = (p, h) => p.evaluate((v) => { location.hash = v; }, h);
 
+// Aquí Alex tiene la comunidad en automático: lo limpio sale solo. Lo que espera a su visto bueno se prueba en recorrido.mjs.
+await D.doc('club/asistente').set({ solo: { publicacion: true, comentario: true } });
 const [ana, joan, jefe] = await Promise.all([socio('ana', 'Nivelia Reformas'), socio('joan', 'Baños Ferrer', 'premium'), socio('jefe', '', 'gratis', 'admin')]);
 const job = `obra${x}`;
 await D.doc(`trabajos/${job}`).set({ autor: ana.uid, tipo: 'paso', titulo: 'Reforma de baño en Santa Catalina', detalle: 'Quitar la bañera, poner plato de ducha y alicatar 18 m².', gremio: 'reformas', zona: 'Palma', modalidad: 'comision', porcentaje: 8, fecha: 'Enero de 2027', importe: '6.500 €', estado: 'asignado', asignadoA: joan.uid, creado: Timestamp.now() });

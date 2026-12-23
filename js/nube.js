@@ -6,6 +6,7 @@
 //
 // Las pantallas no cambian: este archivo rellena el mismo `state` que usa la demo.
 import { state, modo } from './store.js';
+import { conLoMio } from './peticiones.js';
 
 export const nube = {
   activa: false,     // hay base de datos real
@@ -16,7 +17,8 @@ export const nube = {
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} },
+  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} },
+  peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
   pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
   solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
 };
@@ -85,7 +87,8 @@ async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
-  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {} };
+  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} };
+  nube.peticiones = [];
   nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
@@ -158,8 +161,8 @@ function escuchar() {
   on(query(collectionGroup(db, 'likes'), where('uid', '==', u.uid)), (s) => {
     raw.likes = new Set(s.docs.map((d) => d.data().post)); refrescar();
   });
-  on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'asc'), limit(600)), (s) => {
-    raw.comentarios = s.docs.map((d) => d.data()); refrescar();
+  on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'desc'), limit(600)), (s) => {
+    raw.comentarios = s.docs.map((d) => d.data()).reverse(); refrescar();
   });
   // Calendario: lo abierto a todos (desde hace dos meses), lo mío y a lo que me invitan.
   const desde = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
@@ -171,6 +174,9 @@ function escuchar() {
   on(staff ? query(collection(db, 'contratos'), orderBy('actualizado', 'desc'), limit(200)) : query(collection(db, 'contratos'), where('uids', 'array-contains', u.uid)), (s) => {
     raw.contratos = s.docs.map((d) => ({ id: d.id, ...d.data() })); nube.contratosListos = true; refrescar();
   }, () => { nube.contratosListos = true; });
+  // Lo que he mandado a Alex y cómo va.
+  const pets = (s) => s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, creada: iso(x.creada), decidida: x.decidida ? iso(x.decidida) : '' }; });
+  if (nube.rol !== 'admin') on(query(collection(db, 'aprobaciones'), where('autor', '==', u.uid)), (s) => { nube.peticiones = pets(s); refrescar(); });
   // Los mensajes de una conversación se escuchan cuando el servidor ya la tiene
   // (si es nueva y aún se está guardando, las reglas no la verían todavía).
   subs.push(fb.onSnapshot(query(collection(db, 'conversaciones'), where('miembros', 'array-contains', u.uid)), { includeMetadataChanges: true }, (s) => {
@@ -189,11 +195,19 @@ function escuchar() {
       nube.admin.todas = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada) }));
       nube.admin.solicitudes = nube.admin.todas.filter((x) => x.estado === 'nueva'); refrescar();
     });
-    // Lo que hace el asistente de la web.
+    // Lo del asistente es solo para Alex: lo que espera su visto bueno, lo último decidido, lo que él lleva solo y a quién ha atendido.
+    if (nube.rol === 'admin') {
+    const juntas = { a: [], b: [] };
+    const pon = (k) => (s) => { juntas[k] = pets(s); nube.admin.peticiones = [...new Map([...juntas.b, ...juntas.a].map((p) => [p.id, p])).values()]; refrescar(); };
+    on(query(collection(db, 'aprobaciones'), where('estado', 'in', ['pendiente', 'haciendo'])), pon('a'));
+    on(query(collection(db, 'aprobaciones'), orderBy('decidida', 'desc'), limit(20)), pon('b'));
+    on(query(collection(db, 'revisiones'), orderBy('cuando', 'desc'), limit(300)), (s) => { nube.admin.revisiones = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
+    on(fb.doc(db, 'club', 'asistente'), (d) => { nube.admin.solo = d.data()?.solo || {}; refrescar(); });
     const lista = (n, campo, max) => on(query(collection(db, n), orderBy(campo, 'desc'), limit(max)), (s) => {
       nube.admin[n] = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada), actualizada: iso(d.data().actualizada || d.data().creada) })); refrescar();
     });
     lista('charlas', 'actualizada', 100); lista('dudas', 'creada', 60); lista('altas', 'creada', 40);
+    }
     on(collection(db, 'usuarios'), (s) => {
       nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null }; });
       refrescar();
@@ -222,7 +236,7 @@ function volcar() {
     signed: iso(d.creado), signedBy: '', web: d.web || '', phone: d.telefono || '', email: '', about: d.sobre || '',
     services: d.servicios || [], logo: d.logo || null, cover: d.portada || null, gallery: d.fotos || [], estado: d.estado,
     page: d.pagina || '', unsigned: !!d.sinFirma,
-  }));
+  })).map(conLoMio);
 
   const trabajoTitulo = (id) => raw.trabajos[id]?.titulo || 'Trabajo del club';
   state.reviews = raw.valoraciones.map((v) => ({
@@ -242,7 +256,7 @@ function volcar() {
     const n = d.likes || 0;
     const mio = raw.likes.has(id);
     return {
-      id, by: d.categoria === 'avisos' ? 'club' : d.autor, cat: d.categoria, date: iso(d.creado),
+      id, autor: d.autor, by: d.categoria === 'avisos' ? 'club' : d.autor, cat: d.categoria, date: iso(d.creado),
       likes: [...(mio ? [me] : []), ...Array(Math.max(0, n - (mio ? 1 : 0))).fill('·')],
       comments: raw.comentarios.filter((c) => c.post === id).map((c) => ({ by: c.autor, text: c.texto, date: iso(c.creado) })),
       text: d.texto, photos: d.fotos || [],
@@ -336,6 +350,9 @@ async function subir(ruta, dataUrl) {
 const ts = () => fb.serverTimestamp();
 const uid = () => nube.user.uid;
 
+/** Lo que verán los demás se manda al asistente; el servidor dice si ha salido ya o espera a Alex. */
+const proponer = (tipo, datos) => llamar('proponer', { tipo, datos });
+
 export const acc = {
   // Cuenta
   async registrar(email, pass) {
@@ -383,22 +400,17 @@ export const acc = {
   async ficha(c) {
     const cambios = {
       nombre: c.name, tipo: c.type, gremios: c.gremios, sistemas: c.sistemas, zona: c.zona, tamano: c.size, anos: Number(c.years) || 0,
-      web: c.web || '', telefono: c.phone || '', sobre: c.about || '', servicios: c.services || [], disponible: !!c.available,
-      estadoAgenda: c.status || 'Disponible', actualizado: ts(),
+      web: c.web || '', telefono: c.phone || '', sobre: c.about || '', servicios: c.services || [],
+      estadoAgenda: c.status || 'Disponible',
     };
-    await fb.updateDoc(fb.doc(db, 'socios', uid()), cambios);
+    return proponer('ficha', { campos: cambios, disponible: !!c.available });
   },
   async imagen(campo, dataUrl) {
     const url = await subir(`socios/${uid()}/${campo}-${Date.now().toString(36)}.jpg`, dataUrl);
-    const ref = fb.doc(db, 'socios', uid());
-    if (campo === 'galeria') {
-      const actual = raw.socios[uid()]?.fotos || [];
-      await fb.updateDoc(ref, { fotos: [...actual, url].slice(0, 12), actualizado: ts() });
-    } else {
-      await fb.updateDoc(ref, { [campo === 'logo' ? 'logo' : 'portada']: url, actualizado: ts() });
-    }
-    return url;
+    if (campo === 'galeria') return url; // varias a la vez: se mandan juntas con `fotos`
+    return proponer('ficha', { [campo]: url });
   },
+  fotos: (l) => proponer('ficha', { fotosMas: l }),
   async quitarFoto(url) {
     const actual = raw.socios[uid()]?.fotos || [];
     await fb.updateDoc(fb.doc(db, 'socios', uid()), { fotos: actual.filter((f) => f !== url), actualizado: ts() });
@@ -408,7 +420,7 @@ export const acc = {
   async publicar(cat, texto, imagenes = []) {
     const ref = fb.doc(fb.collection(db, 'foro'));
     const fotos = await Promise.all(imagenes.slice(0, 6).map((f, i) => subir(`foro/${uid()}/${ref.id}-${i}.jpg`, f)));
-    await fb.setDoc(ref, { autor: uid(), categoria: cat, texto, fotos, creado: ts(), likes: 0, comentarios: 0 });
+    return proponer('publicacion', { id: ref.id, categoria: cat, texto, fotos });
   },
   async like(postId) {
     const ref = fb.doc(db, 'foro', postId, 'likes', uid());
@@ -416,19 +428,14 @@ export const acc = {
     else { raw.likes.add(postId); await fb.setDoc(ref, { uid: uid(), post: postId }); }
   },
   borrarPost: (id) => fb.deleteDoc(fb.doc(db, 'foro', id)),
-  comentar: (postId, texto) => fb.addDoc(fb.collection(db, 'foro', postId, 'comentarios'), { autor: uid(), post: postId, texto, creado: ts() }),
+  comentar: (postId, texto) => proponer('comentario', { post: postId, texto }),
 
   // Bolsa de trabajo
-  async trabajo(j) {
-    const ref = await fb.addDoc(fb.collection(db, 'trabajos'), {
-      autor: uid(), tipo: j.kind || 'paso', titulo: j.title, detalle: j.desc, gremio: j.gremio, zona: j.zona, modalidad: j.mode,
-      porcentaje: j.commission ?? null, fecha: j.start || '', importe: j.budget || '', estado: 'abierto', creado: ts(),
-    });
-    return ref.id;
-  },
-  ofertar: (jobId, autorTrabajo, mensaje) => fb.setDoc(fb.doc(db, 'trabajos', jobId, 'ofertas', uid()), {
-    de: uid(), autorTrabajo, trabajo: jobId, mensaje, cuando: '', creado: ts(),
+  trabajo: (j, invitado) => proponer('trabajo', {
+    tipo: j.kind || 'paso', titulo: j.title, detalle: j.desc, gremio: j.gremio, zona: j.zona, modalidad: j.mode,
+    porcentaje: j.commission ?? null, fecha: j.start || '', importe: j.budget || '', invitado: invitado || '',
   }),
+  ofertar: (trabajo, mensaje) => proponer('oferta', { trabajo, mensaje }),
   asignar: (id, para) => llamar('asignarTrabajo', { id, para }),
   cerrar: (id) => llamar('cerrarTrabajo', { id }),
   valorar: (trabajo, estrellas, texto) => llamar('valorar', { trabajo, estrellas, texto }),
@@ -461,7 +468,13 @@ export const acc = {
   solicitud: (d) => llamar('nuevaSolicitud', d),
   async interesa(id) { const r = await llamar('interesaSolicitud', { id }); await cargarSolicitudes(); return r; },
 
+  comunidadVista: (t) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.comunidadVista': t }).catch((e) => console.warn('avisos', e.code)),
   guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
+
+  // El asistente de Alex
+  decidirPeticion: (ids, decision, motivo) => llamar('decidirPeticion', { ids, decision, motivo }),
+  retirar: (id) => llamar('retirarPeticion', { id }),
+  solo: (k, si) => fb.setDoc(fb.doc(db, 'club', 'asistente'), { solo: { [k]: si } }, { merge: true }),
 
   // Administración
   decidir: (uid, decision, motivo) => llamar('decidirSocio', { uid, decision, motivo }),

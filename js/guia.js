@@ -12,12 +12,12 @@ let paso = -1, raiz = null, volver = null;
 const pasos = () => todos().filter(([d]) => d === 'ficha' || document.querySelector(d));
 function todos() {
   if (enClub()) return movil() ? [
-    ['.tabbar [href="#altas"]', 'Aquí apruebas a los constructores', 'Cada alta espera tu visto bueno. Miras su ficha y decides si entra.'],
+    ['.tabbar [href="#asistente"]', 'Aquí decides tú', 'Tu asistente lee lo que mandan los socios y te aconseja. Tú apruebas con un toque.'],
     ['.tabbar [href="#clientes"]', 'Aquí llegan los clientes', 'Lees lo que piden y eliges qué empresa del club le llama.'],
     ['.tabbar .main', 'Aquí avisas a todos', 'Convoca una reunión o escribe un aviso a nombre del club.'],
     ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, agenda, comunidad, trabajos y mensajes.'],
   ] : [
-    ['.rail [href="#altas"]', 'Aquí apruebas a los constructores', 'Cada alta espera tu visto bueno. Miras su ficha y decides si entra.'],
+    ['.rail [href="#asistente"]', 'Aquí decides tú', 'Tu asistente lee lo que mandan los socios y te aconseja. Tú apruebas con un toque.'],
     ['.rail [href="#clientes"]', 'Aquí llegan los clientes', 'Lees lo que piden y eliges qué empresa del club le llama.'],
     ['.rail [href="#socios"]', 'Aquí llevas a los socios', 'Los buscas por oficio o municipio, les cambias el plan o les quitas el acceso.'],
     ['.rail [href="#reuniones"]', 'Aquí convocas reuniones', 'Pones día, hora y sitio, y les llega a todos.'],
@@ -41,11 +41,19 @@ function todos() {
 }
 
 const clave = () => (enClub() ? 'guiaClub' : 'guia');
-const vista = () => (modo.real ? !!nube.perfil?.avisos?.[clave()] : !!state.guias?.[state.me]);
+// También se apunta aquí mismo: si recarga justo al cerrarla, no le vuelve a salir.
+const aqui = () => `club-${clave()}-${nube.user?.uid}`;
+const enEste = () => {
+  try { if (!localStorage.getItem(aqui())) return false; } catch { return false; }
+  if (nube.perfil) { nube.perfil.avisos = { ...nube.perfil.avisos, [clave()]: true }; acc.guiaVista(clave()); } // no llegó a guardarse: ahora sí, para sus otros aparatos
+  return true;
+};
+const vista = () => (modo.real ? !nube.perfil || !!nube.perfil.avisos?.[clave()] || enEste() : !!state.guias?.[state.me]);
 function apunta() {
   if (!modo.real) { (state.guias ||= {})[state.me] = true; save(); return; }
   if (!nube.perfil) return;
   nube.perfil.avisos = { ...nube.perfil.avisos, [clave()]: true };
+  try { localStorage.setItem(aqui(), '1'); } catch { /* sin sitio */ }
   acc.guiaVista(clave());
 }
 

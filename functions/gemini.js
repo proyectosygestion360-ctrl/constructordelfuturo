@@ -13,7 +13,7 @@ const auth = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-pla
 export const direccion = (proyecto, modelo) => `https://aiplatform.eu.rep.googleapis.com/v1/projects/${proyecto}/locations/eu/publishers/google/models/${modelo}:generateContent`;
 export const cuerpo = ({ sistema, mensajes, esquema }) => ({
   systemInstruction: { parts: [{ text: sistema }] },
-  contents: mensajes.map((m) => ({ role: m.de === 'ia' ? 'model' : 'user', parts: [{ text: m.t }] })),
+  contents: mensajes.map((m) => ({ role: m.de === 'ia' ? 'model' : 'user', parts: [{ text: m.t }, ...(m.fotos || []).map((f) => ({ inlineData: f }))] })),
   generationConfig: { responseMimeType: 'application/json', responseSchema: esquema, maxOutputTokens: 3000, thinkingConfig: { thinkingLevel: 'LOW' } },
 });
 /** Saca el objeto de la respuesta. Si la IA se negó, se cortó o no contestó bien, es un fallo. */

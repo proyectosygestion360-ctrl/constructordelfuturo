@@ -90,7 +90,7 @@ export function alta() {
   const admin = ['admin', 'moderador'].includes(nube.rol);
   return pagina(porque(admin ? 'La ficha de <em>tu empresa</em>' : 'Tu ficha y tu <em>firma</em>', admin
     ? 'Ya administras el club con esta cuenta. Esta ficha es aparte y opcional: rellénala solo si quieres que tu empresa salga en el directorio como una más.'
-    : 'Lo último: cuéntanos quién eres y firma el decálogo. Revisamos cada alta a mano antes de que tu ficha salga en el directorio público.'),
+    : 'Lo último: cuéntanos quién eres y firma el decálogo. En cuanto lo firmes, ya estás dentro.'),
     `<form class="neo block form" data-form="alta" novalidate>
       ${admin ? `<p class="aviso-admin"><b>Estás dentro como administrador.</b> Para aprobar altas, planes y solicitudes ve al <a href="#admin">panel de administración</a>. No necesitas esta ficha para administrar.</p>` : pasos(3)}
       <h2>${admin ? 'Ficha de empresa (opcional)' : 'Crea tu ficha'}</h2>
@@ -187,7 +187,7 @@ export function entrar() {
 export function pausada() {
   const rechazada = nube.perfil?.estado === 'rechazado';
   return pagina(porque(rechazada ? 'Tu alta <em>no se ha aprobado</em>' : 'Tu cuenta está <em>en pausa</em>',
-    'El equipo del club revisa cada ficha para que el directorio sea de confianza.'),
+    'El club cuida quién está dentro para que todos os podáis fiar.'),
   `<div class="neo block form">
       <span class="ic big">${icon('lock', 28)}</span>
       <h2>${rechazada ? 'No hemos podido aprobarla' : 'Ahora no puedes entrar'}</h2>

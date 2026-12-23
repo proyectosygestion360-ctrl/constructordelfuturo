@@ -52,12 +52,17 @@ test('nadie puede darse rol ni plan desde el navegador', async () => {
   await assertFails(getDoc(doc(ana, 'usuarios/luis')));
 });
 
-test('un socio edita su ficha pero no su plan ni su estado', async () => {
+test('su ficha la cambia por el asistente: desde el navegador solo dice si está libre y quita fotos suyas', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'socios/ana'), { fotos: ['a', 'b'], disponible: true }));
   const ana = persona('ana');
-  await assertSucceeds(updateDoc(doc(ana, 'socios/ana'), { sobre: 'Pintamos bien.' }));
+  await assertSucceeds(updateDoc(doc(ana, 'socios/ana'), { disponible: false }));
+  await assertSucceeds(updateDoc(doc(ana, 'socios/ana'), { fotos: ['b'] }));
+  await assertFails(updateDoc(doc(ana, 'socios/ana'), { fotos: ['b', 'nueva'] }));
+  await assertFails(updateDoc(doc(ana, 'socios/ana'), { sobre: 'Pintamos bien.' }));
   await assertFails(updateDoc(doc(ana, 'socios/ana'), { plan: 'vip' }));
   await assertFails(updateDoc(doc(ana, 'socios/ana'), { estado: 'activo', orden: 99 }));
-  await assertFails(updateDoc(doc(ana, 'socios/pepe'), { sobre: 'hackeado' }));
+  await assertFails(updateDoc(doc(ana, 'socios/pepe'), { disponible: false }));
+  await assertFails(updateDoc(doc(persona('m', 'moderador'), 'socios/ana'), { sobre: 'x' }));
 });
 
 test('solicitudes: Gratis no ve, Premium espera 48 h, VIP ve al momento', async () => {
@@ -86,30 +91,36 @@ test('correo sin confirmar no entra en la comunidad', async () => {
   await assertSucceeds(getDocs(collection(persona('ana'), 'foro')));
 });
 
-test('foro: publicar con tu nombre, sin inflar contadores; avisos solo el equipo', async () => {
-  const ana = persona('ana');
-  const ok = { autor: 'ana', categoria: 'dudas', texto: 'Hola', fotos: [], likes: 0, comentarios: 0, creado: serverTimestamp() };
-  await assertSucceeds(addDoc(collection(ana, 'foro'), ok));
-  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, autor: 'luis' }));
-  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, likes: 500 }));
-  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, categoria: 'avisos' }));
-  await assertSucceeds(addDoc(collection(ana, 'foro'), { ...ok, categoria: 'presentaciones', fotos: Array(6).fill('f') }));
-  await assertFails(addDoc(collection(ana, 'foro'), { ...ok, fotos: Array(7).fill('f') }));
-  await assertSucceeds(addDoc(collection(persona('m', 'moderador'), 'foro'), { ...ok, autor: 'm', categoria: 'avisos' }));
-});
-
-test('trabajos: solo el autor edita y nadie se autoasigna', async () => {
-  await assertSucceeds(updateDoc(doc(persona('ana'), 'trabajos/t1'), { titulo: 'Pintar piso grande' }));
-  await assertFails(updateDoc(doc(persona('luis'), 'trabajos/t1'), { titulo: 'mío' }));
+test('nadie publica, ofrece ni pide trabajos saltándose a Alex, tampoco quien ayuda', async () => {
+  const post = (autor, categoria = 'dudas') => ({ autor, categoria, texto: 'Hola', fotos: [], likes: 0, comentarios: 0, creado: serverTimestamp() });
+  await assertFails(addDoc(collection(persona('ana'), 'foro'), post('ana')));
+  await assertFails(addDoc(collection(persona('m', 'moderador'), 'foro'), post('m', 'avisos')));
+  await assertFails(addDoc(collection(persona('ana'), 'foro/p1/comentarios'), { autor: 'ana', post: 'p1', texto: 'Bien', creado: serverTimestamp() }));
+  await assertFails(addDoc(collection(persona('ana'), 'trabajos'), { autor: 'ana', estado: 'abierto', titulo: 'Pintar piso', detalle: 'x', creado: serverTimestamp() }));
+  await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { titulo: 'Pintar piso grande' }));
   await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { estado: 'cerrado', asignadoA: 'ana' }));
-  const of = (de) => ({ de, autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago', cuando: 'lunes', creado: serverTimestamp() });
-  await assertSucceeds(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), of('luis')));
-  await assertFails(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { ...of('luis'), autorTrabajo: 'luis' }));
-  await assertFails(setDoc(doc(persona('ana'), 'trabajos/t1/ofertas/ana'), of('ana')));
+  await assertFails(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { de: 'luis', autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago', cuando: '', creado: serverTimestamp() }));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'trabajos/t1/ofertas/luis'), { de: 'luis', autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago' }));
   await assertFails(getDoc(doc(persona('otro'), 'trabajos/t1/ofertas/luis')));
   await assertSucceeds(getDocs(query(collectionGroup(persona('ana'), 'ofertas'), where('autorTrabajo', '==', 'ana'))));
   await assertSucceeds(getDocs(query(collectionGroup(persona('luis'), 'ofertas'), where('de', '==', 'luis'))));
   await assertFails(getDocs(collectionGroup(persona('luis'), 'ofertas')));
+});
+
+test('lo que se manda a Alex lo ve quien lo mandó y él; el consejo del asistente, solo él', async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'aprobaciones/a1'), { autor: 'ana', estado: 'pendiente', tipo: 'publicacion' });
+    await setDoc(doc(c.firestore(), 'revisiones/a1'), { autor: 'ana', consejo: 'mirar' });
+  });
+  await assertSucceeds(getDocs(query(collection(persona('ana'), 'aprobaciones'), where('autor', '==', 'ana'))));
+  for (const db of [persona('luis'), persona('m', 'moderador'), anonimo()]) await assertFails(getDoc(doc(db, 'aprobaciones/a1')));
+  await assertFails(getDocs(collection(persona('ana'), 'aprobaciones')));
+  await assertSucceeds(getDocs(query(collection(persona('jefe', 'admin'), 'aprobaciones'), where('estado', 'in', ['pendiente', 'haciendo']))));
+  for (const db of [persona('ana'), persona('m', 'moderador')]) await assertFails(getDoc(doc(db, 'revisiones/a1')));
+  await assertSucceeds(getDoc(doc(persona('jefe', 'admin'), 'revisiones/a1')));
+  for (const db of [persona('ana'), persona('jefe', 'admin')]) await assertFails(updateDoc(doc(db, 'aprobaciones/a1'), { estado: 'aprobada' }));
+  await assertFails(setDoc(doc(persona('ana'), 'club/asistente'), { solo: { publicacion: true } }));
+  await assertSucceeds(setDoc(doc(persona('jefe', 'admin'), 'club/asistente'), { solo: { publicacion: true } }));
 });
 
 test('me gusta y comentarios en bloque', async () => {
@@ -118,7 +129,6 @@ test('me gusta y comentarios en bloque', async () => {
   await assertFails(setDoc(doc(ana, 'foro/p1/likes/luis'), { uid: 'luis', post: 'p1' }));
   await assertSucceeds(getDocs(query(collectionGroup(ana, 'likes'), where('uid', '==', 'ana'))));
   await assertFails(getDocs(collectionGroup(ana, 'likes')));
-  await assertSucceeds(addDoc(collection(ana, 'foro/p1/comentarios'), { autor: 'ana', post: 'p1', texto: 'Bien', creado: serverTimestamp() }));
   await assertSucceeds(getDocs(collectionGroup(ana, 'comentarios')));
   await assertFails(getDocs(collectionGroup(anonimo(), 'comentarios')));
   await assertSucceeds(getDocs(collectionGroup(anonimo(), 'valoraciones')));
@@ -179,11 +189,12 @@ test('los contratos solo los leen las dos partes y el equipo, y nadie los escrib
   await assertFails(getDoc(doc(persona('ana'), 'contratos/k1/privado/pruebas')));
 });
 
-test('lo del asistente solo lo lee el equipo y no lo escribe nadie desde el navegador', async () => {
+test('lo del asistente solo lo lee Alex y no lo escribe nadie desde el navegador', async () => {
   for (const c of ['charlas', 'dudas', 'altas']) {
     for (const db of [anonimo(), persona('ana'), persona('v', 'socio', 'vip')]) await assertFails(getDoc(doc(db, `${c}/x`)));
     for (const db of [anonimo(), persona('ana'), persona('jefa', 'admin')]) await assertFails(setDoc(doc(db, `${c}/x`), { mensajes: [] }));
-    await assertSucceeds(getDocs(collection(persona('m', 'moderador'), c)));
+    await assertFails(getDocs(collection(persona('m', 'moderador'), c)));
+    await assertSucceeds(getDocs(collection(persona('jefa', 'admin'), c)));
   }
   await assertFails(updateDoc(doc(persona('vip1', 'socio', 'vip'), 'solicitudes/reciente'), { filtro: { clase: 'mira' } }));
 });

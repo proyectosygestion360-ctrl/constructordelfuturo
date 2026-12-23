@@ -39,7 +39,7 @@ const html = (enlace) => marco({
   web: WEB,
   titulo: 'Tu cuenta de <b>administración</b> está lista',
   parrafos: [
-    'Con este correo entras como administrador del club: apruebas altas, cambias planes, publicas solicitudes de clientes y gestionas socios.',
+    'Con este correo entras como administrador del club: decides lo que se publica, cambias planes, publicas solicitudes de clientes y gestionas socios.',
     'Pulsa el botón y elige tu contraseña. Después entra en la web con este correo y esa contraseña.',
   ],
   boton: { texto: 'Poner mi contraseña', url: enlace },

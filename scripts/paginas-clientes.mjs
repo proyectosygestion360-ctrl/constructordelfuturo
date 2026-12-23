@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
 
-const V = 28;
+const V = 29;
 const WEB = 'https://elclubdelconstructor.org';
 export const TIPOS = [
   { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',
@@ -38,7 +38,7 @@ const i = (n, t = 20) => `<svg class="i" width="${t}" height="${t}" viewBox="0 0
 const FAQ = [
   ['¿Cuánto me cuesta pedir presupuesto?', 'Nada. Pedirlo es gratis y no te compromete a hacer la obra.'],
   ['¿Quién me va a llamar?', 'Una sola empresa: la que el club elige para tu obra. Te decimos cuál es por correo. Nadie más recibe tu teléfono.'],
-  ['¿Cómo sé que lo harán bien?', 'Porque la empresa pasa un filtro antes de llegar a ti. Firma 10 normas con nombre y apellidos, el club revisa su alta a mano y elegimos la que encaja con tu obra. Si no nos convence, no te la mandamos.'],
+  ['¿Cómo sé que lo harán bien?', 'Porque la empresa pasa un filtro antes de llegar a ti. Firma 10 normas con nombre y apellidos, y una persona del club mira su ficha y elige la que encaja con tu obra. Si no nos convence, no te la mandamos.'],
   ['¿Y si algo sale mal?', 'Nos escribes a nosotros. Hablamos con la empresa y buscamos la solución contigo. La obra y su garantía son de la empresa que firma tu presupuesto, pero no te dejamos solo con el problema.'],
   ['¿Y si no me convence la empresa?', 'Nos lo dices y te buscamos otra. Y si prefieres dejarlo, lo dejas. No pagas nada.'],
 ];
@@ -122,7 +122,7 @@ function pagina(t) {
   <h2>¿Te <b>suena</b>?</h2>
   <ul><li>Llamas a tres y no te contesta ninguno.</li><li>Te dan un precio y acabas pagando otro.</li><li>Te dicen dos semanas y son dos meses.</li></ul>
   <div class="filtro"><img src="/img/web/club-cuadrilla-2.webp" alt="Una cuadrilla de constructores en una obra de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Aquí no entra <b>cualquiera</b>.</h3>
-    <ol>${[['Firma 10 normas', 'Con nombre y apellidos: precio claro, cumplir lo pactado y dar la cara al terminar.'], ['La revisamos a mano', 'Una persona del club mira quién es y qué hace antes de dejarla entrar.'], ['La elegimos para ti', 'Por el tipo de obra y por la zona. No por quién llega primero.']].map(([a, b]) => `<li><i>${i('ok', 18)}</i><span><b>${a}</b>${b}</span></li>`).join('')}</ol>
+    <ol>${[['Firma 10 normas', 'Con nombre y apellidos: precio claro, cumplir lo pactado y dar la cara al terminar.'], ['La elige una persona', 'Alguien del club mira su ficha, sus obras y sus valoraciones antes de darle tu teléfono.'], ['La elegimos para ti', 'Por el tipo de obra y por la zona. No por quién llega primero.']].map(([a, b]) => `<li><i>${i('ok', 18)}</i><span><b>${a}</b>${b}</span></li>`).join('')}</ol>
     <a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div>
 </div></section>
 

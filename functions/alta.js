@@ -1,14 +1,15 @@
 // Las altas de socios. Dos caminos y un mismo final: la persona rellena su ficha en la web,
-// o se la prepara el asistente y ella la confirma desde su correo. La aprobación la da siempre una persona del equipo.
+// o se la prepara el asistente y ella la confirma desde su correo. Entra sola: el asistente la mira y se lo cuenta a Alex.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { createHash, randomBytes } from 'node:crypto';
-import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, correosStaff, limitar } from './base.js';
+import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, admins, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
 import { GREMIOS, ZONAS, DECALOGO, DECALOGO_VERSION } from './club.js';
 import { pdfDecalogo, PDF_DECALOGO } from './decalogo-pdf.js';
 import { marcarCharla } from './charlas.js';
+import { mirarAlta } from './aprobaciones.js';
 
 /** Comprueba la ficha que llega de la web y la deja como se guarda. */
 function leerFicha(d) {
@@ -57,17 +58,20 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
   comprobarRol(prev);
   const rol = prev.rol === 'admin' ? 'admin' : 'socio';
   const plan = prev.plan || 'gratis';
-  const estado = rol === 'admin' ? 'activo' : 'pendiente';
+  const mira = rol === 'admin' ? { entra: true } : await mirarAlta(uid, ficha);
+  const estado = mira.entra ? 'activo' : 'pendiente';
   const cuando = firmadoEn || Timestamp.now();
   await db.batch()
     .set(ref, {
-      email: email.toLowerCase(), rol, plan, estado, alta: ahora(), porAsistente: asistente,
+      email: email.toLowerCase(), rol, plan, estado, alta: ahora(), porAsistente: asistente, ...(mira.entra ? {} : { espera: true }),
       ...(prev.creado ? {} : { creado: ahora(), avisos: { solicitudes: true, comunidad: true, reuniones: true } }),
       decalogo: { version: DECALOGO_VERSION, firmadoPor: firma, firmadoEn: cuando, ...(asistente ? { confirmadoEn: ahora() } : {}) },
       consentimientos: { condiciones: cuando, privacidad: cuando, comunicaciones: comunicaciones === true, textoVersion: textoVersion || DECALOGO_VERSION },
     }, { merge: true })
     .set(db.doc(`socios/${uid}`), { ...ficha, plan, orden: orden(plan), valoracion: { suma: 0, n: 0 }, estado, verificado: false, creado: ahora(), actualizado: ahora() })
     .commit();
+  // El porqué solo lo lee Alex.
+  if (!mira.entra) await db.doc(`revisiones/alta_${uid}`).set({ consejo: 'mirar', resumen: '', motivo: mira.motivo, tipo: 'alta', autor: uid, cuando: ahora() });
   await auth.setCustomUserClaims(uid, { rol, plan });
 
   await Promise.all([
@@ -75,21 +79,34 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
       asunto: 'Bienvenido al Club del Constructor: tu decálogo firmado',
       titulo: `Bienvenido, <b>${esc(ficha.nombre)}</b>`,
       parrafos: [
-        'Ya puedes entrar en la plataforma, completar tu ficha con fotos y hablar con otros socios.',
-        ...(estado === 'activo' ? [] : ['Una persona del club revisa cada alta. En cuanto aprobemos la tuya, tu ficha será pública.']),
+        `${estado === 'activo' ? 'Ya estás dentro y tu ficha ya sale en el directorio.' : 'Ya puedes entrar en la plataforma.'} Complétala con fotos y preséntate a los demás.`,
+        ...(estado === 'activo' ? [] : ['Alex tiene que echar un vistazo a tu ficha antes de que salga en el directorio. Te avisamos por correo.']),
         `Estas son las <b>10 normas</b> que has firmado. Las tienes también en PDF, con tu nombre y la fecha.`,
       ],
     }),
-    correosStaff().then((to) => enviar({
-      a: to,
-      asunto: `Nueva alta pendiente: ${ficha.nombre}`,
+    rol === 'admin' ? null : enviar({
+      a: admins(),
+      asunto: mira.entra ? `Socio nuevo: ${ficha.nombre}` : `Mira esta alta: ${ficha.nombre}`,
       html: plantilla({
-        titulo: 'Nueva alta pendiente',
-        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado el decálogo y espera aprobación.${asistente ? ' Se la ha preparado el asistente de la web.' : ''}`],
-        boton: { texto: 'Revisar altas', url: `${WEB_URL.value()}/#altas` },
+        titulo: mira.entra ? 'Ha entrado un socio nuevo' : 'Esta alta te la dejo a ti',
+        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado las 10 normas.`, mira.entra ? 'Ya está dentro. No tienes que hacer nada. Si no te encaja, la quitas desde tu panel.' : `No la he dejado pasar sola. ${esc(mira.motivo)}`],
+        boton: { texto: mira.entra ? 'Ver su ficha' : 'Decidir', url: `${WEB_URL.value()}/#altas` }, pie: 'Te escribe tu asistente.',
       }),
-    })),
+    }),
   ]);
+}
+
+/** Quien se apuntó antes de que las altas fueran automáticas y seguía esperando: entra igual que los demás. */
+export async function pasarEsperando(uids) {
+  for (const uid of uids) {
+    const ref = db.doc(`socios/${uid}`), f = (await ref.get()).data();
+    if (f?.estado !== 'pendiente') continue;
+    const m = await mirarAlta(uid, f);
+    const lote = db.batch().update(db.doc(`usuarios/${uid}`), m.entra ? { estado: 'activo' } : { espera: true });
+    if (m.entra) lote.update(ref, { estado: 'activo', actualizado: ahora() });
+    else lote.set(db.doc(`revisiones/alta_${uid}`), { consejo: 'mirar', resumen: '', motivo: m.motivo, tipo: 'alta', autor: uid, cuando: ahora() });
+    await lote.commit();
+  }
 }
 
 /** Alta como socio desde la web: ficha, firma del decálogo y consentimientos. */
@@ -196,7 +213,7 @@ export const verAlta = onCall(async (req) => {
   return { email: a.email, nombre: a.ficha.nombre, zona: a.ficha.zona, tipo: a.ficha.tipo, gremios: a.ficha.gremios, firma: a.firma, hecha: a.estado === 'hecha' };
 });
 
-/** Elige contraseña: se crea la cuenta con el correo ya confirmado y el alta queda pendiente de aprobar. */
+/** Elige contraseña: se crea la cuenta con el correo ya confirmado y queda dentro del club. */
 export const confirmarAlta = onCall(conCorreo, async (req) => {
   await limitar(req, 'confirmar-alta', 20, 'Demasiados intentos. Prueba mañana.');
   const pass = req.data?.pass;

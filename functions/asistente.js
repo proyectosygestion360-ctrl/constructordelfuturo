@@ -9,7 +9,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { randomBytes } from 'node:crypto';
-import { db, conCorreo, ahora, staff, texto, opcional, correo, correosStaff, limitar } from './base.js';
+import { db, conCorreo, ahora, admin, admins, texto, opcional, correo, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS } from './club.js';
 import { preguntar, calentar } from './gemini.js';
@@ -84,7 +84,7 @@ export function revisar(r, antes = {}) {
 export const ensenar = (t) => (PRECIO.test(t) ? '' : t.replace(/[*_#`]/g, '').replace(/[\s€]*[€\d][\d.,]*\s*(m|mi|mil|e|eu|eur)?\s*$/i, ''));
 
 /** Tope del día para todo el club. Es aproximado a propósito: no frena la conversación. */
-async function quedaIA() {
+export async function quedaIA() {
   const ref = db.doc(`limites/ia-${new Date().toISOString().slice(0, 10)}`);
   if (((await ref.get()).data()?.n || 0) >= POR_DIA) return false;
   await ref.set({ n: FieldValue.increment(1), caduca: Timestamp.fromMillis(Date.now() + 2 * 864e5) }, { merge: true });
@@ -140,15 +140,15 @@ export const mandarDuda = onCall(conCorreo, async (req) => {
   const ref = await db.collection('dudas').add({ duda, email, nombre, estado: 'nueva', charla: esCharla(d.charla) ? d.charla : '', creada: ahora(), caduca: Timestamp.fromMillis(Date.now() + 365 * 864e5) });
   await marcarCharla(d.charla, { resultado: 'duda', duda: ref.id, ...(nombre ? { nombre } : {}) });
   await enviar({
-    a: await correosStaff(), responderA: email, asunto: `Una duda desde la web${nombre ? ` · ${nombre}` : ''}`,
+    a: admins(), responderA: email, asunto: `Una duda desde la web${nombre ? ` · ${nombre}` : ''}`,
     html: plantilla({ titulo: 'Te preguntan algo', parrafos: [`«${esc(duda)}»`, `${nombre ? `<b>${esc(nombre)}</b> · ` : ''}${esc(email)}`, 'Contéstale desde tu panel, o responde a este correo y le llega a esa persona.'], boton: { texto: 'Contestar', url: `${WEB_URL.value()}/#asistente` }, pie: 'Llega desde el chat de la web.' }),
   });
   return { ok: true };
 });
 
-/** El equipo contesta una duda desde el panel. Sin texto, solo se marca como contestada por otro lado. */
+/** Alex contesta una duda desde su panel. Sin texto, solo se marca como contestada por otro lado. */
 export const contestarDuda = onCall(conCorreo, async (req) => {
-  const a = staff(req);
+  const a = admin(req);
   const d = req.data || {};
   const ref = db.doc(`dudas/${texto(d.id, 'duda', { max: 40 }).replace(/\W/g, '')}`);
   const q = (await ref.get()).data();

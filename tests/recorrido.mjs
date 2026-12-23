@@ -41,7 +41,7 @@ async function pagina(nombre, movil = false) {
   p.captura = (n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: false });
   return p;
 }
-const esperarTexto = (p, t, timeout = 20000) => p.getByText(t, { exact: false }).first().waitFor({ timeout });
+const esperarTexto = (p, t, timeout = 20000) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout });
 
 async function registrar(p, email, espera = '#al-name') {
   await p.goto(WEB + '#alta');
@@ -98,8 +98,8 @@ try {
   await s1.click('form[data-form=alta] [type=submit]');
   ok(await s1.locator('#al-err').isVisible(), 'el alta no se envía vacía');
   await alta(s1, 'Nivelia Reformas');
-  await esperarTexto(s1, 'Tu alta está en revisión');
-  ok(true, 'entra en la plataforma con el alta en revisión');
+  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  ok(await s1.getByText('Alex va a echar un vistazo').count() === 0, 'entra solo, sin que nadie le apruebe');
   await s1.locator('.g-carta').waitFor();
   await s1.waitForTimeout(700);
   await s1.captura('04a-guia');
@@ -113,16 +113,16 @@ try {
   await s1.waitForSelector('form[data-form=ficha]');
   await s1.reload();
   await s1.goto(WEB + '#panel');
-  await esperarTexto(s1, 'Tu alta está en revisión');
+  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
   await s1.waitForTimeout(800);
   ok(await s1.locator('.g-carta').count() === 0, 'la guía no vuelve a salir');
-  await s1.captura('04-panel-pendiente');
+  await s1.captura('04-panel-nuevo');
 
   paso('Segundo socio');
   const s2 = await pagina('socio2');
   const uid2 = await registrar(s2, 'tubex@x.test');
   await alta(s2, 'Tubex Fontanería', 'fontaneria', 'Inca');
-  await esperarTexto(s2, 'Tu alta está en revisión');
+  await s2.locator('.g-carta').waitFor({ timeout: 20000 });
   await s2.click('.g-carta [data-g=fin]');
 
   paso('Administrador');
@@ -133,19 +133,22 @@ try {
   ok(true, 'el admin entra directo a su panel, sin rellenar ficha');
   await ad.goto(WEB + '#admin');
   await ad.locator('.control').waitFor({ timeout: 20000 });
-  await ad.locator('.alta-n', { hasText: 'Nivelia Reformas' }).waitFor({ timeout: 20000 });
+  await ad.locator('.socio-n', { hasText: 'Nivelia Reformas' }).waitFor({ timeout: 20000 });
   await sinWeb('panel');
   await ad.captura('05a-admin-panel');
   await ad.goto(WEB + '#altas');
-  await ad.locator('.alta-n', { hasText: 'Nivelia Reformas' }).waitFor({ timeout: 20000 });
-  ok(true, 'el admin ve las altas pendientes');
-  await ad.captura('05-admin');
-  for (let i = 0; i < 2; i++) {
-    await ad.locator('[data-act=adm-decidir][data-d=activo]').first().click();
-    await ad.waitForTimeout(2500);
-  }
-  await esperarTexto(ad, 'No hay altas pendientes');
-  ok(true, 'aprueba las dos altas');
+  for (const n of ['Nivelia Reformas', 'Tubex Fontanería']) await ad.locator('.al-l li', { hasText: n }).waitFor({ timeout: 20000 });
+  ok(await ad.locator('[data-act=adm-decidir]').count() === 0, 've quién ha entrado y no tiene nada que aprobar');
+  await ad.captura('05-altas');
+  /** Alex abre su asistente, lee el consejo y aprueba. */
+  const aprueba = async (texto, foto) => {
+    await ad.goto(WEB + '#asistente');
+    const c = ad.locator('.pt-c', { hasText: texto });
+    await c.locator('.pt-dice.si').waitFor({ timeout: 25000 });
+    if (foto) { await ad.waitForTimeout(400); await ad.captura(foto); }
+    await c.locator('[data-act=pt-si]').click();
+    await c.waitFor({ state: 'detached', timeout: 20000 });
+  };
   await ad.goto(WEB + '#socios');
   await ad.locator(`select[data-adm=plan][data-uid="${uid1}"]`).selectOption('vip');
   await esperarTexto(ad, 'Plan cambiado');
@@ -239,9 +242,13 @@ try {
   await s1.waitForSelector('form[data-form=post] textarea');
   await s1.fill('form[data-form=post] textarea', 'Terminamos hoy una reforma en Son Espanyolet. Gracias al equipo de Tubex por la fontanería.');
   await s1.click('form[data-form=post] [type=submit]');
-  await esperarTexto(s1, 'Son Espanyolet');
-  await esperarTexto(s2, 'Son Espanyolet').catch(() => null);
+  await esperarTexto(s1, 'Enviado a Alex');
+  await s1.locator('.pt-mias li', { hasText: 'Son Espanyolet' }).waitFor({ timeout: 15000 });
+  await s1.captura('09-espera-a-alex');
   await s2.goto(WEB + '#comunidad');
+  await s2.waitForTimeout(1500);
+  ok(await s2.getByText('Son Espanyolet').count() === 0, 'nadie la ve hasta que Alex la aprueba');
+  await aprueba('Son Espanyolet', '09a-te-toca-decidir');
   await esperarTexto(s2, 'Son Espanyolet');
   ok(true, 'la publicación llega al otro socio en directo');
   await s2.locator('[data-act=like]').first().click();
@@ -258,7 +265,13 @@ try {
   await s1.locator('.ev-socios label', { hasText: 'Tubex' }).click();
   await s1.fill('#ev-lugar', 'Palma');
   await s1.click('form[data-form=evento] [type=submit]');
-  await esperarTexto(s1, 'Reunión convocada');
+  await esperarTexto(s1, 'Enviado a Alex');
+  await s1.locator('.pt-mias li', { hasText: 'Ver los baños' }).waitFor({ timeout: 15000 });
+  await ad.goto(WEB + '#panel');
+  await ad.locator('.pide-n', { hasText: 'Ver los baños' }).locator('.pt-dice.si').waitFor({ timeout: 25000 });
+  ok(await ad.$$eval('.ncard', (l) => l.every((c) => [...c.querySelectorAll('*')].every((e) => !e.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 1))), 'lo que toca decidir sale en el inicio, sin cortarse');
+  await ad.captura('09a-inicio-decidir');
+  await aprueba('Ver los baños de Son Espanyolet');
   await s2.goto(WEB + '#reuniones');
   await esperarTexto(s2, 'Ver los baños de Son Espanyolet');
   await s2.captura('09b-reuniones');
@@ -300,18 +313,25 @@ try {
   await s1.fill('form[data-form=job] [name=budget]', '6.000 €');
   await s1.fill('form[data-form=job] [name=desc]', 'Dos baños completos, tuberías nuevas y conexión a bajante existente.');
   await s1.click('form[data-form=job] [type=submit]');
-  await esperarTexto(s1, 'Trabajo publicado');
+  await esperarTexto(s1, 'Enviado a Alex');
+  await aprueba('Fontanería para dos baños en Palma');
+  await s1.locator('a[href^="#trabajo-"]', { hasText: 'Fontanería para dos baños' }).first().click();
+  await s1.waitForSelector('.jobview');
   const jobUrl = s1.url();
   ok(/#trabajo-/.test(jobUrl), 'trabajo publicado');
   await s2.goto(WEB + '#trabajo-' + jobUrl.split('#trabajo-')[1]);
   await s2.waitForSelector('#ap-msg');
   await s2.fill('#ap-msg', 'Nos encaja por fechas. Podemos ir a verlo esta semana.');
   await s2.click('form[data-form=apply] [type=submit]');
-  await esperarTexto(s2, 'Solicitud enviada');
+  await esperarTexto(s2, 'Ya lo has pedido');
+  await s2.captura('10a-pedido');
+  await aprueba('Nos encaja por fechas');
   await esperarTexto(s1, 'Nos encaja por fechas');
   ok(true, 'la oferta llega al autor');
   await s1.locator('[data-act=assign]').first().click();
-  await esperarTexto(s1, 'Trabajo asignado');
+  await esperarTexto(s1, 'Falta el sí de Alex');
+  await aprueba('Se lo pasa a Tubex');
+  await esperarTexto(s1, 'Asignado');
   await s1.captura('10-trabajo');
 
   paso('Mensajes');
@@ -324,6 +344,55 @@ try {
   await esperarTexto(s1, 'el lunes paso a verlo');
   ok(true, 'conversación en directo');
   await s1.captura('11-mensajes');
+
+  paso('Alex dice que no, con un motivo, y deja una cosa en manos del asistente');
+  await s2.goto(WEB + '#comunidad');
+  await s2.fill('form[data-form=post] textarea', 'Uno de aquí es un estafador, ya diré quién.');
+  await s2.click('form[data-form=post] [type=submit]');
+  await ad.goto(WEB + '#asistente');
+  const mala = ad.locator('.pt-c', { hasText: 'estafador' });
+  await mala.locator('.pt-dice.ojo').waitFor({ timeout: 25000 });
+  await mala.locator('[data-act=pt-no]').click();
+  await ad.locator('[data-act=pt-razon]').last().click();
+  await ad.waitForTimeout(400);
+  await ad.captura('10b-rechazar');
+  await ad.click('form[data-form=pt-no] [type=submit]');
+  await s2.locator('.pt-mias .no', { hasText: 'Alex no lo ha aprobado' }).waitFor({ timeout: 20000 });
+  await s2.captura('10c-no-aprobado');
+  await s2.click('[data-act=pt-vale]');
+  ok(await s2.locator('.pt-mias').count() === 0, 'le llega el motivo y lo quita con un «Vale»');
+  await ad.locator('label[for=so-comentario]').click();
+  await esperarTexto(ad, 'de eso me encargo yo');
+  await ad.captura('10d-mandos');
+  await s2.locator('.post', { hasText: 'Son Espanyolet' }).first().locator('form[data-form=comment] input, form[data-form=comment] textarea').first().fill('Gracias a vosotros, un placer.');
+  await s2.locator('.post', { hasText: 'Son Espanyolet' }).first().locator('form[data-form=comment] [type=submit]').click();
+  await s2.locator('.post', { hasText: 'Son Espanyolet' }).getByText('Gracias a vosotros').first().waitFor({ timeout: 25000 });
+  ok(true, 'el comentario sale solo, sin molestar a Alex');
+
+  paso('La campana avisa a todos de lo que pasa en la comunidad');
+  await s1.goto(WEB + '#panel');
+  await ad.goto(WEB + '#panel');
+  await s2.locator('.post', { hasText: 'Son Espanyolet' }).first().locator('form[data-form=comment] input').fill('¿Seguís en esa zona en enero?');
+  await s2.locator('.post', { hasText: 'Son Espanyolet' }).first().locator('form[data-form=comment] [type=submit]').click();
+  await s1.locator('.toast', { hasText: 'te ha contestado' }).waitFor({ timeout: 25000 });
+  ok(true, 'a quien está dentro le salta en el momento');
+  await s1.locator('.tb [data-act=abrir-pop]').first().click();
+  await s1.locator('.tb .nov .nueva', { hasText: '¿Seguís en esa zona' }).waitFor({ timeout: 8000 });
+  await s1.captura('10e-campana-socio');
+  await ad.locator('.tb [data-act=abrir-pop]').first().click();
+  await ad.locator('.tb .nov .nueva', { hasText: 'en la publicación de Nivelia' }).first().waitFor({ timeout: 8000 });
+  await ad.captura('10f-campana-alex');
+  ok(await ad.locator('.tb .pop.avs').isVisible(), 'la campana sigue abierta aunque lleguen más comentarios');
+  ok(true, 'le sale a Alex y a los demás socios');
+  await s1.locator('.tb .nov .nueva', { hasText: '¿Seguís en esa zona' }).click();
+  await s1.waitForFunction(() => document.activeElement?.id?.startsWith('cm-'));
+  ok(await s1.locator('.post-m .post').count() === 1, 'un toque abre la publicación, lista para contestar');
+  await s1.keyboard.press('Escape');
+  await s1.waitForTimeout(1500);
+  await s1.reload();
+  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await s1.waitForTimeout(1200);
+  ok(await s1.locator('.nov .nueva').count() === 0, 'lo que ya ha visto no vuelve a salir como nuevo');
 
   paso('El admin escribe a un socio');
   await ad.goto(WEB + '#chat-' + uid1);

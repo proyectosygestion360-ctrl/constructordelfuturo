@@ -7,8 +7,10 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
+import * as N from './novedades.js';
+import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=28';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=29';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -78,7 +80,8 @@ function render() {
   }
   if (EQUIPO.includes(route.name) && !staff()) return ir('panel');
   if (EQUIPO.includes(route.name)) T.tb.modo = 'club';
-  if (route.name === 'registro' && nube.rol !== 'admin') return ir('panel');
+  // El asistente, las altas y el registro son solo de Alex.
+  if (['registro', 'asistente', 'altas'].includes(route.name) && nube.rol !== 'admin') return ir('panel');
   if (me()?.club && ['mi-ficha', 'mi-web', 'publicar'].includes(route.name)) return ir('panel');
   if (route.name === 'mi-web' && !R()) return ir('mi-ficha');
   if (me()?.club && route.name === 'socio' && route.id === state.me) return ir('panel');
@@ -170,14 +173,20 @@ function pintar(route, html, shell) {
   const changed = key !== lastRoute;
   const y = window.scrollY;
   // Mientras prepara su página web no se repinta: se perdería lo escrito y la vista previa volvería a cargar.
-  if (!(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = html;
+  if (!(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = conTira(html, route);
   repinta = false;
   document.documentElement.classList.remove('pre');
   view.dataset.route = route.name;
   document.body.dataset.route = route.name;
   document.body.dataset.shell = shell;
   const menuAbierto = !changed && shell !== 'app' && $('#nav .nav.open'); // llegan datos con el menú abierto: sigue abierto
+  const popAbierto = !changed && [...document.querySelectorAll('#nav .tb-pop .pop')].findIndex((p) => !p.hidden); // llega algo con la campana abierta: sigue abierta
+  if (route.name === 'comunidad') N.vistas();
   $('#nav').innerHTML = shell === 'app' ? T.armazon(route) : V.nav(route, shell);
+  const pop = popAbierto !== false && popAbierto >= 0 && document.querySelectorAll('#nav .tb-pop .pop')[popAbierto];
+  if (pop) { pop.hidden = false; pop.style.animation = 'none'; pop.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'true'); }
+  const recien = shell === 'app' ? N.reciente(route.name) : '';
+  if (recien) toast(recien, { href: '#comunidad', label: 'Verlo' });
   if (menuAbierto) abreMenu($('#nav .nav'), true, true);
   $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
   if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', false, h), { mid: true }) });
@@ -207,6 +216,14 @@ function pintar(route, html, shell) {
     const el = document.getElementById(foco.id);
     if (el) { el.focus({ preventScroll: true }); try { if (foco.a != null) el.setSelectionRange(foco.a, foco.b); } catch { /* sin cursor */ } }
   }
+}
+
+/** Debajo del título de cada pantalla, lo que esa persona ha mandado y aún espera a Alex. */
+function conTira(html, route) {
+  const t = R() && me() ? P.tira(route.name, route.id) : '';
+  if (!t) return html;
+  const corte = route.name === 'trabajo' ? '</a>' : '</header>', i = html.indexOf(corte);
+  return i < 0 ? html : html.slice(0, i + corte.length) + t + html.slice(i + corte.length);
 }
 
 function titleFor(r) {
@@ -386,7 +403,7 @@ const actions = {
   },
 
   async 'adm-decidir'(el) {
-    if (await servidor(() => acc.decidir(el.dataset.uid, el.dataset.d), { el })) toast(el.dataset.d === 'activo' ? 'Aprobado. Le hemos avisado por correo.' : 'Hecho.');
+    if (await servidor(() => acc.decidir(el.dataset.uid, el.dataset.d), { el })) toast(el.dataset.d === 'activo' ? 'Ya está dentro. Le hemos avisado por correo.' : 'Hecho.');
   },
 
   'adm-rechazar'(el) {
@@ -502,6 +519,21 @@ const actions = {
   },
   'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
+  async 'pt-si'(el) {
+    N.callar(); // lo acaba de aprobar: no hace falta decirle otra vez que ha salido
+    if (await servidor(() => acc.decidirPeticion([el.dataset.id], 'aprobar'), { el })) toast('Aprobado. Ya ha salido.');
+  },
+  async 'pt-todas'(el) {
+    const r = await servidor(() => acc.decidirPeticion(el.dataset.ids.split(' '), 'aprobar'), { el });
+    if (r) toast(r.fallos.length ? `Han salido ${r.hechas}. ${r.fallos.length === 1 ? 'Una no se ha podido' : `${r.fallos.length} no se han podido`}: mira por qué en su tarjeta.` : `Aprobadas las ${r.hechas}. Ya han salido.`);
+  },
+  'pt-no'(el) { const p = P.porDecidir().find((x) => x.id === el.dataset.id); if (p) openModal(P.noModal(p)); },
+  'pt-razon'(el) { const t = document.getElementById('pt-motivo'); t.value = el.textContent; t.focus(); },
+  'pt-vale'(el) { P.darPorVista(el.dataset.id); render(); },
+  async 'pt-retirar'(el) {
+    if (!confirm('¿Retirarlo? No llegará a salir.')) return;
+    if (await servidor(() => acc.retirar(el.dataset.id), { el })) toast('Retirado.');
+  },
   async 'as-fuera'(el) { if (await servidor(() => acc.contestarDuda(el.dataset.id), { el })) toast('Apuntada como contestada.'); },
   'adm-ver'(el) { A.filtro.obra = el.dataset.ver; render(); },
   async 'copiar-alta'() {
@@ -610,7 +642,9 @@ const actions = {
 
   'ver-post'(el) {
     const p = post(el.dataset.id);
-    if (p) openModal(`<div class="post-m">${V.postCard(p)}</div>`, { mid: true });
+    if (!p) return;
+    openModal(`<div class="post-m">${V.postCard(p)}</div>`, { mid: true });
+    if ('escribe' in el.dataset) setTimeout(() => $('.post-m .reply input')?.focus({ preventScroll: true }), 60);
   },
 
   async 'borrar-post'(el) {
@@ -654,12 +688,8 @@ const actions = {
     const c = company(el.dataset.id);
     if (!j || !c) return;
     if (R()) {
-      const ok = await servidor(async () => {
-        await acc.asignar(j.id, c.id);
-        await acc.mensaje(c.id, `Te he asignado el trabajo «${j.title}». Hablamos por aquí para cerrar los detalles.`);
-        return true;
-      }, { el });
-      if (ok) toast(`Trabajo asignado a ${c.name}.`);
+      const r = await servidor(() => acc.asignar(j.id, c.id), { el });
+      if (r) toast(P.enviado(r, `Trabajo asignado a ${c.name}.`));
       return;
     }
     j.status = 'asignado';
@@ -721,6 +751,12 @@ const actions = {
 
 /* ---------- formularios ---------- */
 const forms = {
+  async 'pt-no'(form, d) {
+    const motivo = d.get('motivo').trim();
+    if (motivo.length < 5) return fail('pt-err', 'Escribe el motivo: le llega por correo.');
+    if (await servidor(() => acc.decidirPeticion([form.dataset.id], 'rechazar', motivo), { el: form, err: 'pt-err' })) { closeModal(); toast('Hecho. Se lo hemos dicho de tu parte.'); }
+  },
+
   'buscar-app'(form, fd) {
     filters.socios.q = String(fd.get('q') || '').trim();
     go('socios');
@@ -757,7 +793,7 @@ const forms = {
       return true;
     }, { el: form, err: 'cf-err' });
     if (!ok) return;
-    toast('Ya estás dentro. Revisamos tu ficha para publicarla en el directorio.', { href: '#mi-ficha', label: 'Completar mi ficha' });
+    toast('Ya estás dentro del club.', { href: '#mi-ficha', label: 'Completar mi ficha' });
     after = null; go('panel');
   },
 
@@ -785,9 +821,11 @@ const forms = {
     if (x.para === 'invitados' && !x.inv.length) return fail('ev-err', 'Marca al menos a un socio.');
     if (x.enlace && !/^https:\/\/\S+$/.test(x.enlace)) return fail('ev-err', 'El enlace de la videollamada tiene que empezar por https://');
     if (x.para !== 'yo' && !x.lugar && !x.enlace) return fail('ev-err', 'Di dónde es, o pon el enlace de la videollamada.');
+    let r;
     if (R()) {
       const { title: titulo, inv: invitados, ...resto } = x;
-      if (!(await servidor(() => acc.evento({ ...resto, titulo, invitados }), { el: form, err: 'ev-err' }))) return;
+      r = await servidor(() => acc.evento({ ...resto, titulo, invitados }), { el: form, err: 'ev-err' });
+      if (!r) return;
     } else {
       const club = x.para === 'club';
       state.events.push({ ...x, para: club ? 'todos' : x.para, tipo: club ? 'club' : 'socio', id: 'e' + Date.now().toString(36), by: state.me, van: [state.me], noVan: [], cancelada: false });
@@ -798,6 +836,7 @@ const forms = {
     G.ui.dia = x.fecha;
     G.ui.mes = x.fecha.slice(0, 7);
     G.ui.ver = 'proximas';
+    if (r?.pendiente) { toast(P.enviado(r), ['calendario', 'reuniones'].includes(parse().name) ? undefined : { href: '#reuniones', label: 'Ver' }); return render(); }
     toast(x.para === 'yo' ? 'Guardado en tu calendario.' : x.para === 'invitados' ? `Reunión convocada.${R() ? ` ${x.inv.length === 1 ? 'Le hemos avisado' : 'Les hemos avisado'} por correo.` : ''}` : 'Reunión convocada. Ya la ven todos los socios.',
       ['calendario', 'reuniones'].includes(parse().name) ? undefined : { href: '#calendario', label: 'Ver' });
     render();
@@ -831,7 +870,7 @@ const forms = {
       }, { el: form, err: 'al-err' });
       if (!ok) return;
       clearDrafts(form);
-      toast('Decálogo firmado. Ya estás dentro. Revisamos tu ficha para publicarla en el directorio.', { href: '#mi-ficha', label: 'Completar mi ficha' });
+      toast('Decálogo firmado. Ya estás dentro del club.', { href: '#mi-ficha', label: 'Completar mi ficha' });
       go(after && after !== 'alta' ? after : 'panel');
       after = null;
       return;
@@ -882,6 +921,7 @@ const forms = {
     clearDrafts(form);
     repinta = true;
     render();
+    if (r.pendiente) return toast(P.enviado(r));
     toast(activa ? (antes ? 'Cambios publicados.' : 'Ya está publicada.') : antes ? 'Página apagada. Nadie la ve.' : 'Guardada. Cuando quieras, publícala.', activa ? { href: `/empresa/${r.slug}`, label: 'Abrir mi página' } : undefined);
   },
 
@@ -891,18 +931,20 @@ const forms = {
     const gremios = d.getAll('gremios');
     if (name.length < 2) return fail('mf-err', 'El nombre no puede quedar vacío.');
     if (!gremios.length) return fail('mf-err', 'Marca al menos un oficio.');
-    Object.assign(u, {
+    const cambios = {
       name, about: d.get('about').trim(), gremios, sistemas: d.getAll('sistemas'),
       services: d.get('services').split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 8),
       zona: d.get('zona'),
       size: d.get('size'), years: Math.max(0, Math.min(80, Number(d.get('years')) || 0)),
       web: d.get('web').trim().replace(/^https?:\/\//, ''), phone: d.get('phone').trim(),
       status: d.get('status').trim(), available: !!d.get('available'),
-    });
-    if (R() && !(await servidor(async () => { await acc.ficha(u); return true; }, { el: form, err: 'mf-err' }))) return;
+    };
+    const r = R() ? await servidor(() => acc.ficha({ ...u, ...cambios }), { el: form, err: 'mf-err' }) : {};
+    if (!r) return;
+    Object.assign(u, cambios);
     persist();
     clearDrafts(form);
-    toast('Ficha guardada.', { href: '#socio-' + u.id, label: 'Ver mi ficha' });
+    toast(P.enviado(r, 'Ficha guardada.'), { href: '#socio-' + u.id, label: 'Ver mi ficha' });
     render();
   },
 
@@ -918,16 +960,12 @@ const forms = {
     if (R()) {
       const datos = { kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'), budget: d.get('budget').trim(), start: d.get('start').trim(), mode, commission, desc };
       const invitado = invite && company(invite);
-      const id = await servidor(async () => {
-        const nuevo = await acc.trabajo(datos);
-        if (invitado) await acc.mensaje(invitado.id, `Te propongo este trabajo: «${title}» (${datos.budget}, ${datos.zona}). Está en Trabajos con todos los detalles.`);
-        return nuevo;
-      }, { el: form, err: 'pj-err' });
-      if (!id) return;
+      const r = await servidor(() => acc.trabajo(datos, invitado?.id), { el: form, err: 'pj-err' });
+      if (!r) return;
       invite = null;
       clearDrafts(form);
-      toast(invitado ? `Enviado a ${invitado.name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.');
-      return go('trabajo-' + id);
+      toast(P.enviado(r, invitado ? `Enviado a ${invitado.name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.'));
+      return go(r.pendiente ? 'trabajos' : 'trabajo-' + r.id);
     }
     const id = uniqueId(slug(title), state.jobs);
     const j = {
@@ -956,9 +994,10 @@ const forms = {
     if (!j) return;
     if (msg.length < 10) return $('#ap-msg').focus();
     if (R()) {
-      if (!(await servidor(async () => { await acc.ofertar(j.id, j.by, msg); return true; }, { el: form }))) return;
+      const r = await servidor(() => acc.ofertar(j.id, msg), { el: form });
+      if (!r) return;
       clearDrafts(form);
-      return toast('Solicitud enviada. Le avisamos a quien publicó el trabajo.');
+      return toast(P.enviado(r, 'Solicitud enviada. Le avisamos a quien publicó el trabajo.'));
     }
     j.applicants.push({ by: state.me, msg, date: new Date().toISOString() });
     persist();
@@ -1020,9 +1059,11 @@ const forms = {
     if (!j) return;
     if (text.length < 8) return fail('rt-err', 'Escribe una frase para que sirva a otros socios.');
     if (R()) {
-      if (!(await servidor(async () => { await acc.valorar(j.id, Number(d.get('stars')) || 5, text); return true; }, { el: form, err: 'rt-err' }))) return;
+      const r = await servidor(() => acc.valorar(j.id, Number(d.get('stars')) || 5, text), { el: form, err: 'rt-err' });
+      if (!r) return;
       clearDrafts(form);
       closeModal();
+      if (r.pendiente) return toast(P.enviado(r));
       return toast('Valoración publicada. Gracias por cuidar el club.', { href: '#socio-' + (j.by === state.me ? j.assignedTo : j.by), label: 'Verla' });
     }
     state.reviews.push({ id: 'r' + Date.now().toString(36), to: j.by === state.me ? j.assignedTo : j.by, from: state.me, stars: Number(d.get('stars')) || 5, text, job: j.title, date: new Date().toISOString() });
@@ -1039,12 +1080,13 @@ const forms = {
     const text = d.get('text').trim();
     if (text.length < 10) return fail('co-err', 'Cuéntalo con un poco más de detalle para que los socios puedan responder.');
     if (R()) {
-      if (!(await servidor(async () => { await acc.publicar(d.get('cat') || 'obras', text, postFotos); return true; }, { el: form, err: 'co-err' }))) return;
+      const r = await servidor(() => acc.publicar(d.get('cat') || 'obras', text, postFotos), { el: form, err: 'co-err' });
+      if (!r) return;
       postFotos = [];
       filters.posts.cat = '';
       clearDrafts(form);
       closeModal();
-      toast('Publicado en la comunidad.');
+      toast(P.enviado(r, 'Publicado en la comunidad.'));
       return render();
     }
     const p = { id: 'p' + Date.now().toString(36), by: state.me, cat: d.get('cat') || 'obras', date: new Date().toISOString(), likes: [], comments: [], text, photos: postFotos };
@@ -1066,9 +1108,11 @@ const forms = {
     const text = d.get('text').trim();
     if (!p || !text) return;
     if (R()) {
+      const r = await servidor(() => acc.comentar(p.id, text), { el: form });
+      if (!r) return;
       clearDrafts(form);
       form.reset();
-      return servidor(() => acc.comentar(p.id, text), { el: form });
+      return r.pendiente ? toast(P.enviado(r)) : undefined;
     }
     p.comments.push({ by: state.me, text, date: new Date().toISOString() });
     persist();
@@ -1185,12 +1229,16 @@ async function upload(input) {
         : files.slice(0, Math.max(0, 12 - u.gallery.length)).map((f) => [f, 1100, 0.78]);
       if (!lotes.length) return toast('Ya tienes 12 fotos. Quita alguna para subir otras.');
       toast(lotes.length > 1 ? `Subiendo ${lotes.length} fotos…` : 'Subiendo la foto…');
+      const nuevas = [];
+      let r;
       for (const [f, max, q] of lotes) {
         const dataUrl = await readImage(f, max, q);
-        const ok = await servidor(() => acc.imagen(kind === 'logo' ? 'logo' : kind === 'cover' ? 'portada' : 'galeria', dataUrl));
-        if (!ok) return undefined;
+        r = await servidor(() => acc.imagen(kind === 'logo' ? 'logo' : kind === 'cover' ? 'portada' : 'galeria', dataUrl));
+        if (!r) return undefined;
+        nuevas.push(r);
       }
-      return toast('Foto guardada.');
+      if (kind === 'gallery') r = await servidor(() => acc.fotos(nuevas));
+      return r && toast(P.enviado(r, nuevas.length > 1 ? 'Fotos guardadas.' : 'Foto guardada.'));
     }
     if (kind === 'logo') u.logo = await readImage(files[0], 320, 0.85);
     else if (kind === 'cover') u.cover = await readImage(files[0], 1400, 0.8);
@@ -1274,6 +1322,11 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.dataset.upload) return upload(el);
+  if (el.dataset.solo) {
+    el.disabled = true;
+    if (await servidor(async () => { await acc.solo(el.dataset.solo, el.checked); return true; })) toast(el.checked ? 'Vale, de eso me encargo yo.' : 'Vale, te lo consulto siempre.');
+    return render();
+  }
   if (el.dataset.adm) {
     const antes = [...el.options].find((o) => o.defaultSelected)?.value;
     const ok = await servidor(() => (el.dataset.adm === 'plan' ? acc.plan(el.dataset.uid, el.value) : acc.rol(el.dataset.uid, el.value)), { el });
@@ -1290,7 +1343,7 @@ document.addEventListener('keydown', (e) => {
 
 /* menús que se despliegan (avisos, cuenta, crear) */
 function cerrarPops() {
-  document.querySelectorAll('.tb-pop .pop:not([hidden])').forEach((p) => { p.hidden = true; p.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'false'); });
+  document.querySelectorAll('.tb-pop .pop:not([hidden])').forEach((p) => { if (p.matches('.avs')) N.vistas(); p.hidden = true; p.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'false'); });
 }
 document.addEventListener('click', (e) => { if (!e.target.closest('.tb-pop') || e.target.closest('.pop a, .pop button')) cerrarPops(); }, true);
 
