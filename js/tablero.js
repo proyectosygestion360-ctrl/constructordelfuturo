@@ -286,7 +286,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=30" alt="" width="960" height="640"><video src="video/saludo.mp4?v=30" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=31" alt="" width="960" height="640"><video src="video/saludo.mp4?v=31" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

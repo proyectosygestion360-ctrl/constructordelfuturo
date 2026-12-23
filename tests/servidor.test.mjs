@@ -586,6 +586,7 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
 
   await falla(pide(vip1, 'publicacion', { id: 'pa', categoria: 'avisos', texto: 'Aviso a nombre del club' }), 'permission-denied');
   await falla(pide(vip1, 'publicacion', { id: '../x', categoria: 'dudas', texto: 'Una duda cualquiera' }), 'invalid-argument');
+  await D.doc('club/asistente').set({ solo: { publicacion: false, comentario: false } }); // Alex ha preferido decidir él
   const datos = { id: 'post1', categoria: 'obras', texto: 'Hemos acabado un baño en Inca.', fotos: ['https://malo.example/f.jpg', `http://127.0.0.1:9199/v0/b/x/o/${encodeURIComponent(`foro/${gratis.uid}/robada.jpg`)}?alt=media`] };
   const r = await pide(vip1, 'publicacion', datos);
   assert.deepEqual([r.pendiente, (await D.doc('foro/post1').get()).exists, (await pet(r.id)).datos.fotos], [true, false, []], 'no sale, y solo valen fotos suyas');
@@ -645,13 +646,15 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   assert.deepEqual(await pide(vip1, 'ficha', { campos }), { ok: true });
   assert.deepEqual((await D.doc(`socios/${vip1.uid}`).get()).data().zonas, ['Palma', 'Inca']);
 
-  // Si Alex lo pone en automático, lo limpio sale solo y lo raro le sigue llegando.
-  await D.doc('club/asistente').set({ solo: { comentario: true } });
+  // De serie, lo limpio de la comunidad sale solo y lo raro le sigue llegando.
+  await D.doc('club/asistente').delete();
+  const sola = await pide(vip2, 'publicacion', { id: 'post2', categoria: 'obras', texto: 'Hoy terminamos una terraza en Campos.', fotos: [] });
+  await espera(async () => (await D.doc('foro/post2').get()).exists, 'que la publicación salga sola');
+  assert.equal((await espera(async () => { const x = await pet(sola.id); return x.estado === 'aprobada' && x; }, 'que conste')).por, 'asistente');
   const [bien, raro] = [await pide(vip2, 'comentario', { post: 'post1', texto: 'Muy buen trabajo.' }), await pide(vip2, 'comentario', { post: 'post1', texto: 'Vaya estafador' })];
   await espera(async () => (await pet(bien.id)).estado === 'aprobada', 'que salga solo');
   await rev(raro.id);
   assert.equal((await pet(raro.id)).estado, 'pendiente');
-  await D.doc('club/asistente').delete();
 
   // Reuniones: avisa si dos se pisan. Lo que hace Alex sale directo.
   const fecha = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), ev = { para: 'todos', titulo: 'Café', fecha, hora: '10:00', dura: 60, lugar: 'Palma', invitados: [] };

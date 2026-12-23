@@ -86,7 +86,7 @@ export function bandeja(altasHtml) {
   return `<section class="pt-b" aria-labelledby="pt-h"><header><h2 id="pt-h">${n ? `Te toca decidir <em class="as-c">${n}</em>` : 'No tienes nada que decidir'}</h2>
       ${b.length > 1 ? `<button class="btn dark sm" type="button" data-act="pt-todas" data-ids="${b.map((p) => esc(p.id)).join(' ')}"><span>Aprobar las ${b.length} que veo bien</span></button>` : ''}</header>
     ${n ? `<p class="hint">Nadie lo ve hasta que tú lo apruebes.</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
-    : '<p class="hint">Cuando un socio quiera publicar algo o convocar una reunión, sale aquí con mi consejo. También te llega un correo.</p>'}
+    : '<p class="hint">Cuando un socio quiera convocar una reunión o pasar un trabajo, o vea algo raro en la comunidad, sale aquí con mi consejo. También te llega un correo.</p>'}
   </section>`;
 }
 
@@ -111,7 +111,7 @@ const MANDOS = [
   ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.'], ['reunion', 'Reuniones', 'Cafés, visitas a obra y videollamadas.']]],
   ['Trabajo', [['trabajo', 'Trabajos nuevos', 'Obras que se pasan y gente que buscan.'], ['oferta', 'Pedir un trabajo', 'Cuando un socio quiere la obra de otro.'], ['asignacion', 'Pasar un trabajo', 'Cuando eligen a quién dársela.'], ['valoracion', 'Valoraciones', 'Las estrellas y lo que cuentan.'], ['web', 'Páginas web', 'La página pública de cada empresa.']]],
 ];
-const DE_SERIE = { alta: true, ficha: true };
+const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true };
 export const lleva = (k) => ({ ...DE_SERIE, ...nube.admin.solo })[k] === true;
 export const mandos = () => `<article class="neo block pt-m"><h2>Qué hago yo solo</h2>
     <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre.</p>

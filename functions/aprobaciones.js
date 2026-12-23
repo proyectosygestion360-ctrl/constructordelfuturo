@@ -31,8 +31,8 @@ export const TIPOS = {
   ficha: { quiere: 'cambiar su ficha', ver: 'mi-ficha' },
   web: { quiere: 'publicar su página web', ver: 'mi-web', escribe: 'Tu página web ya está publicada' },
 };
-/** Lo que el asistente lleva solo mientras Alex no diga otra cosa: entrar en el club y completar la ficha. */
-const SOLO = { alta: true, ficha: true };
+/** Lo que el asistente lleva solo mientras Alex no diga otra cosa: entrar en el club, completar la ficha y charlar en la comunidad. */
+const SOLO = { alta: true, ficha: true, publicacion: true, comentario: true };
 export const llevaSolo = async (tipo) => ({ ...SOLO, ...(await db.doc('club/asistente').get()).data()?.solo })[tipo] === true;
 
 /** Cómo se hace cada cosa una vez aprobada. Cada módulo apunta aquí la suya. */

@@ -242,15 +242,10 @@ try {
   await s1.waitForSelector('form[data-form=post] textarea');
   await s1.fill('form[data-form=post] textarea', 'Terminamos hoy una reforma en Son Espanyolet. Gracias al equipo de Tubex por la fontanería.');
   await s1.click('form[data-form=post] [type=submit]');
-  await esperarTexto(s1, 'Enviado a Alex');
-  await s1.locator('.pt-mias li', { hasText: 'Son Espanyolet' }).waitFor({ timeout: 15000 });
-  await s1.captura('09-espera-a-alex');
+  await esperarTexto(s1, 'sale en unos segundos');
   await s2.goto(WEB + '#comunidad');
-  await s2.waitForTimeout(1500);
-  ok(await s2.getByText('Son Espanyolet').count() === 0, 'nadie la ve hasta que Alex la aprueba');
-  await aprueba('Son Espanyolet', '09a-te-toca-decidir');
   await esperarTexto(s2, 'Son Espanyolet');
-  ok(true, 'la publicación llega al otro socio en directo');
+  ok(true, 'la publicación sale sola y llega al otro socio en directo');
   await s2.locator('[data-act=like]').first().click();
   await s2.waitForTimeout(1500);
   await s1.captura('09-comunidad');
@@ -361,6 +356,8 @@ try {
   await s2.captura('10c-no-aprobado');
   await s2.click('[data-act=pt-vale]');
   ok(await s2.locator('.pt-mias').count() === 0, 'le llega el motivo y lo quita con un «Vale»');
+  await ad.locator('label[for=so-comentario]').click();
+  await esperarTexto(ad, 'te lo consulto siempre');
   await ad.locator('label[for=so-comentario]').click();
   await esperarTexto(ad, 'de eso me encargo yo');
   await ad.captura('10d-mandos');
