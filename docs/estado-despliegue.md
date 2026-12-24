@@ -1,8 +1,8 @@
 # Estado del despliegue
 
-- Fecha: 2026-12-23 22:33 UTC
-- Rama: claude/adoring-gates-znqx9u
+- Fecha: 2026-12-24 10:44 UTC
+- Rama: main
 - Proyecto de Google: constructor-del-futuro
-- Web: https://constructor-del-futuro--pruebas-ymr0g47n.web.app
+- Web: https://elclubdelconstructor.org
 - Región de datos: Madrid (europe-southwest1)
 - Prueba del servidor tras publicar: responde bien
