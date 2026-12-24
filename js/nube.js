@@ -288,7 +288,7 @@ function volcar() {
   });
 
   state.events = Object.entries({ ...raw.eventos.todos, ...raw.eventos.invitado, ...raw.eventos.mios }).map(([id, d]) => ({
-    id, by: d.autor, tipo: d.para === 'club' ? 'club' : 'socio', para: d.para === 'club' ? 'todos' : d.para, title: d.titulo, detalle: d.detalle || '',
+    id, by: d.autor, tipo: d.para === 'club' || d.club ? 'club' : 'socio', para: d.para === 'club' ? 'todos' : d.para, title: d.titulo, detalle: d.detalle || '',
     fecha: d.fecha, hora: d.hora, dura: d.dura || 60, lugar: d.lugar || '', enlace: d.enlace || '', date: d.creado ? iso(d.creado) : '',
     inv: d.invitados || [], van: d.van || [], noVan: d.noVan || [], cancelada: !!d.cancelada,
   }));

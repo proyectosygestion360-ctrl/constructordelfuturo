@@ -1121,7 +1121,7 @@ function feedTrabajos() {
 }
 function feedReuniones() {
   const l = quedadas();
-  return l.length ? l.map(eventPost).join('') : `<div class="empty neo">${icon('handshake', 28)}<h3>No hay ninguna reunión a la vista</h3><p>Un café es un buen comienzo.</p><button class="btn sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button></div>`;
+  return l.length ? l.map(eventPost).join('') : `<div class="empty neo">${icon('handshake', 28)}<h3>No hay ninguna reunión a la vista</h3>${G.convoca() ? '<p>Un café es un buen comienzo.</p><button class="btn sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button>' : '<p>Cuando el club convoque una, sale aquí.</p>'}</div>`;
 }
 
 export function feed(f) {
@@ -1208,7 +1208,7 @@ export function comunidad(f, fotos = [], elegida) {
             <a class="btn line sm" href="#socios"><span>Ver a todos</span></a>
           </div>
           <div class="neo block prox-c"><h2>Próxima reunión</h2>${prox ? `<p>${G.resumen(prox)}</p><button class="btn line sm" type="button" data-act="ev-ver" data-id="${prox.id}"><span>Ver y apuntarme</span></button>`
-            : `<p class="hint">No hay ninguna. Un café es un buen comienzo.</p><button class="btn line sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button>`}</div>
+            : G.convoca() ? '<p class="hint">No hay ninguna. Un café es un buen comienzo.</p><button class="btn line sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button>' : '<p class="hint">No hay ninguna todavía. Cuando el club convoque una, sale aquí.</p>'}</div>
           ${ayudan()}
           <div class="neo block norms">
             <h2>${icon('shield', 19)}Aquí se viene a sumar</h2>

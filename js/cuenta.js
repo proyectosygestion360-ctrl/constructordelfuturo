@@ -53,7 +53,30 @@ const conGoogle = (err) => {
   return nube.google ? `<button type="button" class="con-g" data-act="google" data-err="${err}"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Seguir con Google</span></button><p class="ac-or"><span>o con tu correo</span></p>` : '';
 };
 
-const pagina = (izq, der) => `<section class="page alta"><div class="wrap alta-grid">${izq}${der}</div></section>`;
+const pagina = (izq, der, cls = '') => `<section class="page alta ${cls}"><div class="wrap alta-grid">${izq}${der}</div></section>`;
+
+/* ---------- la ficha del alta: una pregunta por pantalla ---------- */
+export const preguntas = { n: 1, total: 4 };
+/** Deja a la vista solo la pregunta que toca, con su barra y su botón. */
+export function verPregunta(form) {
+  const { n, total } = preguntas;
+  form.querySelectorAll('[data-q]').forEach((s) => { s.hidden = Number(s.dataset.q) !== n; });
+  form.querySelector('.aq-p b').textContent = `Pregunta ${n} de ${total}`;
+  form.querySelectorAll('.aq-p i').forEach((x, i) => x.classList.toggle('on', i < n));
+  form.querySelector('.aq-n [data-act="alta-atras"]').hidden = n === 1;
+  form.querySelector('.aq-n [type=submit] span').textContent = n === total ? 'Firmar y entrar' : 'Siguiente';
+  form.querySelector('#al-err').hidden = true;
+}
+/** Lo que falta en una pregunta, dicho claro. Vacío si está bien. */
+export function faltaEn(n, d) {
+  const t = (k) => String(d.get(k) || '').trim();
+  if (n === 1) return t('name').length < 2 ? 'Escribe el nombre de tu empresa.' : '';
+  if (n === 2) return d.getAll('gremios').length ? '' : 'Marca al menos un trabajo de los que haces.';
+  if (n === 3) return !t('zona') ? 'Elige tu municipio.' : !t('hasta') ? 'Dinos hasta dónde vas a trabajar.' : '';
+  if (t('signer').length < 5) return 'Escribe tu nombre y tus apellidos.';
+  if (!d.get('ok')) return 'Para entrar hay que firmar las 10 normas: toca el primer cuadro.';
+  return d.get('legal') ? '' : 'Falta aceptar las condiciones y la privacidad: toca el segundo cuadro.';
+}
 
 /* ---------- alta en tres pasos ---------- */
 export function alta() {
@@ -88,31 +111,43 @@ export function alta() {
         </div>
       </div>`);
   }
-  const admin = ['admin', 'moderador'].includes(nube.rol);
+  const admin = ['admin', 'moderador'].includes(nube.rol), q = preguntas.n;
   return pagina(porque(admin ? 'La ficha de <em>tu empresa</em>' : 'Tu ficha y tu <em>firma</em>', admin
     ? 'Ya administras el club con esta cuenta. Esta ficha es aparte y opcional: rellénala solo si quieres que tu empresa salga en el directorio como una más.'
     : 'Lo último: cuéntanos quién eres y firma el decálogo. En cuanto lo firmes, ya estás dentro.'),
-    `<form class="neo block form" data-form="alta" novalidate>
-      ${admin ? `<p class="aviso-admin"><b>Estás dentro como administrador.</b> Para aprobar altas, planes y solicitudes ve al <a href="#admin">panel de administración</a>. No necesitas esta ficha para administrar.</p>` : pasos(3)}
-      <h2>${admin ? 'Ficha de empresa (opcional)' : 'Crea tu ficha'}</h2>
-      <div class="f"><label for="al-name">Nombre de tu empresa o tu nombre</label><input id="al-name" name="name" type="text" maxlength="80" placeholder="Reformas García" autocomplete="organization" required></div>
-      <fieldset class="segf small">
-        <legend>¿Qué eres?</legend>
-        <label for="al-type-emp"><input type="radio" id="al-type-emp" name="type" value="empresa" checked><span><b>Empresa</b></span></label>
-        <label for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
-      </fieldset>
-      ${camposOficio('al', [], (i) => icon(i, 15))}
-      ${camposZona('al')}
-      <fieldset class="sign">
-        <legend>${icon('shield', 17)}Tu firma del decálogo</legend>
-        <div class="f"><label for="al-signer">Nombre y apellidos de quien firma</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" value="${esc(/\S \S/.test(u.displayName || '') ? u.displayName : '')}" required></div>
-        <label class="check" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 14)}</i><span>Firmo el <a class="textlink" href="#decalogo" target="_blank">Decálogo del Constructor</a> y me comprometo con la <b>honestidad</b>, el <b>buen hacer</b> y la <b>transparencia</b>. Me llega una copia en PDF a mi correo.</span></label>
-      </fieldset>
-      <label class="check" for="al-legal"><input id="al-legal" name="legal" type="checkbox" required><i>${icon('check', 14)}</i><span>He leído y acepto las <a class="textlink" href="#condiciones" target="_blank">condiciones de uso</a> y la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
-      <label class="check" for="al-com"><input id="al-com" name="com" type="checkbox"><i>${icon('check', 14)}</i><span>Quiero recibir por correo las novedades y los eventos del club. <small>Opcional. Lo puedes quitar cuando quieras.</small></span></label>
-      <p class="err" id="al-err" role="alert" hidden></p>
-      <div class="actions">${btn('Firmar y entrar', 'type="submit"', 'lg block')}</div>
-    </form>`);
+    `<form class="neo block form aq" data-form="alta" novalidate>
+      ${admin ? `<p class="aviso-admin"><b>Estás dentro como administrador.</b> Para aprobar altas, planes y solicitudes ve al <a href="#admin">panel de administración</a>. No necesitas esta ficha para administrar.</p>` : ''}
+      <div class="aq-p"><b role="status">Pregunta ${q} de ${preguntas.total}</b><span aria-hidden="true">${[1, 2, 3, 4].map((x) => `<i class="${x <= q ? 'on' : ''}"></i>`).join('')}</span></div>
+      <section data-q="1" ${q === 1 ? '' : 'hidden'}>
+        <h2 tabindex="-1">¿Cómo se llama tu empresa?</h2>
+        <div class="f"><label for="al-name">Si trabajas a tu nombre, pon tu nombre</label><input id="al-name" name="name" type="text" maxlength="80" placeholder="Reformas García" autocomplete="organization" required></div>
+        <fieldset class="cg"><legend>¿Qué eres?</legend><div class="op">
+          <label class="pick" for="al-type-emp"><input type="radio" id="al-type-emp" name="type" value="empresa" checked><span><b>Empresa</b></span></label>
+          <label class="pick" for="al-type-aut"><input type="radio" id="al-type-aut" name="type" value="autonomo"><span><b>Autónomo</b></span></label>
+        </div></fieldset>
+      </section>
+      <section data-q="2" ${q === 2 ? '' : 'hidden'}>
+        <h2 tabindex="-1">¿Qué trabajos haces?</h2>
+        <p class="aq-s">Toca todos los que hagas.</p>
+        ${camposOficio('al', [], (i) => icon(i, 20))}
+      </section>
+      <section data-q="3" ${q === 3 ? '' : 'hidden'}>
+        <h2 tabindex="-1">¿Dónde trabajas?</h2>
+        ${camposZona('al')}
+      </section>
+      <section data-q="4" ${q === 4 ? '' : 'hidden'}>
+        <h2 tabindex="-1">Firma y ya estás dentro</h2>
+        <div class="f"><label for="al-signer">Tu nombre y apellidos</label><input id="al-signer" name="signer" type="text" maxlength="80" placeholder="Marta García Pons" autocomplete="name" value="${esc(/\S \S/.test(u.displayName || '') ? u.displayName : '')}" required></div>
+        <label class="check ck" for="al-ok"><input id="al-ok" name="ok" type="checkbox" required><i>${icon('check', 18)}</i><span><b>Firmo las 10 normas del club</b> y me comprometo a cumplirlas. Me llega una copia en PDF a mi correo. <a class="textlink" href="#decalogo" target="_blank">Leer las normas</a></span></label>
+        <label class="check ck" for="al-legal"><input id="al-legal" name="legal" type="checkbox" required><i>${icon('check', 18)}</i><span><b>He leído y acepto</b> las <a class="textlink" href="#condiciones" target="_blank">condiciones de uso</a> y la <a class="textlink" href="#privacidad" target="_blank">política de privacidad</a>.</span></label>
+        <label class="check ck" for="al-com"><input id="al-com" name="com" type="checkbox"><i>${icon('check', 18)}</i><span>Quiero recibir por correo las novedades y los eventos del club. <small>Este no es obligatorio.</small></span></label>
+      </section>
+      <div class="aq-n">
+        <p class="err" id="al-err" role="alert" hidden></p>
+        <button type="button" class="aq-a" data-act="alta-atras" ${q === 1 ? 'hidden' : ''}>Atrás</button>
+        ${btn(q === preguntas.total ? 'Firmar y entrar' : 'Siguiente', 'type="submit"', 'lg block')}
+      </div>
+    </form>`, 'solo');
 }
 
 /* ---------- el enlace del correo: confirma y sigue ---------- */

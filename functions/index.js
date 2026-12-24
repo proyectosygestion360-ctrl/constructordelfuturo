@@ -518,13 +518,14 @@ async function quierenReuniones(uids) {
 
 /**
  * Apuntar algo en el calendario. «para» dice quién lo ve:
- * todos los socios, los invitados, solo uno mismo, o una reunión oficial del club (equipo).
+ * todos los socios, los invitados, solo uno mismo, o una reunión oficial del club.
+ * Convocar a otros, solo el administrador; un socio apunta cosas para él.
  */
 export const crearEvento = onCall(conCorreo, async (req) => {
   const a = socioActivo(req);
   const d = req.data || {};
   const para = deLista(d.para, ['todos', 'invitados', 'yo', 'club'], 'quién lo ve');
-  if (para === 'club' && !['admin', 'moderador'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Las reuniones del club las convoca el equipo.');
+  if (para !== 'yo' && a.token.rol !== 'admin') throw new HttpsError('permission-denied', 'Las reuniones las convoca el club. Tú puedes apuntar cosas en tu agenda.');
   const fecha = texto(d.fecha, 'día', { max: 10 });
   const t = Date.parse(`${fecha}T12:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== fecha) throw new HttpsError('invalid-argument', 'Revisa el día.');
@@ -551,7 +552,7 @@ export const crearEvento = onCall(conCorreo, async (req) => {
   const e = {
     autor: a.uid, para, titulo: texto(d.titulo, 'qué es', { min: 3, max: 90 }), detalle: opcional(d.detalle, 800),
     fecha, hora, dura: deLista(Number(d.dura), DURACIONES, 'cuánto dura'), lugar: opcional(d.lugar, 120), enlace,
-    invitados,
+    invitados, ...(para === 'yo' ? {} : { club: true }),
   };
   if (!['yo'].includes(para) && !e.lugar && !e.enlace) throw new HttpsError('invalid-argument', 'Di dónde es, o pon el enlace de la videollamada.');
   // Lo que solo ve uno mismo se apunta y ya está. Una reunión con más gente pasa por Alex.
@@ -567,7 +568,7 @@ HACER.reunion = async (uid, d) => {
   const { invitados } = d, e = { ...d, van: [uid], noVan: [], cancelada: false, creado: ahora() };
   const ref = await db.collection('eventos').add(e);
   if (invitados.length) {
-    const quien = (await db.doc(`socios/${uid}`).get()).data()?.nombre || 'Un socio del club';
+    const quien = e.club ? 'El Club del Constructor' : (await db.doc(`socios/${uid}`).get()).data()?.nombre || 'Un socio del club';
     const correos = await quierenReuniones(invitados);
     await Promise.all(correos.map((to) => enviar({
       a: to,

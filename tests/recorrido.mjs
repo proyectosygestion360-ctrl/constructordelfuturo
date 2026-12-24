@@ -64,9 +64,10 @@ async function registrar(p, email, espera = '#al-name') {
 }
 
 async function alta(p, nombre, gremio = 'reformas', zona = 'Palma') {
-  await p.fill('#al-name', nombre);
-  await p.check(`#al-g-${gremio}`, { force: true });
-  await p.selectOption('#al-zona', zona);
+  const sigue = () => p.click('form[data-form=alta] [type=submit]'); // una pregunta por pantalla
+  await p.fill('#al-name', nombre); await sigue();
+  await p.check(`#al-g-${gremio}`, { force: true }); await sigue();
+  await p.selectOption('#al-zona', zona); await p.click('label[for=al-h-pueblo]'); await sigue();
   await p.fill('#al-signer', 'Persona Firmante Prueba');
   await p.check('#al-ok', { force: true });
   await p.check('#al-legal', { force: true });
@@ -252,28 +253,34 @@ try {
 
   paso('Calendario y reuniones');
   await s1.goto(WEB + '#reuniones');
+  await esperarTexto(s1, 'Las convoca el club');
+  ok(await s1.locator('main [data-act=ev-nuevo]').count() === 0, 'un socio no tiene botón de convocar reuniones');
+  await s1.goto(WEB + '#calendario');
   await s1.locator('.ag-head [data-act=ev-nuevo]').click();
-  await s1.locator('.ev-para label', { hasText: 'Con invitación' }).click();
-  await s1.fill('#ev-title', 'Ver los baños de Son Espanyolet');
-  await s1.fill('#ev-fecha', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
-  await s1.fill('#ev-hora', '09:30');
-  await s1.locator('.ev-socios label', { hasText: 'Tubex' }).click();
-  await s1.fill('#ev-lugar', 'Palma');
+  ok(await s1.locator('.ev-para, .ev-inv').count() === 0 && !(await s1.locator('#ev-enlace').isVisible()), 'lo que apunta un socio en su agenda es solo suyo');
+  await s1.fill('#ev-title', 'Comprar azulejos');
+  await s1.fill('#ev-fecha', new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10));
+  await s1.captura('09a-apuntar');
   await s1.click('form[data-form=evento] [type=submit]');
-  await esperarTexto(s1, 'Enviado a Alex');
-  await s1.locator('.pt-mias li', { hasText: 'Ver los baños' }).waitFor({ timeout: 15000 });
-  await ad.goto(WEB + '#panel');
-  await ad.locator('.pide-n', { hasText: 'Ver los baños' }).locator('.pt-dice.si').waitFor({ timeout: 25000 });
-  ok(await ad.$$eval('.ncard', (l) => l.every((c) => [...c.querySelectorAll('*')].every((e) => !e.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 1))), 'lo que toca decidir sale en el inicio, sin cortarse');
-  await ad.captura('09a-inicio-decidir');
-  await aprueba('Ver los baños de Son Espanyolet');
+  await esperarTexto(s1, 'Guardado en tu calendario');
+  await ad.goto(WEB + '#reuniones');
+  await ad.locator('.ag-head [data-act=ev-nuevo]').click();
+  await ad.locator('.ev-para label', { hasText: 'Con invitación' }).click();
+  await ad.fill('#ev-title', 'Ver los baños de Son Espanyolet');
+  await ad.fill('#ev-fecha', new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10));
+  await ad.fill('#ev-hora', '09:30');
+  for (const t of ['Tubex', 'Nivelia']) await ad.locator('.ev-socios label', { hasText: t }).click();
+  await ad.fill('#ev-lugar', 'Palma');
+  await ad.click('form[data-form=evento] [type=submit]');
+  await esperarTexto(ad, 'Reunión convocada');
   await s2.goto(WEB + '#reuniones');
   await esperarTexto(s2, 'Ver los baños de Son Espanyolet');
   await s2.captura('09b-reuniones');
+  await s1.goto(WEB + '#reuniones');
   await s2.locator('.reu', { hasText: 'Son Espanyolet' }).locator('[data-r=si]').click();
   await esperarTexto(s2, 'Apuntado');
   await s1.locator('.reu', { hasText: '2 van' }).waitFor({ timeout: 15000 });
-  ok(true, 'un socio invita, el otro contesta y se ve en directo');
+  ok(true, 'Alex invita, el socio contesta y se ve en directo');
   await s1.goto(WEB + '#calendario');
   await s1.locator('.cd-l i', { hasText: 'Ver los baños' }).first().waitFor({ timeout: 15000 });
   await s1.captura('09c-calendario');
@@ -365,6 +372,10 @@ try {
   await ad.goto(WEB + '#asistente');
   await esperarTexto(ad, 'Que hablen');
   await ad.captura('10b-que-hablen');
+  await ad.goto(WEB + '#panel');
+  await ad.locator('.pide-n', { hasText: 'Nos encaja por fechas' }).locator('.pt-dice').waitFor({ timeout: 25000 });
+  ok(await ad.$$eval('.ncard', (l) => l.every((c) => [...c.querySelectorAll('*')].every((e) => !e.offsetParent || e.getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 1))), 'lo que toca decidir sale en el inicio, sin cortarse');
+  await ad.captura('09a-inicio-decidir');
   await aprueba('Nos encaja por fechas');
   await esperarTexto(s1, 'Nos encaja por fechas');
   ok(true, 'la oferta llega al autor');

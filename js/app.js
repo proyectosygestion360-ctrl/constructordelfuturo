@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=40';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=41';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -196,7 +196,7 @@ function pintar(route, html, shell) {
   if (recien) toast(recien, { href: /ha subido un vídeo\.$/.test(recien) ? '#panel' : '#comunidad', label: 'Verlo' });
   if (menuAbierto) abreMenu($('#nav .nav'), true, true);
   $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
-  if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', false, h), { mid: true }) });
+  if (shell === 'app') startBarra({ aviso: toast, abrir: (d, h) => openModal(G.nuevoModal(d, '', h), { mid: true }) });
   applyDrafts();
   syncJobForm();
 
@@ -308,6 +308,17 @@ function clearDrafts(form) {
 
 /** En la hoja de elegir quién hace un trabajo: dice qué porcentaje falta y lleva a él. */
 function faltaTrato([campo, t]) { fail('tr-err', t); campo.focus(); campo.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+/** Cambia de pregunta en el alta y la enseña desde arriba. El botón de atrás del móvil también vale. */
+function irPregunta(n) {
+  const form = document.querySelector('form[data-form="alta"].aq');
+  C.preguntas.n = n;
+  if (!form) return;
+  C.verPregunta(form);
+  window.scrollTo(0, 0);
+  form.querySelector('[data-q]:not([hidden]) h2')?.focus({ preventScroll: true });
+}
+addEventListener('popstate', (e) => { if (document.querySelector('form[data-form="alta"].aq')) irPregunta(e.state?.pregunta || 1); });
+
 function fail(id, text) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -482,7 +493,7 @@ const actions = {
     if (innerWidth < 1000) view.querySelector('.ag-dia')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   },
   'reu-ver'(el) { G.ui.ver = el.dataset.ver; render(); },
-  'ev-nuevo'(el) { openModal(G.nuevoModal(el.dataset.dia, el.dataset.id, !!el.dataset.club), { mid: true }); },
+  'ev-nuevo'(el) { openModal(G.nuevoModal(el.dataset.dia, el.dataset.id), { mid: true }); },
   'ev-ver'(el) { const e = G.evento(el.dataset.id); if (e) openModal(G.verModal(e)); },
   async 'ev-ir'(el) {
     const e = G.evento(el.dataset.id);
@@ -806,6 +817,7 @@ const actions = {
   'ct-anadir'() { if (K.borrador.pagos.length < 8) K.borrador.pagos.push({ concepto: '', pct: '' }); pintarPagos(); document.querySelector('#ct-pagos li:last-child input')?.focus(); },
   'ct-quitar'(el) { K.borrador.pagos.splice(Number(el.dataset.i), 1); pintarPagos(); },
   'ct-corregir'(el) { Object.assign(K.borrador, { id: el.dataset.id, editar: true, pagos: [] }); render(); window.scrollTo(0, 0); },
+  'alta-atras'() { if (history.state?.pregunta === C.preguntas.n) history.back(); else irPregunta(Math.max(1, C.preguntas.n - 1)); },
   'ct-dejar'() { document.querySelectorAll('form[data-form="contrato"]').forEach(clearDrafts); Object.assign(K.borrador, { id: '', editar: false, pagos: [] }); render(); window.scrollTo(0, 0); },
   async 'ct-pagado'(el) { await servidor(() => acc.contrato('avanzarContrato', { id: el.dataset.id, accion: 'pagado', i: Number(el.dataset.i) }), { el }); },
   async 'ct-terminar'(el) {
@@ -964,12 +976,13 @@ const forms = {
     if (R()) {
       const name = d.get('name').trim();
       const signer = d.get('signer').trim();
-      if (name.length < 2) return fail('al-err', 'Escribe el nombre de tu empresa.');
-      if (!f.gremios.length) return fail('al-err', 'Marca al menos un trabajo de los que haces.');
-      if (!d.get('zona')) return fail('al-err', 'Elige tu municipio.');
-      if (signer.length < 5) return fail('al-err', 'Escribe el nombre y los apellidos de quien firma el decálogo.');
-      if (!d.get('ok')) return fail('al-err', 'Para entrar hay que firmar el decálogo: marca la casilla.');
-      if (!d.get('legal')) return fail('al-err', 'Marca que aceptas las condiciones de uso y la política de privacidad.');
+      // Una pregunta por pantalla: «Siguiente» mira solo la que se ve; al final, todas.
+      const n = C.preguntas.n, ultima = n === C.preguntas.total;
+      for (let i = ultima ? 1 : n; i <= n; i++) {
+        const falta = C.faltaEn(i, d);
+        if (falta) { if (i !== n) irPregunta(i); return fail('al-err', falta); }
+      }
+      if (!ultima) { irPregunta(n + 1); History.prototype.pushState.call(history, { pregunta: n + 1 }, ''); return; }
       const ok = await servidor(async () => {
         await acc.alta({
           nombre: name, tipo: d.get('type'), ...f, firma: signer,
@@ -980,6 +993,7 @@ const forms = {
       }, { el: form, err: 'al-err' });
       if (!ok) return;
       clearDrafts(form);
+      C.preguntas.n = 1;
       toast('Decálogo firmado. Ya estás dentro del club.', { href: '#mi-ficha', label: 'Completar mi ficha' });
       go(after && after !== 'alta' ? after : 'panel');
       after = null;

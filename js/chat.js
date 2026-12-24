@@ -238,6 +238,7 @@ export function crearCharla(raiz, o) {
       if (v('nombre').length < 2) return error(f, 'Escribe el nombre de tu empresa.', f.elements.nombre);
       const campos = leerCampos(f);
       if (!campos.gremios.length) return error(f, 'Marca al menos un trabajo de los que haces.', f.querySelector('[data-cg-todo]'));
+      if (!f.elements.hasta.value) return error(f, 'Dinos hasta dónde vas a trabajar.', f.elements.hasta[0]);
       if (!/\S+\s+\S+/.test(v('firma'))) return error(f, 'Escribe nombre y apellidos de quien firma.', f.elements.firma);
       if (correoMal(v('email'))) return error(f, 'Escribe un correo válido. Ahí te mandamos el enlace para entrar.', f.elements.email);
       if (!f.elements.normas.checked) return error(f, 'Para entrar hay que firmar las 10 normas. Marca la casilla.', f.elements.normas);

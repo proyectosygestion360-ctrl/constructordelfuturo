@@ -95,7 +95,7 @@ const cosas = () => (enClub()
     ['a href="#comunidad"', 'megaphone', 'Escribir un aviso', 'Sale a nombre del club'],
     ['button data-act="copiar-alta"', 'user', 'Invitar a un constructor', 'Copia el enlace para darse de alta']]
   : [['a href="#publicar"', 'briefcase', 'Pasar un trabajo', 'Lo hablas con Alex'],
-    ['button data-act="ev-nuevo"', 'handshake', 'Convocar una reunión', 'Un café, una visita o una videollamada'],
+    ['button data-act="ev-nuevo"', 'calendar', 'Apuntar algo en mi agenda', 'Una nota tuya. No la ve nadie más'],
     ['a href="#comunidad"', 'chat', 'Escribir en la comunidad', 'Pregunta o enseña una obra']]);
 const cosasHtml = () => cosas().map(([t, ic, b, s]) => {
   const tag = t.split(' ')[0];
@@ -286,13 +286,13 @@ export function panel() {
           ${nuevo ? primeros([
             [comp.todo.length < 4, 'Completa tu ficha', 'Con fotos y teléfono. Es lo que verán clientes y socios.', 'a href="#mi-ficha"'],
             [publicado, 'Preséntate', 'Di en la comunidad quién eres y qué haces.', 'button type="button" data-act="escribir" data-cat="presentaciones"'],
-            [quedado, 'Conoce a alguien', 'Apúntate a una reunión, o convoca tú un café.', 'a href="#reuniones"'],
+            [quedado, 'Conoce a alguien', 'Mira las reuniones del club y di si vas.', 'a href="#reuniones"'],
           ]) : filaSocios}
           ${nuevo && !libres.length ? filaSocios : filaTrabajos}
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=40" alt="" width="960" height="640"><video src="video/saludo.mp4?v=40" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=41" alt="" width="960" height="640"><video src="video/saludo.mp4?v=41" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

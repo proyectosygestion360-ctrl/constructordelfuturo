@@ -1731,3 +1731,29 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
   .pasos li:not(.ahora) { flex: 0 0 auto; }
   .pasos li:not(.ahora) span { display: none; }
 }
+
+/* El alta, una pregunta por pantalla: letra grande, opciones grandes y un solo botón amarillo, siempre a la vista. */
+.alta .aq { gap: 22px; padding: 30px 30px 0; }
+.alta .aq section { display: grid; gap: 20px; }
+.alta .aq section[hidden], .aq-a[hidden] { display: none; }
+.alta .aq h2 { margin: 0; font-size: clamp(30px, 3vw, 36px); outline: 0; }
+.alta .aq .aq-s { margin: -8px 0 0; font-size: 18px; color: #55555B; }
+.alta .aq [data-q="2"] .cg legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.alta .aq .cg, .alta .aq .cz { margin: 0; }
+.aq-p { display: grid; gap: 10px; } .aq-p b { font-size: 16px; font-weight: 620; color: #55555B; }
+.aq-p span { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .aq-p i { height: 7px; border-radius: 99px; background: #D5D6DC; transition: background .35s; } .aq-p i.on { background: #17171A; }
+.alta .form .f label { font-size: 17px; line-height: 1.35; }
+.alta .form .f input, .alta .form .f select { height: 62px; padding-inline: 18px; border-radius: 20px; background-color: #fff; box-shadow: inset 0 0 0 1.5px #B9BAC2; font-size: 18px; color: #17171A; }
+.alta .form .f input::placeholder { color: #8B8C95; }
+.alta .form .f input:focus, .alta .form .f select:focus { box-shadow: inset 0 0 0 2.5px #17171A; outline: 0; }
+.check.ck { gap: 14px; padding: 16px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1.5px #B9BAC2; font-size: 16px; line-height: 1.45; transition: background .2s, box-shadow .2s; }
+.check.ck i { width: 32px; height: 32px; margin: 0; border-radius: 11px; background: #fff; box-shadow: inset 0 0 0 2px #8B8C95; }
+.check.ck:has(input:checked) { background: #FFF4D2; box-shadow: inset 0 0 0 2.5px #17171A; } .check.ck input:checked + i { background: #17171A; }
+.check.ck small { margin-left: 0; font-size: 15px; }
+.alta .form h2 { font-size: clamp(26px, 2.6vw, 30px); } .alta .form .hint { font-size: 16px; } .alta .form .btn.lg { min-height: 64px; font-size: 19px; }
+.aq-n { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 -30px; padding: 16px 30px 24px; border-radius: 0 0 30px 30px; background: rgba(246, 246, 249, .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -1px 0 rgba(23, 23, 26, .1); }
+.aq-n .err { flex: 1 0 100%; margin: 0; font-size: 16px; }
+.aq-n .btn { flex: 1; width: auto; min-height: 64px; font-size: 19px; }
+.aq-a { flex: none; min-height: 64px; padding: 0 24px; border: 0; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px #B9BAC2; font: inherit; font-size: 17px; font-weight: 600; color: #17171A; cursor: pointer; }
+@media (max-width: 900px) { .alta.solo .why { display: none; } }
+@media (max-width: 640px) { .alta .aq { padding: 22px 18px 0; } .aq-n { margin: 0 -18px; padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); } .aq-a { padding: 0 20px; } }

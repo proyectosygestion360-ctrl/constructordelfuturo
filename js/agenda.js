@@ -1,6 +1,6 @@
 // Calendario y reuniones de los socios.
-// Un evento puede ser del club (lo convoca el equipo), de los socios (abierto o con invitados)
-// o solo de quien lo apunta.
+// Las reuniones las convoca solo el administrador: del club o con invitados.
+// Un socio se apunta a ellas y puede guardar notas que solo ve él.
 import { state, me, company } from './store.js';
 import { icon, avatar, esc } from './ui.js';
 import { nube } from './nube.js';
@@ -26,6 +26,8 @@ const dia = () => ui.dia || hoy();
 const mes = () => ui.mes || dia().slice(0, 7);
 
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
+/** Convocar, solo el administrador (el servidor también lo comprueba). */
+export const convoca = () => nube.rol === 'admin';
 const orden = (a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora);
 /** Solo lo que puedo ver: con la base real ya lo filtra el servidor; en la demo, aquí. */
 const mios = () => state.events.filter((e) => e.para === 'todos' || e.by === yo() || e.inv.includes(yo()));
@@ -43,7 +45,7 @@ export const pendientes = () => {
 };
 
 const quien = (e) => (e.tipo === 'club' ? 'El club' : e.by === me()?.id ? 'Tú' : company(e.by)?.name || 'Un socio');
-const clase = (e) => `${e.para === 'yo' ? 'mio' : e.tipo === 'club' ? 'club' : 'socios'}${e.cancelada ? ' anulada' : ''}${e.noVan.includes(yo()) ? ' novoy' : ''}`;
+const clase = (e) => `${e.para === 'yo' ? 'mio' : e.para === 'invitados' ? 'socios' : 'club'}${e.cancelada ? ' anulada' : ''}${e.noVan.includes(yo()) ? ' novoy' : ''}`;
 const horas = (e) => {
   if (e.dura >= 480) return 'Todo el día';
   const f = fin(e);
@@ -107,18 +109,18 @@ export function calendario() {
           <button type="button" class="ag-hoy" data-act="cal-hoy">Hoy</button>
           <button type="button" class="ag-b sig" data-act="cal-mes" data-n="1" aria-label="Mes siguiente">${icon('arrow', 18)}</button>
         </div>
-        ${nuevo('Añadir al calendario', sel)}
+        ${nuevo(convoca() ? 'Añadir al calendario' : 'Apuntar algo mío', sel)}
       </header>
       <div class="ag-grid">
         <div class="cal">
           <div class="cal-d" aria-hidden="true">${DIAS.map((d) => `<span>${d}</span>`).join('')}</div>
           <div class="cal-m">${celdas}</div>
-          <ul class="cal-ley"><li class="club">Del club</li><li class="socios">Con socios</li><li class="mio">Solo tuyo</li></ul>
+          <ul class="cal-ley"><li class="club">Del club</li><li class="socios">Con invitación</li><li class="mio">Solo tuyo</li></ul>
         </div>
         <aside class="ag-dia">
           <header><small>${sel === hoy() ? 'Hoy' : sel === mas(hoy(), 1) ? 'Mañana' : 'Día elegido'}</small><h2>${largo(sel)}</h2></header>
           ${lista.length ? `<ul class="ev-l">${lista.map(fila).join('')}</ul>` : '<p class="ag-libre">No tienes nada este día.</p>'}
-          <button type="button" class="ag-mas" data-act="ev-nuevo" data-dia="${sel}">${icon('plus', 16)}Añadir algo este día</button>
+          <button type="button" class="ag-mas" data-act="ev-nuevo" data-dia="${sel}">${icon('plus', 16)}${convoca() ? 'Añadir algo' : 'Apuntar algo mío'} este día</button>
           ${luego.length ? `<h3>Después</h3><ul class="ev-l">${luego.map((e) => fila(e).replace('<span class="ev-h">', `<span class="ev-h"><small>${fecha(e.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</small>`)).join('')}</ul>` : ''}
         </aside>
       </div>
@@ -132,7 +134,7 @@ function tarjeta(e) {
   return `<article class="reu ${clase(e)}">
     <button type="button" class="reu-f" data-act="ev-ver" data-id="${e.id}" aria-label="Ver ${esc(e.title)}"><small>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}</small></button>
     <div class="reu-c">
-      <p class="reu-q">${e.cancelada ? 'Anulada' : e.tipo === 'club' ? 'Reunión del club' : `${e.para === 'todos' ? 'Abierta a todos' : 'Con invitación'} · ${esc(quien(e))}`}</p>
+      <p class="reu-q">${e.cancelada ? 'Anulada' : e.para === 'invitados' ? `Con invitación · ${esc(quien(e))}` : 'Reunión del club'}</p>
       <h3><button type="button" data-act="ev-ver" data-id="${e.id}">${esc(e.title)}</button></h3>
       <ul class="facts"><li>${icon('clock', 15)}${horas(e)}</li>${e.lugar ? `<li>${icon('pin', 15)}${esc(e.lugar)}</li>` : ''}${enlaceOk(e.enlace) ? `<li>${icon('chat', 15)}Videollamada</li>` : ''}</ul>
       ${van(e)}
@@ -150,16 +152,17 @@ export function reuniones() {
   const lista = { proximas: fut, invitaciones: pend, pasadas: hechas }[ui.ver] || fut;
   const sig = fut.find((e) => e.van.includes(me().id)) || fut.find((e) => e.tipo === 'club') || fut[0];
   const nada = {
-    proximas: vacio('Todavía no hay reuniones', 'Cuando el club o un socio convoque una, sale aquí. También puedes convocarla tú: un café, una visita a obra o una videollamada.', nuevo('Convocar una reunión')),
-    invitaciones: vacio('No tienes invitaciones por contestar', 'Si un socio te invita a una reunión, la verás aquí y te llega un correo.'),
+    proximas: convoca() ? vacio('Todavía no hay reuniones', 'Pon día, hora y sitio, y les llega a todos los socios. O invita solo a quien tú elijas.', nuevo('Convocar una reunión'))
+      : vacio('Todavía no hay reuniones', 'Las convoca el club. Cuando haya una, sale aquí y te avisamos para que digas si vas.'),
+    invitaciones: vacio('No tienes invitaciones por contestar', 'Si el club te invita a una reunión, la verás aquí y te llega un correo.'),
     pasadas: vacio('Aquí se guardan las que ya pasaron', 'Aún no hay ninguna.'),
   }[ui.ver];
   return `<section class="page ag">
     <div class="wrap">
-      <header class="ag-head"><h1><span>Reuniones</span></h1><p class="ag-sub">Queda con otros socios: en obra, tomando un café o por videollamada.</p>${nuevo('Convocar reunión')}</header>
+      <header class="ag-head"><h1><span>Reuniones</span></h1><p class="ag-sub">${convoca() ? 'Reúne a los socios: en obra, tomando un café o por videollamada.' : 'Las convoca el club. Tú solo dices si vas.'}</p>${convoca() ? nuevo('Convocar reunión') : ''}</header>
       ${sig ? `<article class="reu-hero">
         <div class="rh-f"><small>${falta(sig)}</small><b>${sig.dura >= 480 ? 'Todo el día' : sig.hora}</b></div>
-        <div class="rh-c"><p>${sig.tipo === 'club' ? 'Reunión del club' : 'La siguiente'}</p><h2>${esc(sig.title)}</h2>
+        <div class="rh-c"><p>${sig.para === 'invitados' ? 'Con invitación' : 'Reunión del club'}</p><h2>${esc(sig.title)}</h2>
           <span class="rh-l">${sig.lugar ? `${icon('pin', 16)}${esc(sig.lugar)}` : enlaceOk(sig.enlace) ? `${icon('chat', 16)}Por videollamada` : esc(quien(sig))}</span></div>
         <div class="rh-a">${enlaceOk(sig.enlace) ? `<a class="btn" href="${esc(sig.enlace)}" target="_blank" rel="noopener noreferrer"><span>Entrar a la videollamada</span></a>` : ''}
           <button type="button" class="btn glassy" data-act="ev-ver" data-id="${sig.id}"><span>Ver detalles</span></button></div>
@@ -176,7 +179,7 @@ export function verModal(e) {
   const l = e.van.map(company).filter(Boolean);
   const espera = e.inv.filter((id) => !e.van.includes(id) && !e.noVan.includes(id)).map(company).filter(Boolean);
   return `<div class="ev-m">
-    <p class="ev-tag ${clase(e)}">${e.cancelada ? 'Anulada' : e.para === 'yo' ? 'Solo lo ves tú' : e.tipo === 'club' ? 'Reunión del club' : e.para === 'todos' ? 'Abierta a todos los socios' : 'Con invitación'}</p>
+    <p class="ev-tag ${clase(e)}">${e.cancelada ? 'Anulada' : e.para === 'yo' ? 'Solo lo ves tú' : e.para === 'invitados' ? 'Con invitación' : 'Reunión del club'}</p>
     <h2>${esc(e.title)}</h2>
     <ul class="ev-d">
       <li>${icon('calendar', 18)}<span><b>${largo(e.fecha)}</b><small>${horas(e)}</small></span></li>
@@ -194,34 +197,31 @@ export function verModal(e) {
   </div>`;
 }
 
-export function nuevoModal(d = '', invitado = '', club = false, hora = '') {
-  const u = me();
+export function nuevoModal(d = '', invitado = '', hora = '') {
   const h = new Date();
-  const soloClub = !u;
-  if (u?.club && !invitado) club = true;
+  const solo = !convoca(); // un socio solo apunta cosas suyas
   const socios = state.companies.filter((c) => c.id !== yo()).sort((a, b) => a.name.localeCompare(b.name));
-  const para = soloClub || club ? 'club' : invitado ? 'invitados' : 'todos';
+  const para = invitado ? 'invitados' : 'club';
   const op = (v, t, p) => `<label><input type="radio" name="para" value="${v}" ${v === para ? 'checked' : ''}><span><b>${t}</b><small>${p}</small></span></label>`;
   return `<form data-form="evento" class="form ev-f" novalidate autocomplete="off">
-    <header><h2>Añadir al calendario</h2></header>
-    <fieldset class="ev-para"><legend class="sr">¿Quién lo ve?</legend>
-      ${soloClub ? '' : op('todos', 'Reunión abierta', 'Puede venir cualquier socio') + op('invitados', 'Con invitación', 'Eliges tú a quién') + op('yo', 'Solo para mí', 'No lo ve nadie más')}
-      ${staff() || club ? op('club', 'Del club', 'Reunión oficial, para todos') : ''}
-    </fieldset>
-    <div class="f"><label for="ev-title">¿Qué es?</label><input id="ev-title" name="title" type="text" maxlength="90" placeholder="Café de socios en Inca" required></div>
+    <header><h2>${solo ? 'Apuntar en mi agenda' : 'Añadir al calendario'}</h2></header>
+    ${solo ? '<input type="hidden" name="para" value="yo"><p class="hint ev-solo">Es una nota para ti. No la ve nadie más.</p>' : `<fieldset class="ev-para"><legend class="sr">¿Quién lo ve?</legend>
+      ${op('club', 'Para todos', 'Les llega a todos los socios')}${op('invitados', 'Con invitación', 'Eliges tú a quién')}${op('yo', 'Solo para mí', 'No lo ve nadie más')}
+    </fieldset>`}
+    <div class="f"><label for="ev-title">¿Qué es?</label><input id="ev-title" name="title" type="text" maxlength="90" placeholder="${solo ? 'Visita a la obra de Inca' : 'Café de socios en Inca'}" required></div>
     <div class="f3">
       <div class="f"><label for="ev-fecha">Día</label><input id="ev-fecha" name="fecha" type="date" min="${hoy()}" value="${d && d >= hoy() ? d : hoy()}" required></div>
       <div class="f"><label for="ev-hora">Hora</label><input id="ev-hora" name="hora" type="time" value="${/^\d\d:\d\d$/.test(hora) ? hora : `${pad(Math.min(20, h.getHours() + 1))}:00`}" required></div>
       <div class="f"><label for="ev-dura">Dura</label><select id="ev-dura" name="dura">${DURACIONES.map(([n, t]) => `<option value="${n}" ${n === 60 ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     </div>
-    <div class="f ev-inv"><label for="ev-busca">¿A quién invitas?</label>
+    ${solo ? '' : `<div class="f ev-inv"><label for="ev-busca">¿A quién invitas?</label>
       ${socios.length ? `<input id="ev-busca" type="search" placeholder="Busca un socio" data-evbusca>
-      <div class="ev-socios">${socios.map((c) => `<label data-n="${esc(c.name.toLowerCase())}"><input type="checkbox" name="inv" value="${c.id}" ${c.id === invitado ? 'checked' : ''}><span>${avatar(c, 'xs')}${esc(c.name)}</span></label>`).join('')}</div>` : '<p class="hint">Todavía no hay más socios a los que invitar.</p>'}</div>
+      <div class="ev-socios">${socios.map((c) => `<label data-n="${esc(c.name.toLowerCase())}"><input type="checkbox" name="inv" value="${c.id}" ${c.id === invitado ? 'checked' : ''}><span>${avatar(c, 'xs')}${esc(c.name)}</span></label>`).join('')}</div>` : '<p class="hint">Todavía no hay más socios a los que invitar.</p>'}</div>`}
     <div class="ev-quedar">
       <div class="f"><label for="ev-lugar">Dónde</label><input id="ev-lugar" name="lugar" type="text" maxlength="120" placeholder="Bar o calle, municipio"></div>
-      <div class="f"><label for="ev-enlace">Enlace de videollamada <span class="opt">si es a distancia</span></label><input id="ev-enlace" name="enlace" type="url" maxlength="300" placeholder="https://meet.google.com/…"></div>
+      <div class="f" ${solo ? 'hidden' : ''}><label for="ev-enlace">Enlace de videollamada <span class="opt">si es a distancia</span></label><input id="ev-enlace" name="enlace" type="url" maxlength="300" placeholder="https://meet.google.com/…"></div>
     </div>
-    <div class="f"><label for="ev-detalle">Algo más que deban saber <span class="opt">opcional</span></label><textarea id="ev-detalle" name="detalle" rows="2" maxlength="800"></textarea></div>
+    <div class="f"><label for="ev-detalle">${solo ? 'Notas' : 'Algo más que deban saber'} <span class="opt">opcional</span></label><textarea id="ev-detalle" name="detalle" rows="2" maxlength="800"></textarea></div>
     <p class="err" id="ev-err" role="alert" hidden></p>
     <div class="ev-ok">${btn('Guardar', 'type="submit"', 'block')}</div>
   </form>`;
@@ -284,6 +284,6 @@ export function proximaDk() {
   const l = proximos().slice(0, 2);
   const p = pendientes()[0];
   if (p) return `<div class="dk"><p class="dk-h">${esc(quien(p))} te invita</p><p class="dk-t">${esc(p.title)}</p><p class="dk-p">${falta(p)}, ${p.hora}${p.lugar ? ' · ' + esc(p.lugar) : ''}</p>${respuesta(p)}</div>`;
-  if (!l.length) return `<div class="dk"><p class="dk-h">Lo próximo<a href="#calendario">Ver agenda</a></p><p class="dk-empty">No tienes nada apuntado. Convoca un café con otro socio.</p><div class="dk-row"><button type="button" data-act="ev-nuevo">Convocar reunión</button></div></div>`;
+  if (!l.length) return `<div class="dk"><p class="dk-h">Lo próximo<a href="#calendario">Ver agenda</a></p><p class="dk-empty">No tienes nada apuntado.${convoca() ? '' : ' Cuando el club convoque una reunión, sale aquí.'}</p><div class="dk-row"><button type="button" data-act="ev-nuevo">${convoca() ? 'Convocar reunión' : 'Apuntar algo mío'}</button></div></div>`;
   return `<div class="dk"><p class="dk-h">Lo próximo<a href="#calendario">Ver agenda</a></p><ul class="dk-tl">${l.map((e) => `<li><button type="button" data-act="ev-ver" data-id="${e.id}"><u>${falta(e)}</u><i></i><span><b>${esc(e.title)}</b><small>${e.dura >= 480 ? 'Todo el día' : e.hora}${e.lugar ? ' · ' + esc(e.lugar) : enlaceOk(e.enlace) ? ' · Videollamada' : ''}</small></span></button></li>`).join('')}</ul></div>`;
 }

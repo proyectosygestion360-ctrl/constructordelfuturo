@@ -308,7 +308,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 .ev-para span { display: grid; height: 100%; padding: 13px 15px; border-radius: 17px; background: #fff; box-shadow: 0 0 0 1px var(--hair); transition: box-shadow .2s, background .2s; }
 .ev-para b { font-size: 15px; font-weight: 620; }
 .ev-para small { font-size: 13px; line-height: 1.3; color: var(--mute); }
-.ev-para input:checked + span { background: #FFF6DA; box-shadow: 0 0 0 2px var(--gold); }
+.ev-para input:checked + span { background: #FFF4D2; box-shadow: 0 0 0 2.5px #17171A; color: #17171A; }
 .ev-para input:focus-visible + span { outline: 3px solid rgba(243, 177, 17, .7); outline-offset: 3px; }
 .ev-f .f3 { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr; gap: 12px; }
 .ev-f .f input, .ev-f .f textarea, .ev-f .f select { background-color: #fff; box-shadow: 0 0 0 1px rgba(16, 24, 40, .1); }
@@ -316,7 +316,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 .ev-f .opt { font-weight: 450; color: var(--mute); }
 .ev-quedar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 .ev-f:not(:has([value="invitados"]:checked)) .ev-inv { display: none; }
-.ev-f:has([value="yo"]:checked) .ev-quedar { grid-template-columns: 1fr; }
+.ev-f:has([value="yo"]:checked, [type=hidden][value="yo"]) .ev-quedar { grid-template-columns: 1fr; }
 .ev-f:has([value="yo"]:checked) .ev-quedar .f:last-child { display: none; }
 .ev-socios { display: flex; flex-wrap: wrap; gap: 7px; max-height: 176px; overflow-y: auto; padding: 3px; }
 .ev-socios label { cursor: pointer; }

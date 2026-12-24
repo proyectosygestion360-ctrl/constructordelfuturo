@@ -356,20 +356,23 @@ test('calendario: convocar, invitar, contestar y anular', async () => {
   const { gratis, premium, vip1 } = socios;
   const f = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
   const base = { para: 'invitados', titulo: 'Ver una obra', fecha: f, hora: '10:30', dura: 60, lugar: 'Inca', enlace: '', invitados: [premium.uid] };
-  await falla(gratis.call('crearEvento', { ...base, fecha: '2020-01-01' }), 'invalid-argument');
-  await falla(gratis.call('crearEvento', { ...base, fecha: '2027-02-31' }), 'invalid-argument');
-  await falla(gratis.call('crearEvento', { ...base, enlace: 'javascript:alert(1)' }), 'invalid-argument');
-  await falla(gratis.call('crearEvento', { ...base, invitados: [] }), 'invalid-argument');
-  await falla(gratis.call('crearEvento', { ...base, para: 'club' }), 'permission-denied');
-  const { id } = await conSi(gratis, 'crearEvento', base);
+  await falla(admin.call('crearEvento', { ...base, fecha: '2020-01-01' }), 'invalid-argument');
+  await falla(admin.call('crearEvento', { ...base, fecha: '2027-02-31' }), 'invalid-argument');
+  await falla(admin.call('crearEvento', { ...base, enlace: 'javascript:alert(1)' }), 'invalid-argument');
+  await falla(admin.call('crearEvento', { ...base, invitados: [] }), 'invalid-argument');
+  await falla(admin.call('crearEvento', { ...base, lugar: '' }), 'invalid-argument');
+  // Solo convoca el administrador: ni con invitados, ni abierta, ni del club.
+  for (const para of ['invitados', 'todos', 'club']) for (const p of [gratis, premium, vip1]) await falla(p.call('crearEvento', { ...base, para, invitados: [admin.uid] }), 'permission-denied');
+  assert.equal((await D.collection('aprobaciones').where('tipo', '==', 'reunion').get()).size, 0, 'ni le llega a Alex como petición');
+  const { id } = await admin.call('crearEvento', base);
   await falla(vip1.call('responderEvento', { id, respuesta: 'si' }), 'not-found');
   await premium.call('responderEvento', { id, respuesta: 'si' });
-  assert.deepEqual((await D.doc(`eventos/${id}`).get()).data().van.sort(), [gratis.uid, premium.uid].sort());
+  assert.deepEqual((await D.doc(`eventos/${id}`).get()).data().van.sort(), [admin.uid, premium.uid].sort());
   await premium.call('responderEvento', { id, respuesta: 'no' });
   const e = (await D.doc(`eventos/${id}`).get()).data();
-  assert.deepEqual([e.van, e.noVan], [[gratis.uid], [premium.uid]]);
+  assert.deepEqual([e.van, e.noVan], [[admin.uid], [premium.uid]]);
   await falla(premium.call('anularEvento', { id }), 'permission-denied');
-  await gratis.call('anularEvento', { id });
+  await admin.call('anularEvento', { id });
   assert.equal((await D.doc(`eventos/${id}`).get()).data().cancelada, true);
   await falla(premium.call('responderEvento', { id, respuesta: 'si' }), 'failed-precondition');
 
@@ -382,7 +385,7 @@ test('calendario: convocar, invitar, contestar y anular', async () => {
   await gratis.call('responderEvento', { id: club.id, respuesta: 'si' });
   // Queda una de cada para comprobar después que borrar la cuenta las limpia.
   socios.club = club.id;
-  socios.suya = (await conSi(gratis, 'crearEvento', { ...base, para: 'todos', hora: '18:00' })).id;
+  socios.suya = (await gratis.call('crearEvento', { ...base, para: 'yo', hora: '18:00' })).id;
 });
 
 // ── El asistente ──
@@ -751,14 +754,12 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await rev(raro.id);
   assert.equal((await pet(raro.id)).estado, 'pendiente');
 
-  // Reuniones: avisa si dos se pisan. Lo que hace Alex sale directo.
+  // Una reunión que convoca Alex sale directa; un socio no puede.
   const fecha = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), ev = { para: 'todos', titulo: 'Café', fecha, hora: '10:00', dura: 60, lugar: 'Palma', invitados: [] };
   assert.equal((await admin.call('crearEvento', ev)).hecho, undefined);
-  const choca = await vip1.call('crearEvento', { ...ev, titulo: 'Otro café', hora: '10:30' });
-  assert.match((await rev(choca.id)).motivo, /ya hay otra/);
-  await falla(vip1.call('crearEvento', { ...ev, lugar: '', hora: '12:00' }), 'invalid-argument');
-  const misDatos = await vip1.call('exportarMisDatos');
-  assert.ok(misDatos.peticiones.some((x) => x.tipo === 'reunion' && x.asistente.consejo === 'mirar'), 'lo mandado y el consejo van en mis datos');
+  await falla(vip1.call('crearEvento', { ...ev, titulo: 'Otro café', hora: '10:30' }), 'permission-denied');
+  const misDatos = await vip2.call('exportarMisDatos');
+  assert.ok(misDatos.peticiones.some((x) => x.tipo === 'comentario' && x.asistente.consejo === 'mirar'), 'lo mandado y el consejo van en mis datos');
 });
 
 test('protección de datos: descargar y borrar mi cuenta', async () => {

@@ -105,7 +105,7 @@ export function bandeja(altasHtml) {
   return `<section class="pt-b" aria-labelledby="pt-h"><header><h2 id="pt-h">${n ? `Te toca decidir <em class="as-c">${n}</em>` : 'No tienes nada que decidir'}</h2>
       ${b.length > 1 ? `<button class="btn dark sm" type="button" data-act="pt-todas" data-ids="${b.map((p) => esc(p.id)).join(' ')}"><span>Aprobar las ${b.length} que veo bien</span></button>` : ''}</header>
     ${n || l.length ? `<p class="hint">${n ? 'Nadie lo ve hasta que tú lo decidas.' : 'Esperas a que te contesten.'}</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
-    : '<p class="hint">Cuando un socio quiera pasar un trabajo, coger el de otro, hablar con alguien o convocar una reunión, sale aquí con mi consejo. También te llega un correo.</p>'}
+    : '<p class="hint">Cuando un socio quiera pasar un trabajo, coger el de otro o hablar con alguien, sale aquí con mi consejo. También te llega un correo.</p>'}
   </section>`;
 }
 
@@ -129,7 +129,7 @@ const RAZONES = {
 /** Lo que Alex deja en manos del asistente. */
 const MANDOS = [
   ['Entrar', [['alta', 'Dar de alta a quien se apunta', 'Entra solo y te aviso. Si algo huele mal, te lo dejo a ti.'], ['ficha', 'Cambios en su ficha y fotos', 'Miro que las fotos sean de obras y no haya nada raro.']]],
-  ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.'], ['reunion', 'Reuniones', 'Cafés, visitas a obra y videollamadas.']]],
+  ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.']]],
   ['Lo demás', [['valoracion', 'Valoraciones', 'Las estrellas y lo que cuentan.'], ['web', 'Páginas web', 'La página pública de cada empresa.'], ['cartas', 'Tus cartas a los nuevos', 'Cuatro correos de tu parte en sus dos primeras semanas.', 'Encendidas', 'Apagadas']]],
 ];
 const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true, cartas: true };
