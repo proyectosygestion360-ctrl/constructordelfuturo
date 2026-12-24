@@ -10,7 +10,7 @@ import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=34';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=35';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';

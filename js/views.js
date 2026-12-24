@@ -645,7 +645,7 @@ export function jobsResults(f) {
   const cerrados = soyAlex() ? state.jobs.filter((j) => j.status !== 'abierto').sort((a, b) => b.date.localeCompare(a.date)) : [];
   const resto = cerrados.length ? `<h2 class="job-t">En obra y terminados</h2><div class="grid jobs">${cerrados.map(tarjeta).join('')}</div>` : '';
   if (!list.length)
-    return `<div class="empty neo">${icon('briefcase', 28)}<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro o publica tú el primero.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button></div>${resto}`;
+    return `<div class="empty neo">${icon('briefcase', 28)}${state.jobs.some((j) => j.status === 'abierto') ? `<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro o publica tú el primero.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button>` : `<h3>Todavía no hay trabajos</h3><p>${soyAlex() ? 'Cuando un socio quiera pasar uno, te llega a ti antes que a nadie. También puedes publicar tú uno.' : 'Si tienes una obra que no te cabe, pásala: serás el primero.'}</p>`}</div>${resto}`;
   return `<p class="count"><b>${list.length}</b> ${list.length === 1 ? 'trabajo abierto' : 'trabajos abiertos'}</p><div class="grid jobs">${list.map(tarjeta).join('')}</div>${resto}`;
 }
 
