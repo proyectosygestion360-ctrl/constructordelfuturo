@@ -94,7 +94,6 @@ export function stopInicio() {
 /** Lleva a un punto de la historia (anclas con data-s) o a cualquier elemento. */
 // el menú a pantalla completa congela el scroll mientras está abierto
 export function pausaScroll(on) {
-  document.documentElement.classList.toggle('menu-on', on);
   if (on) S.lenis?.stop();
   else if (!L.cargando) S.lenis?.start();
 }

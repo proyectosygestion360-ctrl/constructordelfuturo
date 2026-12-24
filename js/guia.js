@@ -73,7 +73,6 @@ export function abre() {
   raiz.className = 'guia';
   raiz.innerHTML = '<div class="g-luz" aria-hidden="true"></div><section class="g-carta" role="dialog" aria-modal="true" aria-labelledby="g-t" aria-describedby="g-p" tabindex="-1"></section>';
   document.body.append(raiz);
-  document.body.classList.add('con-guia');
   fondo(true);
   raiz.addEventListener('click', (e) => {
     const b = e.target.closest('[data-g]');
@@ -94,7 +93,6 @@ export function cierra(sinVer = false) {
   if (!sinVer) apunta();
   removeEventListener('resize', recoloca);
   removeEventListener('keydown', tecla);
-  document.body.classList.remove('con-guia');
   fondo(false);
   r.classList.add('fuera');
   if (sinVer) r.remove(); else setTimeout(() => r.remove(), 380);

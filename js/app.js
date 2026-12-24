@@ -10,7 +10,7 @@ import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=31';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=32';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -200,7 +200,7 @@ function pintar(route, html, shell) {
     if (route.name !== 'publicar') invite = null;
   }
   if (route.anchor) requestAnimationFrame(() => document.getElementById(route.anchor)?.scrollIntoView({ behavior: 'instant' }));
-  else window.scrollTo(0, changed ? 0 : y);
+  else if (changed || Math.abs(window.scrollY - y) > 1) window.scrollTo(0, changed ? 0 : y); // si no se ha movido, ni tocarlo: cortaría el dedo a medias
   if (route.name === 'chat') scrollChat();
   if (route.name === 'inicio') startInicio(); else stopInicio();
   if (route.name === 'panel') startPanel(); else stopPanel();
@@ -557,7 +557,7 @@ const actions = {
   scroll(el) {
     const to = el.dataset.to;
     if (parse().name !== 'inicio') return go(to);
-    el.closest('.nav')?.classList.remove('open');
+    closeMenu();
     irA(document.getElementById(to));
   },
 

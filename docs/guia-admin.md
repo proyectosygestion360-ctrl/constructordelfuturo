@@ -24,7 +24,7 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 
 ## Tus vídeos (píldoras)
 
-En **Inicio**, pulsa «Subir vídeo», elígelo del móvil (hasta 5 minutos) y ponle un título. Se prepara solo y en unos minutos lo ven todos los socios en su inicio, con aviso en la campana. El último que subes sale el primero; en «Ordenar y editar» puedes poner otro el primero, cambiar el título o borrarlo. Solo se pueden subir con la cuenta de administración.
+En **Inicio**, pulsa «Subir vídeo», elígelo del móvil (grabado en horizontal, hasta 5 minutos) y ponle un título. Se prepara solo y en unos minutos lo ven todos los socios en su inicio, con aviso en la campana. El último que subes sale el primero; en «Ordenar y editar» puedes poner otro el primero, cambiar el título o borrarlo. Solo se pueden subir con la cuenta de administración.
 
 ## Correos que te llegan
 

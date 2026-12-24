@@ -36,7 +36,7 @@ export function filaPildoras() {
 export function verModal(id) {
   const l = listas(), i = l.findIndex((p) => p.id === id), p = l[i], sig = l[i + 1];
   if (!p) return '';
-  return `<div class="pil-v ${p.alto > p.ancho ? 'alta' : ''}"><video src="${esc(p.video)}" poster="${esc(p.portada)}" controls autoplay playsinline style="aspect-ratio:${p.ancho}/${p.alto}"></video>
+  return `<div class="pil-v"><video src="${esc(p.video)}" poster="${esc(p.portada)}" controls autoplay playsinline></video>
     <div class="pil-t"><h2>${esc(p.titulo)}</h2>${p.texto ? `<p>${esc(p.texto)}</p>` : ''}${sig ? `<button type="button" class="pil-s" data-act="pil-ver" data-id="${sig.id}"><img src="${esc(sig.portada)}" alt=""><span><small>Siguiente</small><b>${esc(sig.titulo)}</b></span>${icon('play', 18)}</button>` : ''}</div></div>`;
 }
 
@@ -44,7 +44,7 @@ const campos = (p = {}) => `<div class="f"><label for="pil-t">Título</label><in
   <div class="f"><label for="pil-x">De qué va <small>Opcional</small></label><textarea id="pil-x" name="texto" rows="2" maxlength="400" placeholder="En una frase, para que sepan si les interesa.">${esc(p.texto || '')}</textarea></div>
   <p class="err" id="pil-err" role="alert" hidden></p>`;
 export const subirModal = () => `<form class="hoja pil-f" data-form="pildora" novalidate><h2>Subir un vídeo</h2>
-  <label class="pil-e" for="pil-a"><input id="pil-a" name="archivo" type="file" accept="video/*"><i>${icon('plus', 24)}</i><span><b data-pil-n>Elige el vídeo</b><small>De tu móvil o del ordenador. Hasta ${MAX_MIN} minutos.</small></span></label>
+  <label class="pil-e" for="pil-a"><input id="pil-a" name="archivo" type="file" accept="video/*"><i>${icon('plus', 24)}</i><span><b data-pil-n>Elige el vídeo</b><small data-pil-f>Con el móvil tumbado, en horizontal. Hasta ${MAX_MIN} minutos.</small></span></label>
   ${campos()}<div class="actions"><button class="btn lg block" type="submit"><span>Subir vídeo</span></button></div>
   <p class="hint center">Lo verán todos los socios en su inicio y les saldrá en la campana.</p></form>`;
 export const editarModal = (id) => { const p = pildora(id); return p ? `<form class="hoja pil-f" data-form="pildora" data-id="${p.id}" novalidate><h2>Editar el vídeo</h2>${campos(p)}<div class="actions"><button class="btn lg block" type="submit"><span>Guardar</span></button></div></form>` : ''; };
@@ -74,5 +74,14 @@ export async function revisar(f) {
 /** Mueve el porcentaje sin repintar la pantalla. */
 export const avance = (pct) => { subida.pct = pct; document.querySelectorAll('[data-pct]').forEach((x) => { x.textContent = `${pct}%`; }); };
 
-document.addEventListener('change', (e) => { if (e.target.id === 'pil-a') document.querySelector('[data-pil-n]').textContent = e.target.files[0]?.name || 'Elige el vídeo'; });
+document.addEventListener('change', (e) => {
+  if (e.target.id !== 'pil-a') return;
+  const f = e.target.files[0], pon = (q, t) => { const x = document.querySelector(q); if (x) x.textContent = t; };
+  pon('[data-pil-n]', f?.name || 'Elige el vídeo');
+  pon('[data-pil-f]', `Con el móvil tumbado, en horizontal. Hasta ${MAX_MIN} minutos.`);
+  if (!f) return;
+  const v = document.createElement('video');
+  v.preload = 'metadata'; v.onloadedmetadata = () => { if (v.videoHeight > v.videoWidth && e.target.files[0] === f) pon('[data-pil-f]', 'Está en vertical y saldrá con los lados borrosos. Queda mejor en horizontal.'); URL.revokeObjectURL(v.src); };
+  v.src = URL.createObjectURL(f);
+});
 addEventListener('beforeunload', (e) => { if (subida.activa) e.preventDefault(); });

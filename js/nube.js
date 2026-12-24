@@ -32,7 +32,18 @@ let timer = 0;
 
 const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
 const hue = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-const refrescar = () => { clearTimeout(timer); timer = setTimeout(() => { volcar(); pintar(); }, 40); };
+// Lo que llega mientras se arrastra el dedo se pinta al soltar (como mucho 2 segundos después): repintar a medias corta el gesto.
+let dedo = false, movida = 0, espera = 0;
+if (typeof addEventListener === 'function') {
+  addEventListener('touchstart', () => { dedo = true; }, { passive: true, capture: true });
+  for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => { dedo = e.touches.length > 0; }, { passive: true, capture: true });
+  addEventListener('scroll', () => { movida = Date.now(); }, { passive: true });
+}
+const repinta = () => {
+  if ((dedo || Date.now() - movida < 160) && Date.now() - espera < 2000) { timer = setTimeout(repinta, 80); return; }
+  espera = 0; dedo = false; volcar(); pintar();
+};
+const refrescar = () => { clearTimeout(timer); espera ||= Date.now(); timer = setTimeout(repinta, 40); };
 
 /* ---------- arranque ---------- */
 

@@ -46,7 +46,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
-html.locked { overflow: hidden; }
+/* La página se queda quieta solo mientras hay una ventana, el menú o la guía abiertos de verdad: sin marcas que puedan quedarse puestas. */
+html:has(#modal-root.open) { overflow: hidden; }
+#view { overflow-x: clip; } /* nada puede ensanchar la página: en el móvil se quedaba sin bajar */
 body { margin: 0; background: var(--stone); color: var(--ink); font: 400 16px/1.55 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -793,7 +795,7 @@ legend { margin-bottom: 9px; }
 .price .amount i { font-style: normal; font-size: 15px; font-weight: 540; color: var(--mute); }
 .plan.vip .price .amount i { color: rgba(255, 255, 255, .7); }
 .plans + .note { max-width: 78ch; }
-.matrix-box { padding: 6px 24px; overflow-x: auto; }
+.matrix-box { position: relative; padding: 6px 24px; overflow-x: auto; }
 .matrix { width: 100%; min-width: 560px; border-collapse: collapse; }
 .matrix th, .matrix td { padding: 16px 10px; border-top: 1px solid var(--line); text-align: center; font-size: 14.5px; vertical-align: middle; }
 .matrix thead th { border-top: 0; font-size: 13px; font-weight: 620; color: var(--mute); }

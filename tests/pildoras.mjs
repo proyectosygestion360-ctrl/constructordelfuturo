@@ -55,13 +55,14 @@ try {
 
   console.log('▸ Alex sube sus vídeos');
   const sube = async (archivo, titulo, texto = '') => { await j.click('.pild.sube'); if (texto) { await j.click('[data-form=pildora] [type=submit]'); debe((await j.textContent('#pil-err')).includes('Elige el vídeo'), 'sin vídeo lo dice'); await foto(j, '2-subir'); }
-    await j.setInputFiles('#pil-a', archivo); await j.fill('#pil-t', titulo); await j.fill('#pil-x', texto); await j.click('[data-form=pildora] [type=submit]'); };
+    await j.setInputFiles('#pil-a', archivo); if (texto) await hasta(async () => (await j.textContent('[data-pil-f]')).includes('Está en vertical'), 'si está en vertical se lo dice'); await j.fill('#pil-t', titulo); await j.fill('#pil-x', texto); await j.click('[data-form=pildora] [type=submit]'); };
   await sube(alto, 'Cómo presupuesto una reforma', 'Las tres cosas que miro antes de dar un precio.');
   await j.waitForSelector('.pild.espera'); await foto(j, '3-preparando');
   await hasta(() => j.locator('.pild[data-act=pil-ver]').count(), 'el primero se prepara solo');
   await sube(ancho, 'Por qué firmo todo antes de empezar');
   await hasta(async () => await j.locator('.pild[data-act=pil-ver]').count() === 2, 'y el segundo');
   debe((await j.textContent('.pild[data-act=pil-ver] >> nth=0')).includes('firmo todo'), 'el nuevo sale el primero');
+  debe(await j.evaluate(() => [...document.querySelectorAll('.pild-f')].every((x) => Math.abs(x.offsetWidth / x.offsetHeight - 16 / 9) < 0.03)), 'todas en horizontal');
   await foto(j, '4-inicio-alex');
   await j.click('[data-act=pil-ordenar]'); await j.waitForTimeout(700); await foto(j, '5-ordenar'); await j.click('[data-act=pil-primero]');
   await hasta(async () => (await j.textContent('.pil-o li >> nth=0')).includes('presupuesto'), 'puede poner otro el primero'); await j.click('.modal .x');
@@ -76,7 +77,7 @@ try {
   await s.click('.topbar [data-act=abrir-pop] >> nth=0'); debe((await s.textContent('.topbar .pop.avs')).includes('Alex Castells ha subido un vídeo'), 'y les avisa la campana'); await foto(s, '7-campana');
   await s.click('.topbar .pop.avs [data-act=pil-ver] >> nth=0'); await hasta(() => s.evaluate(() => document.querySelector('.pil-v video')?.currentTime > 0.3), 'el vídeo se reproduce'); await foto(s, '8-ver');
   await s.evaluate(() => document.querySelector('[data-act="close-modal"].x').click());
-  await s.click('.pild >> nth=0'); await s.waitForSelector('.pil-v.alta'); await s.waitForTimeout(700); await foto(s, '9-ver-alto'); await s.click('.pil-s'); await hasta(() => s.locator('.pil-v:not(.alta)').count(), '«Siguiente» pasa al otro');
+  await s.click('.pild >> nth=0'); await s.waitForSelector('.pil-v video'); await s.waitForTimeout(700); await foto(s, '9-ver-alto'); await s.click('.pil-s'); await hasta(async () => (await s.textContent('.pil-t h2')).includes('firmo todo'), '«Siguiente» pasa al otro');
   await j.click('.pild[data-act=pil-ver] >> nth=0'); await j.waitForTimeout(600); await foto(j, '9-ver-alto-pc'); await j.click('.modal .x');
 
   console.log('▸ Editar y borrar');

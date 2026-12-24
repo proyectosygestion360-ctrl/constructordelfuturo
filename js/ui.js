@@ -170,7 +170,6 @@ export function openModal(html, { wide = false, mid = false } = {}) {
     <div class="modal ${wide ? 'wide' : mid ? 'mid' : ''}" role="dialog" aria-modal="true">
       <button class="x" data-act="close-modal" aria-label="Cerrar">${icon('x', 18)}</button>${html}</div>`;
   root.classList.add('open');
-  document.documentElement.classList.add('locked');
   root.querySelector('input,textarea,select,button.btn')?.focus();
 }
 
@@ -178,7 +177,6 @@ export function closeModal() {
   const root = document.getElementById('modal-root');
   root.classList.remove('open');
   root.innerHTML = '';
-  document.documentElement.classList.remove('locked');
   lastFocus?.focus?.();
 }
 

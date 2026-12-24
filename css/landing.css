@@ -421,7 +421,7 @@ body[data-route="entrar"] .ambient { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .ac-foto img, .ac-k, .acceso h1, .ac-dots, .ac-card, .ac-card > * { animation: none; opacity: 1; transform: none; }
 }
-html.menu-on, html.menu-on body { overflow: hidden; }
+html:has(#nav .nav.open) { overflow: hidden; }
 
 /* El menú ya estaba abierto y solo se ha repintado: no se repite la animación. */
 .nav.ya.open, .nav.ya.open * { animation: none !important; transition: none !important; }
