@@ -467,8 +467,8 @@ export const borrarTrabajo = onCall(conCorreo, async (req) => {
   await auditar(a.uid, 'trabajo-borrado', { id, titulo: t.titulo, uid: t.autor });
   // El club explica por correo lo que retira (condiciones de uso). A quien lo hacía, también.
   const avisa = [t.autor, t.asignadoA].filter((u) => u && u !== a.uid);
-  await Promise.all((await correosDe(avisa)).map((email) => enviar({ a: email, asunto: `Alex ha quitado un trabajo: ${t.titulo}`, html: plantilla({
-    titulo: 'Este trabajo ya no está en el club', parrafos: [`Alex ha quitado <b>${esc(t.titulo)}</b>.`, 'Si quieres saber por qué, responde a este correo o escríbele en Mensajes.'], boton: { texto: 'Ver los trabajos', url: `${WEB_URL.value()}/#trabajos` } }) })));
+  await Promise.all((await correosDe(avisa)).map((email) => enviar({ a: email, asunto: `El club ha quitado un trabajo: ${t.titulo}`, html: plantilla({
+    titulo: 'Este trabajo ya no está en el club', parrafos: [`El club ha quitado <b>${esc(t.titulo)}</b>.`, 'Si quieres saber por qué, responde a este correo o escríbenos en Mensajes.'], boton: { texto: 'Ver los trabajos', url: `${WEB_URL.value()}/#trabajos` } }) })));
   return { ok: true };
 });
 

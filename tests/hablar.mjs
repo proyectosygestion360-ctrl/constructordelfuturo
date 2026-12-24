@@ -50,7 +50,7 @@ try {
   await pAna.fill('#ha-t', 'Tengo una obra en Inca en marzo y me falta alguien para los baños.');
   await foto(pAna, '3-pedir');
   await pAna.click('form[data-form=hablar] [type=submit]');
-  await texto(pAna, 'Le has pedido a Alex hablar con Biel Baños');
+  await texto(pAna, 'Has pedido hablar con Biel Baños');
   ok(true, 'se lo pide a Alex y queda esperando');
   ok(!(await D.doc(`conversaciones/c_${[ana.uid, biel.uid].sort().join('_')}`).get()).exists, 'todavía no hay conversación');
   await va(pAlex, '#asistente');
@@ -60,7 +60,7 @@ try {
   await pAlex.locator('.pt-c', { hasText: 'Ana Reformas' }).locator('[data-act=pt-si]').click();
   await pBiel.waitForTimeout(300); await va(pBiel, '#mensajes');
   await pBiel.locator('.threads a', { hasText: 'Ana Reformas' }).filter({ hasText: 'obra en Inca' }).click();
-  await texto(pBiel, 'Alex también está en esta conversación'); await texto(pBiel, 'Esto nos lo dijimos antes');
+  await texto(pBiel, 'El club también está en esta conversación'); await texto(pBiel, 'Esto nos lo dijimos antes');
   ok(await pBiel.evaluate(() => document.querySelector('.thread .send').getBoundingClientRect().right <= document.querySelector('.chat').getBoundingClientRect().right - 8), 'el botón de enviar no se sale');
   await foto(pBiel, '5-le-llega');
   ok(true, 'a la otra persona le llega la conversación, con lo que ya se dijeron encima');
@@ -74,7 +74,7 @@ try {
   ok(!(await pAlex.textContent('main')).includes('Esto nos lo dijimos antes'), 'Alex no ve lo que hablaron antes de esta norma');
   await foto(pAlex, '7-alex-dentro');
   await pAlex.click('[data-act=conv-abre]');
-  await texto(pBiel, 'Alex ha cerrado esta conversación');
+  await texto(pBiel, 'El club ha cerrado esta conversación');
   await foto(pBiel, '8-cerrada');
   ok(await pBiel.locator('#m-text').count() === 0, 'si la cierra, ya no se escriben');
   await pBiel.click('.cerrada [data-act=message]');

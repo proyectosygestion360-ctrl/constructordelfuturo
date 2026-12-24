@@ -24,7 +24,7 @@ export function miWeb() {
       <header class="page-h"><div><h1>Tu página web</h1><p class="sub">Es gratis y opcional. Se hace sola con los datos de tu ficha, y los clientes te escriben directamente a ti.</p></div></header>
       <div class="mw-g">
         <form class="neo block form" data-form="miweb" novalidate>
-          <label class="mw-on" for="mw-on"><span><b>${p.activa ? 'Tu página está publicada' : 'Publicar mi página'}</b><small>${puede ? 'La puedes apagar cuando quieras.' : 'Podrás publicarla en cuanto Alex vea tu ficha. Mientras, déjala guardada.'}</small></span>
+          <label class="mw-on" for="mw-on"><span><b>${p.activa ? 'Tu página está publicada' : 'Publicar mi página'}</b><small>${puede ? 'La puedes apagar cuando quieras.' : 'Podrás publicarla en cuanto el club vea tu ficha. Mientras, déjala guardada.'}</small></span>
             <span class="switch"><input id="mw-on" name="activa" type="checkbox" ${p.activa ? 'checked' : ''} ${puede ? '' : 'disabled'}><i></i></span></label>
           ${p.activa ? `<div class="mw-ir"><a class="btn" href="/empresa/${p.slug}" target="_blank" rel="noopener" data-mw-link><span>Abrir mi página</span><i class="chip">${icon('arrow', 15)}</i></a><button class="btn line" type="button" data-act="copiar-web"><span>Copiar el enlace</span></button></div>` : ''}
           <div class="f"><label for="mw-frase">Tu frase <small>es lo primero que se lee</small></label><textarea id="mw-frase" name="frase" rows="2" maxlength="90" placeholder="Tu obra, bien hecha">${esc(p.frase || FRASE)}</textarea><p class="hint">Lo que pongas entre *asteriscos* sale en tu color.</p></div>

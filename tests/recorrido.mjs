@@ -317,7 +317,7 @@ try {
   await s1.captura('09e-pasar');
   await s1.fill('form[data-form=job] [name=desc]', 'Dos baños completos, tuberías nuevas y conexión a bajante existente.');
   await s1.click('form[data-form=job] [type=submit]');
-  await esperarTexto(s1, 'Enviado a Alex');
+  await esperarTexto(s1, 'Trabajo subido');
   await ad.goto(WEB + '#asistente');
   const suya = ad.locator('.pt-c', { hasText: 'Fontanería para dos baños en Palma' });
   await suya.locator('.pt-dice.si').waitFor({ timeout: 25000 });
@@ -341,7 +341,7 @@ try {
   await s1.waitForTimeout(400);
   await s1.captura('09j-pedir-otra');
   await s1.locator('form[data-form=tr-otra] [type=submit]').click();
-  await esperarTexto(s1, 'Le has pedido otra cosa a Alex');
+  await esperarTexto(s1, 'Has pedido otra cosa');
   await suya.locator('.pt-n.ojo', { hasText: 'pide el 12 %' }).waitFor({ timeout: 20000 });
   await suya.locator('[data-act=tr-abrir]').click();
   await ad.fill('#tr-suyo', '10');
@@ -381,12 +381,12 @@ try {
   ok(true, 'la oferta llega al autor');
   await s1.goto(WEB + '#mensajes');
   await s1.locator('.threads a', { hasText: 'Tubex' }).click();
-  await esperarTexto(s1, 'Alex os ha puesto en contacto');
+  await esperarTexto(s1, 'El club os ha puesto en contacto');
   await esperarTexto(s1, 'Nos encaja por fechas');
   ok(true, 'y la conversación también, con Alex dentro');
   await s1.captura('10c-conversacion');
   await s1.goto(jobUrl);
-  await esperarTexto(s1, 'Alex está eligiendo quién lo hace');
+  await esperarTexto(s1, 'El club está eligiendo quién lo hace');
   ok(!(await s1.$('.applicants [data-act=assign], [data-act=tr-abrir]')), 'quien lo pasa no elige: elige Alex');
   await ad.goto(jobUrl);
   await esperarTexto(ad, 'Nos encaja por fechas');
@@ -402,7 +402,7 @@ try {
 
   paso('Mensajes');
   await s2.goto(WEB + '#chat-' + uid1);
-  await esperarTexto(s2, 'Alex ha elegido a');
+  await esperarTexto(s2, 'El club ha elegido a');
   ok(true, 'el mensaje de asignación llega');
   await s2.fill('#m-text', 'Perfecto, el lunes paso a verlo.');
   await s2.press('#m-text', 'Enter');
@@ -418,7 +418,7 @@ try {
   await esperarTexto(s1, 'La comisión, por el contrato');
   await ad.captura('11b-alex-dentro');
   await ad.click('[data-act=conv-abre]');
-  await esperarTexto(s1, 'Alex ha cerrado esta conversación');
+  await esperarTexto(s1, 'El club ha cerrado esta conversación');
   ok(await s1.locator('#m-text').count() === 0, 'si Alex la cierra, ya no se puede escribir');
   await s1.captura('11c-cerrada');
   await ad.click('[data-act=conv-abre]');
@@ -437,7 +437,7 @@ try {
   await ad.waitForTimeout(400);
   await ad.captura('10b-rechazar');
   await ad.click('form[data-form=pt-no] [type=submit]');
-  await s2.locator('.pt-mias .no', { hasText: 'Alex no lo ha aprobado' }).waitFor({ timeout: 20000 });
+  await s2.locator('.pt-mias .no', { hasText: 'El club no lo ha aprobado' }).waitFor({ timeout: 20000 });
   await s2.captura('10c-no-aprobado');
   await s2.click('[data-act=pt-vale]');
   ok(await s2.locator('.pt-mias').count() === 0, 'le llega el motivo y lo quita con un «Vale»');
@@ -481,9 +481,9 @@ try {
   await ad.fill('#m-text', 'Hola, ¿todo bien con tu ficha?');
   await ad.press('#m-text', 'Enter');
   await s1.goto(WEB + '#mensajes');
-  await s1.locator('.threads a', { hasText: 'Alex Castells' }).waitFor({ timeout: 15000 });
+  await s1.locator('.threads a', { hasText: 'El Club del Constructor' }).waitFor({ timeout: 15000 });
   await esperarTexto(s1, 'todo bien con tu ficha');
-  ok(true, 'le llega a nombre de Alex');
+  ok(true, 'le llega a nombre del club');
   for (const h of ['trabajos', 'calendario', 'reuniones', 'mensajes', 'registro', 'mis-datos', 'decalogo', 'socio-' + uid1]) {
     await ad.goto(WEB + '#' + h); await ad.waitForTimeout(500); await sinWeb(h);
   }

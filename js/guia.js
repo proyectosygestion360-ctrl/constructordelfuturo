@@ -32,13 +32,13 @@ function todos() {
   const ficha = ['ficha', 'Ahora, ponte cara', 'Tu foto o tu logo es lo primero que ven los demás socios.'];
   return movil() ? [
     ['.tabbar [href="#calendario"]', 'Aquí tienes tu agenda', 'Tus citas y las reuniones del club, día a día.'],
-    ['.tabbar .main', 'Aquí pasas una obra', '¿Te sobra trabajo o te falta gente? Se lo mandas a Alex, acordáis el porcentaje y él busca quién lo hace.'],
+    ['.tabbar .main', 'Aquí subes un trabajo', '¿Te sobra una obra o te falta gente? Súbela, acuerdas el porcentaje y el club busca quién la hace.'],
     ['.tabbar [href="#comunidad"]', 'Aquí está la gente', 'Pregunta una duda o enseña lo que has terminado.'],
     ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, tus obras con su contrato, mensajes y los clientes que te pase el club.'],
     ficha,
   ] : [
     ['.rail [href="#socios"]', 'Aquí encuentras a la gente', 'Busca por oficio o municipio, mira sus obras y pide hablar con quien quieras.'],
-    ['.rail [href="#trabajos"]', 'Aquí se pasan las obras', '¿Te sobra una? Mándasela a Alex y él elige quién la hace. ¿Te falta? Pide una de las que salen aquí.'],
+    ['.rail [href="#trabajos"]', 'Aquí se pasan las obras', '¿Te sobra una? Súbela y el club elige quién la hace. ¿Te falta? Pide una de las que salen aquí.'],
     ['.rail [href="#obras"]', 'Aquí llevas tus obras', 'El contrato, las firmas y los pagos, todo en el mismo sitio.'],
     ['.rail [href="#comunidad"]', 'Aquí se pregunta y se enseña', 'Preséntate, enseña una obra o pregunta una duda. Lo lee todo el club.'],
     ['.rail [href="#clientes"]', 'Aquí te llegan los clientes', 'Cuando el club te elige para uno, su teléfono aparece aquí.'],

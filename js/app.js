@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=41';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=42';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -237,7 +237,7 @@ function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
-    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Pasar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
+    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Subir un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', cartas: 'Las cartas de Alex', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
@@ -578,7 +578,7 @@ const actions = {
   },
   async 'tr-si'(el) {
     const p = P.propuestas().find((x) => x.id === el.dataset.id);
-    if (p && await servidor(() => acc.negociar(p.id, 'aceptar', { porcentaje: p.pacto.porcentaje, club: p.pacto.porcentajeClub }), { el })) toast('Estáis de acuerdo. Alex busca quién lo hace y te avisa.');
+    if (p && await servidor(() => acc.negociar(p.id, 'aceptar', { porcentaje: p.pacto.porcentaje, club: p.pacto.porcentajeClub }), { el })) toast('Estáis de acuerdo. El club busca quién lo hace y te avisa.');
   },
   'tr-otra'(el) { const p = P.propuestas().find((x) => x.id === el.dataset.id); if (p) openModal(TR.otraModal(p)); },
   'ver-trabajo'(el) { cerrarPops(); go(`trabajo-${el.dataset.id}`); },
@@ -881,8 +881,8 @@ const forms = {
     const p = P.propuestas().find((x) => x.id === form.dataset.id), v = d.get('pct'), nota = (d.get('nota') || '').trim(), pct = v === null ? null : Number(v.replace(',', '.'));
     if (!p) return closeModal();
     if (pct !== null && !(v.trim() && pct >= 0 && pct <= 30)) return fail('to-err', 'Pon un porcentaje de 0 a 30.');
-    if ((pct === null || pct === p.pacto.porcentaje) && nota.length < 5) return fail('to-err', 'Cambia el porcentaje o cuéntale a Alex qué no te encaja.');
-    if (await servidor(() => acc.negociar(p.id, 'pedir', { porcentaje: pct, nota }), { el: form.querySelector('[type=submit]'), err: 'to-err' })) { closeModal(); toast('Enviado a Alex. Te contesta aquí y por correo.'); }
+    if ((pct === null || pct === p.pacto.porcentaje) && nota.length < 5) return fail('to-err', 'Cambia el porcentaje o cuéntale al club qué no te encaja.');
+    if (await servidor(() => acc.negociar(p.id, 'pedir', { porcentaje: pct, nota }), { el: form.querySelector('[type=submit]'), err: 'to-err' })) { closeModal(); toast('Enviado. El club te contesta aquí y por correo.'); }
   },
   async confirmar(form, d) {
     const pass = d.get('pass');
@@ -1164,7 +1164,7 @@ const forms = {
 
   async hablar(form, d) {
     const mensaje = d.get('mensaje').trim();
-    if (mensaje.length < 10) return fail('ha-err', 'Cuéntalo en una frase, para que Alex sepa de qué va.');
+    if (mensaje.length < 10) return fail('ha-err', 'Cuéntalo en una frase, para que el club sepa de qué va.');
     const r = await servidor(() => acc.pedirHablar(form.dataset.id, mensaje), { el: form, err: 'ha-err' });
     if (!r) return;
     clearDrafts(form); closeModal();

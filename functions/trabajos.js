@@ -64,14 +64,14 @@ export const negociarTrabajo = onCall(conCorreo, async (req) => {
       if (v && v.turno !== 'alex' && mismos(v, n) && !nota) throw new HttpsError('failed-precondition', v.turno === 'hecho' ? 'Ya estáis de acuerdo en eso.' : 'Ya se lo has propuesto. Espera a que conteste.');
       pacto = { ...n, turno: v?.turno === 'alex' && mismos(v, n) && v.porcentajeClub !== null ? 'hecho' : 'socio' };
     } else {
-      if (v?.turno !== 'socio') throw new HttpsError('failed-precondition', 'Alex aún no te ha propuesto nada.');
+      if (v?.turno !== 'socio') throw new HttpsError('failed-precondition', 'El club aún no te ha propuesto nada.');
       if (accion === 'aceptar') {
         // Lo que acepta es lo que está viendo: si Alex lo acaba de cambiar, lo tiene que volver a mirar.
-        if (!mismos(v, { porcentaje: d.porcentaje ?? null, porcentajeClub: d.club })) throw new HttpsError('failed-precondition', 'Alex acaba de cambiarlo. Míralo otra vez.');
+        if (!mismos(v, { porcentaje: d.porcentaje ?? null, porcentajeClub: d.club })) throw new HttpsError('failed-precondition', 'El club acaba de cambiarlo. Míralo otra vez.');
         pacto = { porcentaje: v.porcentaje, porcentajeClub: v.porcentajeClub, turno: 'hecho' };
       } else {
         const pide = v.porcentaje === null ? null : pct(d.porcentaje, 'que pides');
-        if (pide === v.porcentaje && nota.length < 5) throw new HttpsError('invalid-argument', 'Cambia el porcentaje o cuéntale a Alex qué no te encaja.');
+        if (pide === v.porcentaje && nota.length < 5) throw new HttpsError('invalid-argument', 'Cambia el porcentaje o cuéntale al club qué no te encaja.');
         pacto = { porcentaje: pide, porcentajeClub: v.porcentajeClub, turno: 'alex' };
       }
     }
@@ -80,16 +80,16 @@ export const negociarTrabajo = onCall(conCorreo, async (req) => {
     return { p, pacto };
   });
   const jefeId = await alex(), t = p.datos.titulo, cierra = pacto.turno === 'hecho';
-  const dice = jefe ? (cierra ? `De acuerdo con «${t}»: ${partes(pacto, 'ti')}. Busco quién lo hace.` : `Para «${t}» te propongo: ${partes(pacto, 'ti')}. ¿Te parece bien? Contesta en Trabajos.`)
+  const dice = jefe ? (cierra ? `De acuerdo con «${t}»: ${partes(pacto, 'ti')}. Buscamos quién lo hace.` : `Para «${t}» te proponemos: ${partes(pacto, 'ti')}. ¿Te parece bien? Contesta en Trabajos.`)
     : cierra ? `Me parece bien lo de «${t}»: ${partes(pacto, 'mí')}.` : `Sobre «${t}»: ${pacto.porcentaje === null ? 'no me encaja así.' : `pido el ${pc(pacto.porcentaje)}.`}`;
   await juntar(jefe ? jefeId : p.autor, jefe ? p.autor : jefeId, nota ? `${dice} ${nota}` : dice);
   const cita = nota ? [`«${esc(nota)}»`] : [], web = WEB_URL.value();
   if (jefe) {
     const [email] = await correosDe([p.autor]);
-    await enviar({ a: email, deAlex: true, asunto: cierra ? `Estamos de acuerdo: ${t}` : `Mi propuesta para tu trabajo: ${t}`, html: plantilla({
-      deAlex: true, titulo: cierra ? 'Estamos <b>de acuerdo</b>' : 'Te propongo <b>esto</b>',
-      parrafos: [`Para <b>${esc(t)}</b>: ${esc(partes(pacto, 'ti'))}. Va sobre lo que vale el trabajo, sin IVA, y lo paga quien lo hace.`, ...cita, cierra ? 'Ahora busco quién lo hace. Te aviso en cuanto lo tenga.' : 'Dime si te parece bien o qué cambiarías. Hasta que no estemos de acuerdo no se lo paso a nadie.'],
-      boton: { texto: cierra ? 'Verlo' : 'Contestar a Alex', url: `${web}/#trabajos` },
+    await enviar({ a: email, asunto: cierra ? `Estamos de acuerdo: ${t}` : `Nuestra propuesta para tu trabajo: ${t}`, html: plantilla({
+      titulo: cierra ? 'Estamos <b>de acuerdo</b>' : 'Te proponemos <b>esto</b>',
+      parrafos: [`Para <b>${esc(t)}</b>: ${esc(partes(pacto, 'ti'))}. Va sobre lo que vale el trabajo, sin IVA, y lo paga quien lo hace.`, ...cita, cierra ? 'Ahora buscamos quién lo hace. Te avisamos en cuanto lo tengamos.' : 'Dinos si te parece bien o qué cambiarías. Hasta que no estemos de acuerdo no se lo pasamos a nadie.'],
+      boton: { texto: cierra ? 'Verlo' : 'Contestar', url: `${web}/#trabajos` },
     }) });
   } else {
     await enviar({ a: admins(), asunto: `${p.autorNombre} ${cierra ? 'está de acuerdo' : 'te pide otra cosa'}: ${t}`, html: plantilla({
@@ -122,13 +122,13 @@ export async function entregar(id, { para, porcentaje, porcentajeClub }, por) {
   if (antes) await anularSiEstaAMedias(`t_${id}`); // se había escrito para otra empresa o con otros porcentajes
   const [jefe, autor, nombre] = await Promise.all([alex(), nombreDe(t.autor), nombreDe(para)]);
   const trato = enLetra({ porcentaje, porcentajeClub }, autor), enlace = `${WEB_URL.value()}/#trabajo-${id}`;
-  await juntar(t.autor, para, mismo ? `Alex ha cambiado los porcentajes de «${t.titulo}». ${trato}` : `Alex ha elegido a ${nombre} para «${t.titulo}». ${trato} Habladlo aquí y haced el contrato en «Mis obras».`, t.titulo, 'club');
+  await juntar(t.autor, para, mismo ? `El club ha cambiado los porcentajes de «${t.titulo}». ${trato}` : `El club ha elegido a ${nombre} para «${t.titulo}». ${trato} Habladlo aquí y haced el contrato en «Mis obras».`, t.titulo, 'club');
 
   const datos = [t.zona, t.importe, t.fecha && `Empieza: ${t.fecha}`].filter(Boolean).map(esc).join(' · ');
   const cartas = [
-    [para, mismo ? `Cambian los porcentajes: ${t.titulo}` : `Tienes un trabajo: ${t.titulo}`, mismo ? 'Cambian los porcentajes' : 'Alex te ha elegido para este trabajo', [`<b>${esc(t.titulo)}</b>${datos ? `<br>${datos}` : ''}`, `Te lo pasa <b>${esc(autor)}</b>. ${esc(trato)}`, 'Habla con él en la plataforma y cerrad los detalles. Si no puedes hacerlo, díselo a Alex cuanto antes.'], 'Ver el trabajo'],
-    [t.autor, mismo ? `Cambian los porcentajes: ${t.titulo}` : `Ya hay quien haga tu trabajo: ${t.titulo}`, mismo ? 'Cambian los porcentajes' : `Lo hace ${esc(nombre)}`, [`Alex ha elegido a <b>${esc(nombre)}</b> para <b>${esc(t.titulo)}</b>.`, esc(trato), 'Ya podéis hablar en la plataforma. Lo siguiente es preparar el contrato.'], 'Ver el trabajo'],
-    ...(antes && !mismo ? [[antes, `Este trabajo pasa a otra empresa: ${t.titulo}`, 'Este trabajo pasa a otra empresa', [`Alex le ha dado <b>${esc(t.titulo)}</b> a otro socio, así que ya no tienes que hacerlo.`, 'Si quieres saber por qué, contesta a este correo o escríbele en Mensajes.'], 'Ver los trabajos']] : []),
+    [para, mismo ? `Cambian los porcentajes: ${t.titulo}` : `Tienes un trabajo: ${t.titulo}`, mismo ? 'Cambian los porcentajes' : 'El club te ha elegido para este trabajo', [`<b>${esc(t.titulo)}</b>${datos ? `<br>${datos}` : ''}`, `Te lo pasa <b>${esc(autor)}</b>. ${esc(trato)}`, 'Habla con él en la plataforma y cerrad los detalles. Si no puedes hacerlo, díselo al club cuanto antes.'], 'Ver el trabajo'],
+    [t.autor, mismo ? `Cambian los porcentajes: ${t.titulo}` : `Ya hay quien haga tu trabajo: ${t.titulo}`, mismo ? 'Cambian los porcentajes' : `Lo hace ${esc(nombre)}`, [`El club ha elegido a <b>${esc(nombre)}</b> para <b>${esc(t.titulo)}</b>.`, esc(trato), 'Ya podéis hablar en la plataforma. Lo siguiente es preparar el contrato.'], 'Ver el trabajo'],
+    ...(antes && !mismo ? [[antes, `Este trabajo pasa a otra empresa: ${t.titulo}`, 'Este trabajo pasa a otra empresa', [`El club le ha dado <b>${esc(t.titulo)}</b> a otro socio, así que ya no tienes que hacerlo.`, 'Si quieres saber por qué, contesta a este correo o escríbenos en Mensajes.'], 'Ver los trabajos']] : []),
   ].filter(([u]) => u && u !== jefe);
   await Promise.all(cartas.map(async ([u, asunto, titulo, parrafos, boton]) => {
     const [a] = await correosDe([u]);
@@ -141,7 +141,7 @@ export async function entregar(id, { para, porcentaje, porcentajeClub }, por) {
     const suyo = d.data().autor === para;
     await d.ref.update({ estado: suyo ? 'aprobada' : 'rechazada', por, decidida: ahora(), caduca: Timestamp.fromMillis(Date.now() + 90 * 864e5), ...(suyo ? { hecho: id } : { motivo: 'Esta vez lo hace otro socio.' }) });
     const [a] = suyo ? [] : await correosDe([d.data().autor]);
-    if (a) await enviar({ a, asunto: `Esta vez lo hace otro socio: ${t.titulo}`, html: plantilla({ titulo: 'Esta vez lo hace otro socio', parrafos: [`Pediste <b>${esc(t.titulo)}</b> y Alex se lo ha dado a otra empresa.`, 'Gracias por ofrecerte. Mira los demás trabajos por si te encaja otro.'], boton: { texto: 'Ver los trabajos', url: `${WEB_URL.value()}/#trabajos` } }) });
+    if (a) await enviar({ a, asunto: `Esta vez lo hace otro socio: ${t.titulo}`, html: plantilla({ titulo: 'Esta vez lo hace otro socio', parrafos: [`Pediste <b>${esc(t.titulo)}</b> y el club se lo ha dado a otra empresa.`, 'Gracias por ofrecerte. Mira los demás trabajos por si te encaja otro.'], boton: { texto: 'Ver los trabajos', url: `${WEB_URL.value()}/#trabajos` } }) });
   }));
   await auditar(por, 'trabajo-delegado', { id, para, titulo: t.titulo, porcentaje, porcentajeClub, ...(antes ? { antes } : {}) });
   return { id, nombre, cambio: !!antes };

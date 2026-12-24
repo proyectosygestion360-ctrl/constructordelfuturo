@@ -157,7 +157,7 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
 .v-play { position: absolute; right: 14px; bottom: 14px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: var(--red-ink); background: var(--red-grad); box-shadow: var(--red-glow), 0 12px 24px -10px rgba(0, 0, 0, .7); transition: transform .35s var(--spring, var(--ease)); }
 .vent:hover .v-play { transform: scale(1.08); }
 .v-sub { position: absolute; left: 18px; right: 84px; bottom: 18px; font-size: 17px; font-weight: 560; letter-spacing: -.02em; line-height: 1.22; }
-.vent.foto img { object-position: 50% 40%; }
+.vent.foto img { object-position: 100% 40%; } /* la cuadrilla está a la derecha de la foto */
 .v-pie { position: absolute; left: 18px; right: 14px; bottom: 14px; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px; }
 .v-pie b { font-size: 18px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
 .v-pie small { grid-column: 1; font-size: 13.5px; opacity: .86; }

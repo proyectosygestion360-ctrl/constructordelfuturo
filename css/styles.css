@@ -428,11 +428,11 @@ legend { margin-bottom: 9px; }
 .segf legend { grid-column: 1 / -1; }
 .segf label { position: relative; cursor: pointer; }
 .segf input { position: absolute; opacity: 0; }
-.segf label > span { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; height: 100%; padding: 14px 16px; border-radius: 18px; background: #E3E4E6; box-shadow: var(--neo-in); color: var(--mute); transition: all .25s var(--ease); }
+.segf label > span { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; height: 100%; padding: 14px 16px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1.5px #B9BBC4; color: #55565C; transition: all .25s var(--ease); }
 .segf label > span small { grid-column: 2; margin: 0; font-size: 13px; }
 .segf label > span b { color: var(--ink); font-weight: 620; font-size: 15px; }
-.segf input:checked + span { background: #fff; color: var(--ink); box-shadow: var(--neo-sm), 0 0 0 2px var(--amber); }
-.segf input:checked + span .i { color: var(--amber-ink); }
+.segf input:checked + span { background: #FFF4D2; color: #3A3A3E; box-shadow: inset 0 0 0 2.5px #17171A; }
+.segf input:checked + span .i { color: #17171A; }
 .segf input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
 .segf.small label > span { display: grid; grid-template-columns: 1fr; text-align: center; padding: 13px; }
 .check { display: flex; gap: 12px; align-items: flex-start; font-weight: 450; font-size: 14.5px; cursor: pointer; }

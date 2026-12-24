@@ -27,7 +27,7 @@ export async function juntar(de, para, t, sobre = '', dice = de) {
     avisado: { [de]: ahora(), [para]: ahora() }, // de abrirla ya se avisa aparte
     ...(suya ? {} : { socios: dos, abierta: true, sobre: sobre.slice(0, 120) }),
   }, { merge: true });
-  if (!suya && !(await abierta(de, para))) lote.set(m.doc(), { autor: 'club', texto: `Alex os ha puesto en contacto${sobre ? ` por «${sobre.slice(0, 120)}»` : ''}. Él también está en esta conversación.`, creado: new Date(Date.now() - 1000) });
+  if (!suya && !(await abierta(de, para))) lote.set(m.doc(), { autor: 'club', texto: `El club os ha puesto en contacto${sobre ? ` por «${sobre.slice(0, 120)}»` : ''}. El club también está en esta conversación.`, creado: new Date(Date.now() - 1000) });
   lote.set(m.doc(), { autor: dice === 'club' && suya ? jefe : dice, texto: t, creado: ahora() });
   await lote.commit();
 }
@@ -39,7 +39,7 @@ export const cambiarConversacion = onCall(async (req) => {
   const ref = /^c_[\w-]+$/.test(id) ? db.doc(`conversaciones/${id}`) : null, c = ref && (await ref.get()).data();
   if (!c?.socios) throw new HttpsError('not-found', 'Esa conversación ya no está.');
   if (c.abierta === abre) return { ok: true };
-  const t = abre ? 'Alex ha vuelto a abrir la conversación.' : 'Alex ha cerrado la conversación.';
+  const t = abre ? 'El club ha vuelto a abrir la conversación.' : 'El club ha cerrado la conversación.';
   await db.batch().update(ref, { abierta: abre, ultimo: { texto: t, creado: ahora() }, miembros: FieldValue.arrayUnion(a.uid) }).set(ref.collection('mensajes').doc(), { autor: 'club', texto: t, creado: ahora() }).commit();
   await auditar(a.uid, abre ? 'conversacion-abierta' : 'conversacion-cerrada', { id });
   return { ok: true };

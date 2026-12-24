@@ -62,7 +62,7 @@ async function obraDe(origen, id, uid) {
     const ref = db.doc(`trabajos/${id}`);
     const d = (await ref.get()).data();
     if (!d || d.autor !== uid) throw new HttpsError('permission-denied', 'El contrato lo prepara quien publicó la obra.');
-    if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'Alex aún no ha elegido quién la hace.');
+    if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'El club aún no ha elegido quién la hace.');
     const b = (await db.doc(`socios/${d.asignadoA}`).get()).data();
     const [email] = await correosDe([d.asignadoA]);
     return { ref, cid: `t_${id}`, modelo: d.modalidad === 'comision' ? 'cesion' : 'subcontrata', b: { uid: d.asignadoA, nombre: b?.nombre || 'Socio del club', email: email || '' }, titulo: d.titulo, trato: d.porcentajeClub == null ? null : { club: d.porcentajeClub, comision: d.porcentaje } };

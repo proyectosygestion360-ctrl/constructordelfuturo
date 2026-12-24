@@ -135,7 +135,7 @@ export function planBadge(c) {
 export function trustBadges(c) {
   const out = [];
   if (underReview(c.id)) out.push(`<span class="badge warn">En revisión</span>`);
-  else if (c.verified) out.push(`<span class="badge ok">${icon('shield', 13)}${modo.real ? 'Comprobado por Alex' : 'Verificado'}</span>`);
+  else if (c.verified) out.push(`<span class="badge ok">${icon('shield', 13)}${modo.real ? 'Comprobado por el club' : 'Verificado'}</span>`);
   return out.join('');
 }
 

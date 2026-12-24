@@ -73,7 +73,7 @@ function avisos() {
   const d = enClub() ? dudasNuevas().length : 0;
   if (d) l.push(['asistente', 'chat', n(d, 'Una duda de la web por contestar', 'dudas de la web por contestar')]);
   const t = enClub() ? 0 : propuestas().length;
-  if (t) l.push(['trabajos', 'briefcase', n(t, 'Alex te propone algo sobre tu trabajo', 'propuestas de Alex por contestar')]);
+  if (t) l.push(['trabajos', 'briefcase', n(t, 'El club te propone algo sobre tu trabajo', 'propuestas del club por contestar')]);
   const k = enClub() ? 0 : porFirmar();
   if (k) l.push(['obras', 'doc', n(k, 'Tienes un contrato por hacer o firmar', 'contratos por hacer o firmar')]);
   if (i) l.push(['reuniones', 'handshake', n(i, 'Te han invitado a una reunión', 'invitaciones por contestar')]);
@@ -94,7 +94,7 @@ const cosas = () => (enClub()
     ['button data-act="ev-nuevo" data-club="1"', 'handshake', 'Convocar una reunión', 'Les llega a todos los socios'],
     ['a href="#comunidad"', 'megaphone', 'Escribir un aviso', 'Sale a nombre del club'],
     ['button data-act="copiar-alta"', 'user', 'Invitar a un constructor', 'Copia el enlace para darse de alta']]
-  : [['a href="#publicar"', 'briefcase', 'Pasar un trabajo', 'Lo hablas con Alex'],
+  : [['a href="#publicar"', 'briefcase', 'Subir un trabajo', 'El club busca quién lo hace'],
     ['button data-act="ev-nuevo"', 'calendar', 'Apuntar algo en mi agenda', 'Una nota tuya. No la ve nadie más'],
     ['a href="#comunidad"', 'chat', 'Escribir en la comunidad', 'Pregunta o enseña una obra']]);
 const cosasHtml = () => cosas().map(([t, ic, b, s]) => {
@@ -197,7 +197,7 @@ function notchJob(j, u) {
       : `<a class="rb dark" href="#trabajo-${j.id}" aria-label="Abrir el trabajo">${icon('arrow', 17)}</a>`;
   return `<article class="ncard job-n ${hot ? 'hot' : ''}" data-st="${j.status}">
       <a class="nar" href="#trabajo-${j.id}" aria-label="Abrir ${esc(j.title)}">${icon('arrow', 18)}</a>
-      <div class="who">${other ? avatar(other, 'sm') : `<span class="avatar sm club">${emblem(20)}</span>`}<span><b>${esc(other?.name || 'Alex está eligiendo')}</b><small>${mine ? 'Lo pasas tú' : mia ? 'Te apuntaste' : 'Busca a alguien'}</small></span></div>
+      <div class="who">${other ? avatar(other, 'sm') : `<span class="avatar sm club">${emblem(20)}</span>`}<span><b>${esc(other?.name || 'El club está eligiendo')}</b><small>${mine ? 'Lo pasas tú' : mia ? 'Te apuntaste' : 'Busca a alguien'}</small></span></div>
       <h3><a href="#trabajo-${j.id}">${icon(j.kind === 'personal' ? 'users' : 'briefcase', 20)}${esc(j.title)}</a></h3>
       <p class="dl">${icon('calendar', 14)}${esc(j.start || ago(j.date))} · ${place(j)}</p>
       <div class="jfoot"><span class="stp ${st[0]}"><i></i>${st[1]}</span>
@@ -223,7 +223,7 @@ const mensajesDk = (u) => {
   const ts = myThreads().slice(0, 2);
   return `<div class="dk"><p class="dk-h">Mensajes<a href="#mensajes">Ver todos</a></p>${ts.length
     ? `<ul class="dk-list">${ts.map((t) => { const o = conQuien(t); return `<li><a href="#chat-${t.other}">${o.foto}<span><b>${esc(o.nombre)}</b><small>${t.last ? (t.last.from === u.id ? 'Tú: ' : '') + esc(t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; }).join('')}</ul>`
-    : `<p class="dk-empty">${enClub() ? 'Entra en la ficha de un socio y escríbele: le llega a nombre del club.' : R() && state.alex ? `Aún no tienes ninguno. <a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">Escribe a Alex</a>` : 'Entra en la ficha de un socio y escríbele.'}</p>`}</div>`;
+    : `<p class="dk-empty">${enClub() ? 'Entra en la ficha de un socio y escríbele: le llega a nombre del club.' : R() && state.alex ? `Aún no tienes ninguno. <a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">Escribe al club</a>` : 'Entra en la ficha de un socio y escríbele.'}</p>`}</div>`;
 };
 
 /** Primeros pasos de quien acaba de entrar. Desaparecen cuando los ha hecho. */
@@ -252,7 +252,7 @@ export function panel() {
   const quedado = state.events.some((e) => e.van.includes(u.id) && e.para !== 'yo');
   const nuevo = (comp.todo.length >= 4 || !publicado || !quedado) && !mios.length && !apuntado.length;
   const nota = R() && u.estado === 'pendiente'
-    ? `<p class="st-nota">${icon('clock', 17)}<span><b>Alex va a echar un vistazo a tu ficha.</b> Mientras, ya puedes usar todo. Te avisamos por correo en cuanto salga en el directorio.</span></p>`
+    ? `<p class="st-nota">${icon('clock', 17)}<span><b>El club va a echar un vistazo a tu ficha.</b> Mientras, ya puedes usar todo. Te avisamos por correo en cuanto salga en el directorio.</span></p>`
     : R() && porFirmar() ? `<p class="st-nota">${icon('doc', 17)}<span><b>${porFirmar() === 1 ? 'Tienes un contrato' : `Tienes ${porFirmar()} contratos`} por hacer o firmar.</b> <a class="textlink" href="#obras">Abrir mis obras</a></span></p>`
     : porCerrar ? `<p class="st-nota">${icon('star', 17)}<span>Tienes <b>${porCerrar} ${porCerrar === 1 ? 'obra' : 'obras'}</b> por cerrar y valorar.</span></p>` : '';
 
@@ -265,7 +265,7 @@ export function panel() {
       `<div class="nrow" data-row="jobs">${jobs.map((j) => notchJob(j, u)).join('')}</div>`)
     : fila('st-trab', libres.length ? 'Obras que puedes coger' : 'Mis trabajos', '<a class="cnt" href="#trabajos">Ver todas</a>', '',
       libres.length ? `<div class="nrow" data-row="jobs">${libres.slice(0, 8).map((j) => notchJob(j, u)).join('')}</div>`
-        : vacia('briefcase', 'Aún no hay trabajos', '¿Te sobra una obra? Pásala a otro socio. ¿Te falta? Aquí verás las que otros no pueden coger.', linkBtn('Pasar una obra', '#publicar', 'sm')));
+        : vacia('briefcase', 'Aún no hay trabajos', '¿Te sobra una obra? Súbela. ¿Te falta? Aquí verás las que otros no pueden coger.', linkBtn('Subir un trabajo', '#publicar', 'sm')));
 
   return `<section class="page studio">
     <div class="wrap">
@@ -292,7 +292,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=41" alt="" width="960" height="640"><video src="video/saludo.mp4?v=41" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=42" alt="" width="960" height="640"><video src="video/saludo.mp4?v=42" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

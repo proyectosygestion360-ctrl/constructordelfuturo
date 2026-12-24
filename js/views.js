@@ -651,7 +651,7 @@ export function jobsResults(f) {
   const cerrados = soyAlex() ? state.jobs.filter((j) => j.status !== 'abierto').sort((a, b) => b.date.localeCompare(a.date)) : [];
   const resto = cerrados.length ? `<h2 class="job-t">En obra y terminados</h2><div class="grid jobs">${cerrados.map(tarjeta).join('')}</div>` : '';
   if (!list.length)
-    return `<div class="empty neo">${icon('briefcase', 28)}${state.jobs.some((j) => j.status === 'abierto') ? `<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro para ver los demás.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button>` : `<h3>Todavía no hay trabajos</h3><p>${soyAlex() ? 'Cuando un socio quiera pasar uno, te llega a ti y lo negociáis. Aquí salen los que subas a la comunidad.' : 'Si tienes una obra que no te cabe, mándasela a Alex y él elige quién la hace.'}</p>`}</div>${resto}`;
+    return `<div class="empty neo">${icon('briefcase', 28)}${state.jobs.some((j) => j.status === 'abierto') ? `<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro para ver los demás.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button>` : `<h3>Todavía no hay trabajos</h3><p>${soyAlex() ? 'Cuando un socio quiera pasar uno, te llega a ti y lo negociáis. Aquí salen los que subas a la comunidad.' : 'Si tienes una obra que no te cabe, súbela y el club elige quién la hace.'}</p>`}</div>${resto}`;
   return `<p class="count"><b>${list.length}</b> ${list.length === 1 ? 'trabajo abierto' : 'trabajos abiertos'}</p><div class="grid jobs">${list.map(tarjeta).join('')}</div>${resto}`;
 }
 
@@ -662,7 +662,7 @@ export function trabajos(f) {
     <div class="wrap">
       <header class="page-h">
         <div><p class="kicker">Trabajos</p><h1>Trabajos entre socios</h1><p class="sub">Obras que a otros socios no les caben y empresas que buscan gente.</p></div>
-        ${me()?.club ? '' : linkBtn('Pasar un trabajo', '#publicar')}
+        ${me()?.club ? '' : linkBtn('Subir un trabajo', '#publicar')}
       </header>
       <div class="filters glass" role="search">
         <div class="seg" role="group" aria-label="Tipo de trabajo">${seg}</div>
@@ -693,7 +693,7 @@ const yaValorada = (j, otro) => (j.rated ? `<p class="hint ok">${icon('check', 1
 
 /** Los que quieren un trabajo, con lo que han dicho. */
 const interesados = (j, extra = () => '') => `<ul class="applicants">${j.applicants.map((a) => { const ac = company(a.by); return `<li><a class="who" href="#socio-${a.by}">${avatar(ac, 'sm')}<span><b>${esc(ac?.name || 'Socio')}</b>${ratingLine(a.by)}</span></a><p>${esc(a.msg)}</p>${ac ? extra(a) : ''}</li>`; }).join('')}</ul>`;
-const aAlex = () => (R() && state.alex && state.alex !== state.me ? `<button class="btn line block" type="button" data-act="message" data-id="${state.alex}"><span>Escribir a Alex</span><i class="chip">${icon('chat', 15)}</i></button>` : '');
+const aAlex = () => (R() && state.alex && state.alex !== state.me ? `<button class="btn line block" type="button" data-act="message" data-id="${state.alex}"><span>Escribir al club</span><i class="chip">${icon('chat', 15)}</i></button>` : '');
 
 /* =========================================================
    Detalle de un trabajo
@@ -701,7 +701,7 @@ const aAlex = () => (R() && state.alex && state.alex !== state.me ? `<button cla
 /** Antes de pedirlo: si no es de lo suyo o no llega, se le dice. Puede pedirlo igual, pero que lo explique o arregle su ficha. */
 const noEncaja = (u, j) => {
   const l = encaje(u, j).filter(([si, t]) => !si && /^No |^Sin hueco/.test(t)).map(([, t]) => (/^No tiene/.test(t) ? `no pone que hagas ${gremio(j.gremio).name.toLowerCase()}` : /^No llega/.test(t) ? `no pone que llegues a ${j.zona}` : 'pone que no tienes hueco'));
-  return l.length ? `<p class="hint ojo-f">${icon('eye', 16)}<span>En tu ficha ${l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]}. Alex lo ve. Si no es así, <a class="textlink" href="#mi-ficha">cámbialo ahora</a>.</span></p>` : '';
+  return l.length ? `<p class="hint ojo-f">${icon('eye', 16)}<span>En tu ficha ${l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]}. El club lo ve. Si no es así, <a class="textlink" href="#mi-ficha">cámbialo ahora</a>.</span></p>` : '';
 };
 export function trabajo(id) {
   const j = job(id);
@@ -727,8 +727,8 @@ export function trabajo(id) {
       ${k ? linkBtn('Ver el contrato', `#contrato-${k.id}`, 'block line') : ''}`;
   } else if (mine) {
     if (j.status === 'abierto') {
-      side = `<h2>Alex está eligiendo quién lo hace</h2>
-        ${j.applicants.length ? `<p class="hint">Estos socios lo quieren y ya podéis hablar. Si prefieres a uno, díselo a Alex.</p>${interesados(j, (a) => hablarBtn(company(a.by), 'sm'))}` : '<p class="hint">Se lo ha preguntado a los socios. En cuanto elija, te llega un correo y podéis hablar.</p>'}
+      side = `<h2>El club está eligiendo quién lo hace</h2>
+        ${j.applicants.length ? `<p class="hint">Estos socios lo quieren y ya podéis hablar. Si prefieres a uno, díselo al club.</p>${interesados(j, (a) => hablarBtn(company(a.by), 'sm'))}` : '<p class="hint">Se lo ha preguntado a los socios. En cuanto elija, te llega un correo y podéis hablar.</p>'}
         ${aAlex()}`;
     } else if (j.status === 'asignado') {
       side = `<h2>Lo hace</h2>
@@ -748,10 +748,10 @@ export function trabajo(id) {
   } else if (j.status !== 'abierto') {
     side = `<h2>${j.status === 'asignado' ? 'Ya tiene quien lo haga' : 'Trabajo terminado'}</h2><p class="hint">Ya lo hace otro socio. Mira los que siguen abiertos.</p>${linkBtn('Ver trabajos abiertos', '#trabajos', 'block')}`;
   } else if (applied) {
-    side = `<h2>${R() ? 'Alex te ha dado paso' : 'Solicitud enviada'}</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya sabe que te interesa. ${R() ? 'Habladlo aquí, con Alex.' : 'Te responderá por mensajes.'}</p>
+    side = `<h2>${R() ? 'El club te ha dado paso' : 'Solicitud enviada'}</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya sabe que te interesa. ${R() ? 'Habladlo aquí, con el club.' : 'Te responderá por mensajes.'}</p>
       ${hablarBtn(c)}`;
   } else if (espera) {
-    side = `<h2>Ya lo has pedido</h2><p class="hint">Alex lo está mirando. Si te elige, te llega un correo.</p>`;
+    side = `<h2>Ya lo has pedido</h2><p class="hint">El club lo está mirando. Si te elige, te llega un correo.</p>`;
   } else if (u?.club) {
     side = `<h2>Lo ves como equipo</h2><p class="hint">Es un trabajo entre socios. Si algo no encaja, escribe a quien lo publica.</p>
       ${hablarBtn(c)}`;
@@ -759,11 +759,11 @@ export function trabajo(id) {
     side = `<h2>${R() && j.invited === u?.id ? 'Han pensado en ti' : '¿Lo puedes hacer?'}</h2>
       ${noEncaja(u, j)}
       <form data-form="apply" data-job="${j.id}" novalidate>
-        <label for="ap-msg">${R() ? 'Dile a Alex por qué eres el adecuado' : 'Cuéntale por qué eres la empresa adecuada'}</label>
+        <label for="ap-msg">${R() ? 'Cuéntanos por qué eres el adecuado' : 'Cuéntale por qué eres la empresa adecuada'}</label>
         <textarea id="ap-msg" name="msg" rows="4" placeholder="Cuándo puedes empezar, obras parecidas que has hecho…" required></textarea>
         ${btn(R() ? 'Quiero hacerlo' : 'Me interesa', 'type="submit"', 'block')}
       </form>
-      <p class="hint">${R() ? 'Le llega a Alex, y él elige quién lo hace. ' : ''}${R() && j.club != null ? '' : j.mode === 'comision' ? `Si te lo asignan, acuerdas con ${esc(c.name)} una comisión${j.commission ? ` del ${j.commission} %` : ''}.` : `Si te lo asignan, trabajas como socio estratégico de ${esc(c.name)}.`}</p>`;
+      <p class="hint">${R() ? 'El club lo lee y elige quién lo hace. ' : ''}${R() && j.club != null ? '' : j.mode === 'comision' ? `Si te lo asignan, acuerdas con ${esc(c.name)} una comisión${j.commission ? ` del ${j.commission} %` : ''}.` : `Si te lo asignan, trabajas como socio estratégico de ${esc(c.name)}.`}</p>`;
   }
 
   if (soyAlex() && j.status === 'asignado' && deTrabajo(j.id)?.estado !== 'firmado') side += `<button type="button" class="btn line block" data-act="tr-abrir" data-trabajo="${j.id}"><span>Cambiar empresa o porcentajes</span></button>`;
@@ -815,12 +815,12 @@ export function publicar(inviteId) {
   return `<section class="page narrow">
     <div class="wrap">
       <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
-      <header class="page-h"><div><p class="kicker">Trabajos</p><h1>${inv ? `Un trabajo para ${esc(inv.name)}` : 'Pasa un trabajo'}</h1>
-        <p class="sub">${R() && !soyAlex() ? `Se lo mandas a Alex, acordáis el porcentaje y él elige quién lo hace.${inv ? ` Le diremos que te gustaría que fuera ${esc(inv.name)}.` : ' Cuanto más claro lo cuentes, antes lo pasa.'}` : inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
+      <header class="page-h"><div><p class="kicker">Trabajos</p><h1>${inv ? `Un trabajo para ${esc(inv.name)}` : 'Sube un trabajo'}</h1>
+        <p class="sub">${R() && !soyAlex() ? `Lo subes, acuerdas el porcentaje con el club y el club elige quién lo hace.${inv ? ` Le diremos que te gustaría que fuera ${esc(inv.name)}.` : ' Cuanto más claro lo cuentes, antes encontramos a alguien.'}` : inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
-          <label for="pj-kind-paso"><input type="radio" id="pj-kind-paso" name="kind" value="paso" checked><span>${icon('swap', 18)}<b>Pasar un trabajo</b><small>Una obra que no puedo coger</small></span></label>
+          <label for="pj-kind-paso"><input type="radio" id="pj-kind-paso" name="kind" value="paso" checked><span>${icon('swap', 18)}<b>Pasar una obra</b><small>Una que no puedo coger</small></span></label>
           <label for="pj-kind-pers"><input type="radio" id="pj-kind-pers" name="kind" value="personal"><span>${icon('users', 18)}<b>Encontrar personal</b><small>Oficiales, cuadrillas o subcontratas</small></span></label>
         </fieldset>
         <div class="f"><label for="pj-title">Título</label><input id="pj-title" name="title" type="text" maxlength="80" placeholder="Reforma completa de baño en piso" required></div>
@@ -838,10 +838,10 @@ export function publicar(inviteId) {
           <label for="pj-mode-soc"><input type="radio" id="pj-mode-soc" name="mode" value="socio"><span>${icon('users', 18)}<b>Socio estratégico</b><small>El cliente es mío y lo contrato a él</small></span></label>
         </fieldset>
         <div class="f" id="pj-com-row"><label for="pj-com">Qué porcentaje pides tú (%)</label><input id="pj-com" name="commission" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"><small class="hint">Lo paga quien haga el trabajo, sobre lo que cobre sin IVA. Si no pides nada, pon 0.</small></div>
-        ${R() ? (soyAlex() ? `<div class="f"><label for="pj-club">Qué se lleva el club (%)</label><input id="pj-club" name="club" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"></div>` : `<p class="tr-e">${icon('percent', 17)}<span>Es un punto de partida. Alex te propone cuánto te llevas tú y cuánto el club por poneros en contacto, y tú le dices que sí o pides otra cosa. Lo paga quien haga el trabajo.</span></p>`) : ''}
+        ${R() ? (soyAlex() ? `<div class="f"><label for="pj-club">Qué se lleva el club (%)</label><input id="pj-club" name="club" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"></div>` : `<p class="tr-e">${icon('percent', 17)}<span>Es un punto de partida. El club te propone cuánto te llevas tú y cuánto se queda por poneros en contacto, y tú le dices que sí o pides otra cosa. Lo paga quien haga el trabajo.</span></p>`) : ''}
         <div class="f"><label for="pj-desc">Cuenta el trabajo</label><textarea id="pj-desc" name="desc" rows="5" placeholder="Qué hay que hacer, en qué punto está y por qué lo pasas." required></textarea></div>
         <p class="err" id="pj-err" role="alert" hidden></p>
-        <div class="actions">${btn(R() && !soyAlex() ? 'Mandárselo a Alex' : inv ? 'Enviar y publicar' : 'Publicar trabajo', 'type="submit"', 'lg')}</div>
+        <div class="actions">${btn(R() && !soyAlex() ? 'Subir trabajo' : inv ? 'Enviar y publicar' : 'Publicar trabajo', 'type="submit"', 'lg')}</div>
       </form>
     </div>
   </section>`;
@@ -863,27 +863,29 @@ export function publicidad(corta) {
 
 /* =========================================================
    Mensajes
-   En el club nadie escribe por privado a otro socio: o es con Alex, o Alex les ha dado paso y está dentro.
+   En el club nadie escribe por privado a otro socio: o es con el club, o el club les ha dado paso y está dentro.
    ========================================================= */
-const fotoAlex = () => '<span class="avatar sm"><img src="img/web/alex-perfil.webp" alt=""></span>';
+const fotoClub = () => `<span class="avatar sm club">${emblem(20)}</span>`;
 const esAlex = (id) => R() && !!state.alex && id === state.alex;
-/** Quién es cada uno en Mensajes: Alex sale con su nombre y su cara, no con el de su empresa. */
-const persona = (id) => (esAlex(id) ? { nombre: 'Alex Castells', foto: fotoAlex() } : { nombre: company(id)?.name || 'Socio del club', foto: avatar(company(id) || { name: 'Socio' }, 'sm') });
+/** Quién es cada uno en Mensajes: quien administra sale como el club, no con su nombre ni el de su empresa. */
+const persona = (id) => (esAlex(id) ? { nombre: 'El Club del Constructor', foto: fotoClub() } : { nombre: company(id)?.name || 'Socio del club', foto: avatar(company(id) || { name: 'Socio' }, 'sm') });
 /** Con quién es una conversación. Para Alex, las que ha abierto entre dos socios llevan los dos nombres. */
+/** Los avisos de la conversación. Los de antes decían «Alex»: se leen igual que los de ahora. */
+const aviso = (t, mio) => { const x = t.replace(/^Alex /, 'El club ').replace('Él también está', 'El club también está'); return mio ? x.replace('El club os ha puesto', 'Les has puesto').replace('El club también está en esta conversación.', 'Tú también estás dentro.').replace(/^El club ha /, 'Has ') : x; };
 export const conQuien = (t) => (t.deOtros || (t.tres && soyAlex()) ? { nombre: `${persona(t.a).nombre} y ${persona(t.b).nombre}`, foto: `<span class="dos">${persona(t.a).foto}${persona(t.b).foto}</span>` } : persona(t.other || (t.a === state.me ? t.b : t.a)));
 
 /** El botón para hablar con otra empresa: directo si ya se puede; si no, se le pide a Alex. */
 export function hablarBtn(c, cls = 'block') {
-  if (hablamos(c.id)) return `<button class="btn line ${cls}" type="button" data-act="message" data-id="${c.id}"><span>${esAlex(c.id) ? 'Escribir a Alex' : `Escribir a ${esc(c.name)}`}</span><i class="chip">${icon('chat', 15)}</i></button>`;
-  if (esperando('conversacion', c.id)) return `<p class="hint ok">${icon('clock', 16)}Le has pedido a Alex hablar con ${esc(c.name)}. Te avisamos.</p>`;
+  if (hablamos(c.id)) return `<button class="btn line ${cls}" type="button" data-act="message" data-id="${c.id}"><span>${esAlex(c.id) ? 'Escribir al club' : `Escribir a ${esc(c.name)}`}</span><i class="chip">${icon('chat', 15)}</i></button>`;
+  if (esperando('conversacion', c.id)) return `<p class="hint ok">${icon('clock', 16)}Has pedido hablar con ${esc(c.name)}. Te avisamos.</p>`;
   return `<button class="btn line ${cls}" type="button" data-act="pedir-hablar" data-id="${c.id}"><span>Pedir hablar con ${esc(c.name)}</span><i class="chip">${icon('chat', 15)}</i></button>`;
 }
 export const hablarModal = (c) => `<form data-form="hablar" data-id="${c.id}" class="form ratef" novalidate>
     <h2>Hablar con ${esc(c.name)}</h2>
-    <p class="hint">Se lo pedimos a Alex. Si te da paso, se abre una conversación entre los tres.</p>
+    <p class="hint">El club lo revisa. Si dice que sí, se abre la conversación, con el club dentro.</p>
     <div class="f"><label for="ha-t">¿Para qué quieres hablar?</label><textarea id="ha-t" name="mensaje" rows="4" maxlength="1500" placeholder="Tengo una obra en Inca en marzo y me falta un electricista." required></textarea></div>
     <p class="err" id="ha-err" role="alert" hidden></p>
-    ${btn('Pedírselo a Alex', 'type="submit"', 'block')}
+    ${btn('Enviar petición', 'type="submit"', 'block')}
   </form>`;
 
 export function chatBody(id) {
@@ -891,13 +893,13 @@ export function chatBody(id) {
   const t = threadWith(id);
   if (!t && !company(id)) return '';
   const alex = soyAlex(), tres = !!t?.tres, q = t ? conQuien(t) : persona(id), abierta = t ? t.abierta : hablamos(id);
-  if (!t && !abierta) return `<div class="choose">${icon('chat', 30)}<p>Para hablar con ${esc(q.nombre)}, pídeselo a Alex.</p>${hablarBtn(company(id), '')}</div>`;
+  if (!t && !abierta) return `<div class="choose">${icon('chat', 30)}<p>Para hablar con ${esc(q.nombre)}, pide paso aquí.</p>${hablarBtn(company(id), '')}</div>`;
   const de = (m) => (tres ? `<b>${esc(persona(m.from).nombre)}</b>` : '');
   const msgs = t?.msgs.length
-    ? t.msgs.map((m) => (m.from === 'club' ? `<li class="aviso">${esc(alex ? m.text.replace('Alex os ha puesto', 'Les has puesto').replace('Él también está en esta conversación.', 'Tú también estás dentro.').replace('Alex ha', 'Has') : m.text)}</li>`
+    ? t.msgs.map((m) => (m.from === 'club' ? `<li class="aviso">${esc(aviso(m.text, alex))}</li>`
       : `<li class="${m.from === u.id ? 'mine' : 'theirs'}">${m.from === u.id ? '' : de(m)}<p>${esc(m.text)}</p><small>${ago(m.date)}</small></li>`)).join('')
     : `<li class="start">Empieza la conversación con ${esc(q.nombre)}.</li>`;
-  const sub = tres ? `<small>${alex ? (t.sobre ? esc(t.sobre) : 'Les has dado paso tú') : 'Alex también está en esta conversación'}</small>` : '';
+  const sub = tres ? `<small>${alex ? (t.sobre ? esc(t.sobre) : 'Les has dado paso tú') : 'El club también está en esta conversación'}</small>` : '';
   const otro = t && !alex ? (t.a === u.id ? t.b : t.a) : id;
   return `<header><a class="backlink only-m" href="#mensajes" aria-label="Volver a los mensajes">${icon('back', 16)}</a>${tres && alex ? `<span class="who">` : `<a class="who" href="#socio-${otro}">`}${q.foto}<span><b>${esc(q.nombre)}</b>${sub}</span>${tres && alex ? '</span>' : '</a>'}
       ${tres && alex ? `<button type="button" class="btn line sm cierra" data-act="conv-abre" data-id="${t.id}" data-abre="${abierta ? '' : '1'}"><span>${abierta ? 'Cerrar' : 'Volver a abrir'}</span></button>` : ''}</header>
@@ -906,8 +908,8 @@ export function chatBody(id) {
       <label class="sr" for="m-text">Mensaje</label>
       <input id="m-text" name="text" type="text" placeholder="Escribe un mensaje" autocomplete="off" maxlength="4000" required>
       <button class="send" type="submit" aria-label="Enviar">${icon('send', 18)}</button>
-    </form>` : `<div class="cerrada">${alex ? '<p>Está cerrada: no pueden escribirse.</p>' : tres ? `<p>Alex ha cerrado esta conversación.</p>${state.alex ? `<button class="btn line sm" type="button" data-act="message" data-id="${state.alex}"><span>Escribir a Alex</span></button>` : ''}`
-      : `<p>Ahora las conversaciones entre socios las abre Alex.</p>${company(otro) ? hablarBtn(company(otro), 'sm') : ''}`}</div>`}`;
+    </form>` : `<div class="cerrada">${alex ? '<p>Está cerrada: no pueden escribirse.</p>' : tres ? `<p>El club ha cerrado esta conversación.</p>${state.alex ? `<button class="btn line sm" type="button" data-act="message" data-id="${state.alex}"><span>Escribir al club</span></button>` : ''}`
+      : `<p>Ahora las conversaciones entre socios las abre el club.</p>${company(otro) ? hablarBtn(company(otro), 'sm') : ''}`}</div>`}`;
 }
 
 export function mensajes(activeId) {
@@ -916,15 +918,15 @@ export function mensajes(activeId) {
   const active = activeId || null;
   const quien = (t) => (t.last.from === u.id ? 'Tú: ' : t.tres && t.last.from !== 'club' ? `${persona(t.last.from).nombre}: ` : '');
   const fila = (t) => { const q = conQuien(t);
-    return `<li><a href="#chat-${t.other}" ${active === t.other ? 'aria-current="true"' : ''}>${q.foto}<span><b>${esc(q.nombre)}</b><small>${t.last ? esc(quien(t) + t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; };
+    return `<li><a href="#chat-${t.other}" ${active === t.other ? 'aria-current="true"' : ''}>${q.foto}<span><b>${esc(q.nombre)}</b><small>${t.last ? esc(quien(t) + (t.last.from === 'club' ? aviso(t.last.text, soyAlex()) : t.last.text)) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; };
   const deOtros = ts.filter((t) => t.deOtros), mias = ts.filter((t) => !t.deOtros);
   // Alex siempre a mano: cualquiera le puede escribir.
-  const alex = R() && state.alex && !soyAlex() && !mias.some((t) => t.other === state.alex) ? `<li><a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">${fotoAlex()}<span><b>Alex Castells</b><small>Escríbele cuando quieras</small></span></a></li>` : '';
+  const alex = R() && state.alex && !soyAlex() && !mias.some((t) => t.other === state.alex) ? `<li><a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">${fotoClub()}<span><b>El Club del Constructor</b><small>Escríbenos cuando quieras</small></span></a></li>` : '';
   const list = `${alex}${mias.map(fila).join('')}${deOtros.length ? `<li class="tit">Entre socios, contigo dentro</li>${deOtros.map(fila).join('')}` : ''}`
     || `<li class="none">${soyAlex() ? 'Todavía no hay conversaciones. Entra en la ficha de un socio y escríbele.' : 'Todavía no tienes conversaciones. Escribe a un socio desde su ficha.'}</li>`;
   return `<section class="page chatpage ${active ? 'has-active' : ''}">
     <div class="wrap">
-      <header class="page-h"><div><p class="kicker">Mensajes</p><h1>Conversaciones</h1>${R() ? `<p class="sub">${soyAlex() ? 'Dos socios solo hablan si tú les das paso, y tú estás dentro.' : 'Con Alex hablas cuando quieras. Con otro socio, cuando Alex os da paso.'}</p>` : ''}</div></header>
+      <header class="page-h"><div><p class="kicker">Mensajes</p><h1>Conversaciones</h1>${R() ? `<p class="sub">${soyAlex() ? 'Dos socios solo hablan si tú les das paso, y tú estás dentro.' : 'Con el club hablas cuando quieras. Con otro socio, cuando el club os da paso.'}</p>` : ''}</div></header>
       <div class="chat neo">
         <ul class="threads">${list}</ul>
         <div class="thread" id="thread">${active ? chatBody(active) : `<div class="choose">${icon('chat', 30)}<p>Elige una conversación</p></div>`}</div>
@@ -1015,7 +1017,7 @@ export function miFicha() {
         </div>
         <div class="f2">
           <div class="f"><label for="mf-web">Página web</label><input id="mf-web" name="web" type="text" maxlength="80" value="${esc(u.web)}" placeholder="tuempresa.es"></div>
-          <div class="f"><label for="mf-phone">Teléfono</label><input id="mf-phone" name="phone" type="tel" maxlength="20" value="${esc(u.phone)}" placeholder="600 000 000">${R() ? '<small>Lo ve Alex, y sale en tu página web si la enciendes.</small>' : ''}</div>
+          <div class="f"><label for="mf-phone">Teléfono</label><input id="mf-phone" name="phone" type="tel" maxlength="20" value="${esc(u.phone)}" placeholder="600 000 000">${R() ? '<small>Lo ve el club, y sale en tu página web si la enciendes.</small>' : ''}</div>
         </div>
         <div class="f2">
           <div class="f"><label for="mf-status">Tu disponibilidad, en pocas palabras</label><input id="mf-status" name="status" type="text" maxlength="30" value="${esc(u.status)}" placeholder="Disponible en febrero"></div>
@@ -1102,7 +1104,7 @@ function jobPost(j) {
   const mio = j.by === state.me, n = j.applicants.length, pedido = j.applicants.some((a) => a.by === state.me) || esperando('oferta', j.id), trato = tratoHtml(j, author(j.by).name);
   return deOtro(author(j.by), j.kind === 'personal' ? 'busca gente' : 'pasa un trabajo', j.date, 'Trabajo', 'briefcase',
     `<a class="po-t" href="#trabajo-${j.id}"><h3>${esc(j.title)}</h3><ul>${[['pin', j.zona], ['euro', j.budget], ['calendar', j.start], [gremio(j.gremio).icon, gremio(j.gremio).name]].filter(([, t]) => t).map(([i, t]) => `<li>${icon(i, 15)}${esc(t)}</li>`).join('')}</ul><p>${esc(j.desc)}</p></a>${trato}`,
-    `<footer class="po-p">${n && (mio || soyAlex()) ? `<span class="cc">${icon('users', 16)}${n === 1 ? 'A uno le interesa' : `Les interesa a ${n}`}</span>` : ''}${linkBtn(soyAlex() ? 'Elegir quién lo hace' : mio ? 'Ver mi trabajo' : pedido ? 'Lo has pedido. Alex decide' : 'Lo quiero', `#trabajo-${j.id}`, `sm ${mio || pedido ? 'line' : ''}`)}</footer>`, 'po-tr');
+    `<footer class="po-p">${n && (mio || soyAlex()) ? `<span class="cc">${icon('users', 16)}${n === 1 ? 'A uno le interesa' : `Les interesa a ${n}`}</span>` : ''}${linkBtn(soyAlex() ? 'Elegir quién lo hace' : mio ? 'Ver mi trabajo' : pedido ? 'Lo has pedido. El club decide' : 'Lo quiero', `#trabajo-${j.id}`, `sm ${mio || pedido ? 'line' : ''}`)}</footer>`, 'po-tr');
 }
 function eventPost(e) {
   const d = new Date(`${e.fecha}T12:00:00`);
@@ -1116,8 +1118,8 @@ const videoPost = (p) => deOtro({ id: 'club', name: 'Alex Castells', club: true 
 /** Los trabajos abiertos, dentro de la comunidad. Los filtros y los terminados siguen en Trabajos. */
 function feedTrabajos() {
   const l = abiertos().sort((a, b) => b.date.localeCompare(a.date));
-  const pie = `<div class="po-mas">${soyAlex() || me()?.club ? '' : linkBtn('Pasar un trabajo', '#publicar', 'sm')}${l.length ? '<a class="btn line sm" href="#trabajos"><span>Buscar por oficio o zona</span></a>' : ''}</div>`;
-  return l.length ? pie + l.map(jobPost).join('') : `<div class="empty neo">${icon('briefcase', 28)}<h3>Ahora no hay trabajos abiertos</h3><p>${soyAlex() ? 'Cuando subas uno a la comunidad, sale aquí para todos.' : '¿Te sobra uno? Mándaselo a Alex. Acordáis cuánto te llevas y él busca quién lo haga.'}</p>${pie}</div>`;
+  const pie = `<div class="po-mas">${soyAlex() || me()?.club ? '' : linkBtn('Subir un trabajo', '#publicar', 'sm')}${l.length ? '<a class="btn line sm" href="#trabajos"><span>Buscar por oficio o zona</span></a>' : ''}</div>`;
+  return l.length ? pie + l.map(jobPost).join('') : `<div class="empty neo">${icon('briefcase', 28)}<h3>Ahora no hay trabajos abiertos</h3><p>${soyAlex() ? 'Cuando subas uno a la comunidad, sale aquí para todos.' : '¿Te sobra uno? Súbelo. Acuerdas cuánto te llevas y el club busca quién lo haga.'}</p>${pie}</div>`;
 }
 function feedReuniones() {
   const l = quedadas();

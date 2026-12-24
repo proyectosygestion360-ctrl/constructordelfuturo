@@ -35,7 +35,7 @@ const mias = () => nube.peticiones.filter((p) => sabe(p) && (esperan(p) || (p.es
 const fila = (p) => {
   const no = p.estado === 'rechazada', t = (['publicacion', 'comentario'].includes(p.tipo) && p.vista?.texto) || p.vista?.titulo || p.vista?.texto || '';
   return `<li class="${no ? 'no' : ''}"><i>${icon(no ? 'x' : sabe(p).ic, 17)}</i><span><b>${sabe(p).mio}${t && p.tipo !== 'ficha' ? `: ${esc(t.length > 70 ? `${t.slice(0, 68).trimEnd()}…` : t)}` : ''}</b>
-      <small>${no ? `Alex no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) && !p.pacto && !sabe(p).elige ? 'Lo está leyendo el asistente' : `${sabe(p).elige ? (p.pacto?.turno === 'hecho' ? 'Estáis de acuerdo. Alex busca quién lo hace' : p.pacto ? 'Le has pedido otra cosa a Alex. Te contesta aquí' : 'Alex lo mira y te propone cuánto se lleva cada uno') : 'Espera el visto bueno de Alex'} · ${ago(p.creada).toLowerCase()}`}</small></span>
+      <small>${no ? `El club no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) && !p.pacto && !sabe(p).elige ? 'Lo está leyendo el asistente' : `${sabe(p).elige ? (p.pacto?.turno === 'hecho' ? 'Estáis de acuerdo. El club busca quién lo hace' : p.pacto ? 'Has pedido otra cosa. El club te contesta aquí' : 'El club lo mira y te propone cuánto se lleva cada uno') : 'Pendiente de que el club lo revise'} · ${ago(p.creada).toLowerCase()}`}</small></span>
       <button type="button" class="textlink" data-act="${no ? 'pt-vale' : 'pt-retirar'}" data-id="${esc(p.id)}">${no ? 'Vale' : 'Retirar'}</button></li>`;
 };
 /** La tira que ve cada socio en la pantalla donde lo mandó. En el inicio salen todas. */
@@ -59,7 +59,7 @@ export const conElegir = (p) => !!sabe(p)?.elige;
 /** Aprobar esto es dejar que dos socios hablen. */
 export const daPaso = (id) => !!TIPOS[nube.admin.peticiones.find((p) => p.id === id)?.tipo]?.paso;
 /** Qué decir al mandar algo. */
-export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso === 'elige' ? 'Enviado a Alex. Te propone cuánto se lleva cada uno y busca quién lo hace.' : paso ? 'Enviado a Alex. Te avisamos cuando te dé paso.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado a Alex. Sale en cuanto lo apruebe.');
+export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso === 'elige' ? 'Trabajo subido. El club te propone cuánto se lleva cada uno y busca quién lo hace.' : paso ? 'Enviado. Te avisamos en cuanto podáis hablar.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado. Sale en cuanto el club lo revise.');
 
 // ── La bandeja de Alex ──────────────────────────────────────────────────
 

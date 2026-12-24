@@ -343,7 +343,7 @@ body[data-shell="app"] .page-h h1 { font-weight: 560; letter-spacing: -.045em; }
 @media (max-width: 1240px) {
   .st-grid, .ag-grid { grid-template-columns: minmax(0, 1fr); }
   .st-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-side .st-dark { grid-column: 1 / -1; }
+  .st-side > .vent, .st-side .st-dark { grid-column: 1 / -1; }
   .st-photo { height: auto; min-height: 218px; }
   .ag-dia { position: static; }
 }

@@ -28,8 +28,8 @@ export const TIPOS = {
   publicacion: { quiere: 'publicar en la comunidad', ver: 'comunidad', escribe: 'Tu publicación ya se ve en la comunidad' },
   comentario: { quiere: 'comentar en la comunidad', ver: 'comunidad' },
   trabajo: { quiere: 'pasar un trabajo', ver: 'trabajos', escribe: 'Tu trabajo ya se ve en la comunidad' },
-  oferta: { quiere: 'hacer un trabajo de otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
-  conversacion: { quiere: 'hablar con otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
+  oferta: { quiere: 'hacer un trabajo de otro socio', ver: 'mensajes', escribe: 'El club te da paso: ya podéis hablar' },
+  conversacion: { quiere: 'hablar con otro socio', ver: 'mensajes', escribe: 'El club te da paso: ya podéis hablar' },
   valoracion: { quiere: 'valorar a otro socio', ver: 'socios' },
   ficha: { quiere: 'cambiar su ficha', ver: 'mi-ficha' },
   web: { quiere: 'publicar su página web', ver: 'mi-web', escribe: 'Tu página web ya está publicada' },
@@ -57,8 +57,8 @@ export async function pedir(a, tipo, datos, vista, clave = '') {
   const ref = db.collection('aprobaciones');
   const mias = (await ref.where('autor', '==', a.uid).where('estado', '==', 'pendiente').get()).docs.map((d) => d.data());
   const unica = `${tipo}:${clave || huella(JSON.stringify(datos))}`;
-  if (mias.some((x) => x.clave === unica)) throw new HttpsError('already-exists', 'Ya lo has mandado y está esperando a Alex. Si quieres cambiarlo, retíralo y mándalo otra vez.');
-  if (mias.length >= MAX_ESPERANDO) throw new HttpsError('resource-exhausted', 'Tienes muchas cosas esperando a Alex. Espera a que las vea.');
+  if (mias.some((x) => x.clave === unica)) throw new HttpsError('already-exists', 'Ya lo has mandado y el club lo está revisando. Si quieres cambiarlo, retíralo y mándalo otra vez.');
+  if (mias.length >= MAX_ESPERANDO) throw new HttpsError('resource-exhausted', 'Tienes muchas cosas por revisar. Espera a que el club las vea.');
   const [ficha, solo] = await Promise.all([db.doc(`socios/${a.uid}`).get(), llevaSolo(tipo)]);
   const p = {
     tipo, autor: a.uid, autorNombre: ficha.data()?.nombre || 'Un socio', datos, clave: unica, estado: 'pendiente', creada: ahora(), ...(solo ? { enMano: true } : {}),
@@ -251,10 +251,10 @@ async function contarAutor(p, si, motivo) {
   if (si && (!t.escribe || (p.tipo === 'trabajo' && p.datos.para))) return; // si ya lo hace alguien, se lo cuenta `entregar`
   const [email] = await correosDe([p.autor]);
   await enviar({
-    a: email, asunto: si ? t.escribe : 'Alex no ha aprobado lo que mandaste',
+    a: email, asunto: si ? t.escribe : 'El club no ha aprobado lo que mandaste',
     html: plantilla({
       titulo: si ? t.escribe : 'Esta vez no sale',
-      parrafos: [`Querías ${t.quiere}${p.vista.titulo ? `: <b>${esc(p.vista.titulo)}</b>` : ''}.`, si && p.tipo === 'trabajo' ? `Ya lo ven todos los socios. Quien lo quiera se lo dice a Alex, y él elige a uno. ${esc(enLetra(p.datos, 'Tu empresa'))}` : si ? 'Alex lo ha visto y le ha dado el visto bueno.' : `Alex lo ha visto y te dice: «${esc(motivo)}»`, ...(si ? [] : ['Puedes cambiarlo y mandarlo otra vez, o contestar a este correo.'])],
+      parrafos: [`Querías ${t.quiere}${p.vista.titulo ? `: <b>${esc(p.vista.titulo)}</b>` : ''}.`, si && p.tipo === 'trabajo' ? `Ya lo ven todos los socios. Quien lo quiera lo pide, y el club elige a uno. ${esc(enLetra(p.datos, 'Tu empresa'))}` : si ? 'El club lo ha visto y le ha dado el visto bueno.' : `El club lo ha visto y te dice: «${esc(motivo)}»`, ...(si ? [] : ['Puedes cambiarlo y mandarlo otra vez, o contestar a este correo.'])],
       boton: { texto: si ? 'Verlo' : 'Entrar en la plataforma', url: `${WEB_URL.value()}/#${t.ver}` },
     }),
   });
@@ -267,7 +267,7 @@ export const retirarPeticion = onCall(async (req) => {
   const p = await db.runTransaction(async (tx) => {
     const x = (await tx.get(ref)).data();
     if (!x || x.autor !== a.uid) throw new HttpsError('not-found', 'Eso ya no está.');
-    if (x.estado !== 'pendiente') throw new HttpsError('failed-precondition', 'Alex ya lo ha visto.');
+    if (x.estado !== 'pendiente') throw new HttpsError('failed-precondition', 'El club ya lo ha visto.');
     tx.delete(ref); tx.delete(db.doc(`revisiones/${ref.id}`));
     return x;
   });
@@ -326,7 +326,7 @@ const LEER = {
   async conversacion(a, d) {
     const para = idDe(d.para, 'socio'), s = (await db.doc(`socios/${para}`).get()).data();
     if (!s || s.estado !== 'activo' || para === a.uid) throw new HttpsError('not-found', 'Ese socio ya no está.');
-    if (para === await alex()) throw new HttpsError('failed-precondition', 'A Alex le puedes escribir directamente.');
+    if (para === await alex()) throw new HttpsError('failed-precondition', 'Al club le puedes escribir directamente.');
     if (await abierta(a.uid, para)) throw new HttpsError('already-exists', 'Ya podéis hablar: está en Mensajes.');
     const datos = { para, mensaje: texto(d.mensaje, 'para qué', { min: 10, max: 1500 }) };
     return [datos, { titulo: `Con ${s.nombre}`, texto: datos.mensaje }, para];
@@ -404,7 +404,7 @@ async function avisarOficio(id, uid, d, menos) {
   const us = await Promise.all(l.map((u) => db.doc(`usuarios/${u}`).get()));
   const correos = us.map((x) => x.data()).filter((u) => u?.email && u.rol !== 'admin' && u.avisos?.solicitudes !== false).map((u) => u.email);
   await enviarATodos(correos, { asunto: `Trabajo de ${OFICIOS[d.gremio].toLowerCase()} en ${d.zona}: ${d.titulo}`, html: plantilla({
-    titulo: 'Hay un trabajo <b>de lo tuyo</b>', parrafos: [`<b>${esc(d.titulo)}</b><br>${[d.zona, d.importe, d.fecha && `Empieza: ${d.fecha}`].filter(Boolean).map(esc).join(' · ')}`, `«${esc(d.detalle.slice(0, 300))}${d.detalle.length > 300 ? '…' : ''}»`, 'Si lo quieres, dilo en la ficha del trabajo. Alex elige quién lo hace.'],
+    titulo: 'Hay un trabajo <b>de lo tuyo</b>', parrafos: [`<b>${esc(d.titulo)}</b><br>${[d.zona, d.importe, d.fecha && `Empieza: ${d.fecha}`].filter(Boolean).map(esc).join(' · ')}`, `«${esc(d.detalle.slice(0, 300))}${d.detalle.length > 300 ? '…' : ''}»`, 'Si lo quieres, dilo en la ficha del trabajo. El club elige quién lo hace.'],
     boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${id}` } }) });
 }
 HACER.trabajo = async (uid, { invitado, para, ...d }, por) => {
@@ -416,7 +416,7 @@ HACER.trabajo = async (uid, { invitado, para, ...d }, por) => {
     // Se le avisa, pero no se abre conversación: si le interesa, lo dice y Alex les da paso.
     const [email] = await correosDe([invitado]), nombre = await nombreDe(uid);
     if (uid === await alex()) await juntar(uid, invitado, `Te propongo este trabajo: «${d.titulo}» (${[d.importe, d.zona].filter(Boolean).join(', ')}). Está en Trabajos con todos los detalles.`);
-    await enviar({ a: email, asunto: `${nombre} te propone un trabajo`, html: plantilla({ titulo: 'Te proponen un trabajo', parrafos: [`<b>${esc(nombre)}</b> ha pensado en ti para <b>${esc(d.titulo)}</b>${d.importe ? ` (${esc(d.importe)})` : ''}, en ${esc(d.zona)}.`, 'Si te interesa, dilo en el trabajo. Alex elige quién lo hace.'], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${id}` } }) });
+    await enviar({ a: email, asunto: `${nombre} te propone un trabajo`, html: plantilla({ titulo: 'Te proponen un trabajo', parrafos: [`<b>${esc(nombre)}</b> ha pensado en ti para <b>${esc(d.titulo)}</b>${d.importe ? ` (${esc(d.importe)})` : ''}, en ${esc(d.zona)}.`, 'Si te interesa, dilo en el trabajo. El club elige quién lo hace.'], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${id}` } }) });
   }
   return { id };
 };
@@ -438,7 +438,7 @@ async function presentar(de, para, mensaje, trabajo = '') {
   const [[email], nombre] = await Promise.all([correosDe([para]), nombreDe(de)]);
   await enviar({ a: email, asunto: trabajo ? `${nombre} quiere hacer tu trabajo` : `${nombre} quiere hablar contigo`, html: plantilla({
     titulo: trabajo ? 'Un socio quiere hacer tu trabajo' : 'Un socio quiere hablar contigo',
-    parrafos: [trabajo ? `<b>${esc(nombre)}</b> quiere hacer <b>${esc(trabajo)}</b>. Alex os da paso para hablarlo antes de decidir.` : `<b>${esc(nombre)}</b> quiere hablar contigo y Alex os da paso.`, `«${esc(mensaje)}»`],
+    parrafos: [trabajo ? `<b>${esc(nombre)}</b> quiere hacer <b>${esc(trabajo)}</b>. El club os da paso para hablarlo antes de decidir.` : `<b>${esc(nombre)}</b> quiere hablar contigo y el club os da paso.`, `«${esc(mensaje)}»`],
     boton: { texto: 'Abrir la conversación', url: `${WEB_URL.value()}/#chat-${de}` },
   }) });
 }

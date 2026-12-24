@@ -1,6 +1,6 @@
 // Pasar un trabajo: lo que se lleva cada uno, contado en euros; el sí o el no de quien lo pasa, y la hoja donde Alex elige quién lo hace.
 import { company, job } from './store.js';
-import { icon, esc, gremio, ago } from './ui.js';
+import { icon, esc, gremio, ago, emblem } from './ui.js';
 import { nube } from './nube.js';
 import { candidatos, listaSocios } from './admin.js';
 
@@ -37,17 +37,17 @@ export function comoVa(p) {
 /** Lo que ve quien pasa el trabajo cuando Alex le propone algo: los números en euros y contestar con un toque. */
 export function propuesta(p) {
   const v = p.pacto, d = p.datos;
-  return `<article class="pacto"><header><img src="img/web/alex-perfil.webp" width="44" height="44" alt=""><span><b>Alex te propone esto</b><small>${esc(d.titulo)}</small></span></header>
+  return `<article class="pacto"><header><span class="avatar club">${emblem(26)}</span><span><b>El club te propone esto</b><small>${esc(d.titulo)}</small></span></header>
     <ul>${v.porcentaje === null ? '' : `<li><b>${pc(v.porcentaje)}</b><small>para ti</small></li>`}<li><b>${pc(v.porcentajeClub)}</b><small>para el club</small></li></ul>
     <p>${cuentas(d.importe, v.porcentaje, v.porcentajeClub, 'ti')} Sin contar el IVA.</p>${v.nota ? `<q>${esc(v.nota)}</q>` : ''}
     <footer><button type="button" class="btn line sm" data-act="tr-otra" data-id="${esc(p.id)}"><span>Pedir otra cosa</span></button><button type="button" class="btn sm" data-act="tr-si" data-id="${esc(p.id)}"><span>Me parece bien</span><i class="chip">${icon('check', 14)}</i></button></footer></article>`;
 }
 export const otraModal = (p) => `<form class="hoja form ratef" data-form="tr-otra" data-id="${esc(p.id)}" novalidate><h2>¿Qué cambiarías?</h2>
-    <p class="hint">Se lo decimos a Alex. Hasta que no estéis de acuerdo, el trabajo no se le pasa a nadie.</p>
-    ${p.pacto.porcentaje === null ? '' : `<div class="tr-d"><label for="to-pct"><span>Lo que pides tú<small>Alex te propone el ${pc(p.pacto.porcentaje)}</small></span><span class="pct"><input id="to-pct" name="pct" type="text" inputmode="decimal" maxlength="5" value="${String(p.pacto.porcentaje).replace('.', ',')}"><em>%</em></span></label></div>`}
-    <div class="f"><label for="to-nota">Dile por qué</label><textarea id="to-nota" name="nota" rows="3" maxlength="600" placeholder="El cliente es de siempre y ya le he hecho el presupuesto."></textarea></div>
+    <p class="hint">El club lo mira y te contesta. Hasta que no estéis de acuerdo, el trabajo no se le pasa a nadie.</p>
+    ${p.pacto.porcentaje === null ? '' : `<div class="tr-d"><label for="to-pct"><span>Lo que pides tú<small>El club te propone el ${pc(p.pacto.porcentaje)}</small></span><span class="pct"><input id="to-pct" name="pct" type="text" inputmode="decimal" maxlength="5" value="${String(p.pacto.porcentaje).replace('.', ',')}"><em>%</em></span></label></div>`}
+    <div class="f"><label for="to-nota">Cuéntanos por qué</label><textarea id="to-nota" name="nota" rows="3" maxlength="600" placeholder="El cliente es de siempre y ya le he hecho el presupuesto."></textarea></div>
     <p class="err" id="to-err" role="alert" hidden></p>
-    <button class="btn block" type="submit"><span>Mandárselo a Alex</span></button></form>`;
+    <button class="btn block" type="submit"><span>Enviar</span></button></form>`;
 
 /** Hoja de Alex. `id` es una petición que espera o un trabajo que ya está en Trabajos. */
 export function delegarModal({ peticion, trabajo }) {
