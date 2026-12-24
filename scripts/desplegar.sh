@@ -63,7 +63,9 @@ else
       && LIMITE=300 correr $FB hosting:channel:deploy next --config next/firebase.json --expires 30d --project "$P" --json; then
       cp /tmp/salida.log /tmp/canal-next.json
       URL_NEXT=$(node -e "const r=require('/tmp/canal-next.json').result;console.log(Object.values(r)[0].url)")
-      echo "::notice title=Next.js::$URL_NEXT"
+      MAL=""; for r in / /reformas/ /reformas/banos/ /contrato/ /empresa/una-empresa /sitemap.xml; do
+        [ "$(curl -s -L -m 20 -o /tmp/pag -w '%{http_code}' "$URL_NEXT$r")" = "200" ] && [ -s /tmp/pag ] || MAL="$MAL $r"; done
+      [ -z "$MAL" ] && echo "::notice title=Next.js::$URL_NEXT · todas las páginas abren" || echo "::warning title=Next.js::$URL_NEXT · no abren:$MAL"
     else echo "::warning title=Next.js::No se pudo publicar la versión de prueba: $(tail -n 1 /tmp/next.log 2>/dev/null | cut -c1-200)"; fi
   fi
 fi

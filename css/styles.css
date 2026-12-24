@@ -809,7 +809,7 @@ legend { margin-bottom: 9px; }
 .price .amount i { font-style: normal; font-size: 15px; font-weight: 540; color: var(--mute); }
 .plan.vip .price .amount i { color: rgba(255, 255, 255, .7); }
 .plans + .note { max-width: 78ch; }
-.matrix-box { position: relative; padding: 6px 24px; overflow-x: auto; }
+.matrix-box { position: relative; padding: 6px 24px; overflow: auto hidden; }
 .matrix { width: 100%; min-width: 560px; border-collapse: collapse; }
 .matrix th, .matrix td { padding: 16px 10px; border-top: 1px solid var(--line); text-align: center; font-size: 14.5px; vertical-align: middle; }
 .matrix thead th { border-top: 0; font-size: 13px; font-weight: 620; color: var(--mute); }
@@ -1154,7 +1154,7 @@ mark.falta { background: #FFF3D1; color: #6B4600; padding: 1px 8px; border-radiu
 .adm-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .filtros { gap: 12px; margin-bottom: 14px; align-items: end; }
 .filtros input { height: 46px !important; }
-.tabla { overflow-x: auto; border-radius: 18px; }
+.tabla { overflow: auto hidden; border-radius: 18px; }
 .tabla table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 640px; }
 .tabla th { text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); padding: 8px 10px; }
 .tabla td { padding: 12px 10px; border-top: 1px solid var(--line); vertical-align: middle; }
@@ -1500,7 +1500,7 @@ body[data-shell="app"] { background: radial-gradient(70% 60% at 30% 20%, #ECEDF2
 .st-h h2 { font-size: 26px; font-weight: 500; letter-spacing: -.025em; }
 .st-h .cnt { font-size: 14px; color: var(--mute); text-decoration: underline; text-underline-offset: 4px; }
 .st-tools { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; }
-.chips { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.chips { display: flex; gap: 8px; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chipf { flex: none; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(14, 14, 16, .16); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background .2s, border-color .2s, box-shadow .2s; }
 .chipf:hover { border-color: rgba(14, 14, 16, .35); }
@@ -1513,7 +1513,7 @@ body[data-shell="app"] { background: radial-gradient(70% 60% at 30% 20%, #ECEDF2
 .sx:focus-within input { background: #fff; cursor: text; outline: 0; border-color: #fff; box-shadow: 0 8px 18px -10px rgba(41, 43, 49, .45); }
 .sx:focus-within input::placeholder { color: var(--mute); }
 
-.nrow { display: flex; gap: 18px; margin: 0 -6px; padding: 6px 6px 24px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; cursor: grab; }
+.nrow { display: flex; gap: 18px; margin: 0 -6px; padding: 6px 6px 24px; overflow: auto hidden; scroll-snap-type: x proximity; scrollbar-width: none; cursor: grab; }
 .nrow::-webkit-scrollbar { display: none; }
 .nrow.drag { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .nrow .nada, .nrow .vacio { padding: 20px 4px; color: var(--mute); }

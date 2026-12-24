@@ -54,6 +54,8 @@ const pantallas = async (email, quien, rutas) => {
 };
 try {
   await Promise.all([
+    // Nada más entrar, con las tarjetas aún apareciendo, el primer gesto también tiene que bajar.
+    (async () => { const p = await entra(socio); await p.waitForSelector('body[data-shell=app]'); await p.waitForTimeout(150); await baja(p, 'el primer gesto al entrar'); })(),
     (async () => { const p = await porMenu('alta'); await baja(p, 'alta, primer paso'); })(),
     (async () => { const p = await entra(nueva); await p.waitForSelector('[data-form=alta] [data-cg]'); await baja(p, 'alta, la ficha'); })(),
     pantallas(socio, 'socio', ['panel', 'comunidad', 'socios', 'trabajos', 'calendario', 'reuniones', 'mi-ficha', 'planes']),

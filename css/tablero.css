@@ -227,7 +227,7 @@ body[data-shell="app"] { background: radial-gradient(1100px 700px at 100% 0, #FF
   .solo-movil .bt { padding-left: 8px; }
   .solo-movil .bd { justify-self: end; height: 40px; min-width: 0; }
   .solo-movil .bs { width: 40px; height: 40px; }
-  .solo-movil .bp { order: 5; grid-column: 1 / -1; height: 54px; border-radius: 19px; overflow-x: auto; scrollbar-width: none; }
+  .solo-movil .bp { order: 5; grid-column: 1 / -1; height: 54px; border-radius: 19px; overflow: auto hidden; scrollbar-width: none; }
   .solo-movil .bp::-webkit-scrollbar { display: none; }
   .solo-movil .bpista { width: 900px; }
   .solo-movil .bp:has(.libre) .bpista { width: 100%; }
@@ -355,7 +355,7 @@ body[data-shell] .modal .post-m   .post { grid-template-columns: minmax(0, 1fr);
   .bienv:not(.corta) .b-q { align-self: center; flex-direction: column; gap: 0; font-size: 16px; }
   .bienv h2, .bienv:not(.corta) .b-t, .bienv .row { grid-column: 1 / -1; margin-top: 0; }
   .bienv .row .btn { flex: 1 1 auto; }
-  .feed-main .catbar { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 4px 20px; scrollbar-width: none; }
+  .feed-main .catbar { flex-wrap: nowrap; overflow: auto hidden; margin-inline: -20px; padding: 4px 20px; scrollbar-width: none; }
   .feed-main .catbar button { flex: none; }
   .muro { gap: 10px; }
   .obra-m { border-radius: 22px; }
