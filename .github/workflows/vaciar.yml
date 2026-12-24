@@ -28,5 +28,6 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - run: npm ci --prefix functions --silent
       - env:
-          MODO: contar
+          MODO: borrar
+          HASTA: "2026-12-24T11:12:34Z"
         run: node scripts/vaciar-club.mjs
