@@ -51,6 +51,23 @@ async function mandarDecalogo(email, firmado, { asunto, titulo, parrafos }) {
   });
 }
 
+/** Alex se entera de quién entra sin que le lleguen cuarenta correos: como mucho uno cada dos horas, con todos los que han entrado entre medias. */
+async function avisarEntrada(ficha) {
+  const ref = db.doc('limites/altas_aviso'), yo = `${ficha.nombre} (${ficha.zona})`;
+  const l = await db.runTransaction(async (tx) => {
+    const x = (await tx.get(ref)).data() || {}, van = [...(x.van || []), yo].slice(-60);
+    const toca = Date.now() - (x.t?.toMillis?.() || 0) > 2 * 36e5;
+    tx.set(ref, toca ? { t: ahora(), van: [] } : { t: x.t, van });
+    return toca ? van : null;
+  });
+  if (!l) return;
+  await enviar({
+    a: admins(), asunto: l.length === 1 ? `Socio nuevo: ${ficha.nombre}` : `Han entrado ${l.length} socios nuevos`,
+    html: plantilla({ titulo: l.length === 1 ? 'Ha entrado un socio nuevo' : `Han entrado <b>${l.length} socios</b>`, parrafos: [l.map((x) => `<b>${esc(x)}</b>`).join('<br>'), 'Ya están dentro y han firmado las 10 normas. No tienes que hacer nada. Si alguno no te encaja, lo quitas desde tu panel.'],
+      boton: { texto: 'Ver quién ha entrado', url: `${WEB_URL.value()}/#altas` }, pie: 'Te escribe tu asistente. Si entran más seguidos, te los cuento juntos.' }),
+  });
+}
+
 /** Guarda el alta, pone el rol y avisa a la persona y al equipo. */
 async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones, textoVersion, asistente = false }) {
   const ref = db.doc(`usuarios/${uid}`);
@@ -84,13 +101,13 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
         `Estas son las <b>10 normas</b> que has firmado. Las tienes también en PDF, con tu nombre y la fecha.`,
       ],
     }),
-    rol === 'admin' ? null : enviar({
+    rol === 'admin' ? null : mira.entra ? avisarEntrada(ficha) : enviar({
       a: admins(),
-      asunto: mira.entra ? `Socio nuevo: ${ficha.nombre}` : `Mira esta alta: ${ficha.nombre}`,
+      asunto: `Mira esta alta: ${ficha.nombre}`,
       html: plantilla({
-        titulo: mira.entra ? 'Ha entrado un socio nuevo' : 'Esta alta te la dejo a ti',
-        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado las 10 normas.`, mira.entra ? 'Ya está dentro. No tienes que hacer nada. Si no te encaja, la quitas desde tu panel.' : `No la he dejado pasar sola. ${esc(mira.motivo)}`],
-        boton: { texto: mira.entra ? 'Ver su ficha' : 'Decidir', url: `${WEB_URL.value()}/#altas` }, pie: 'Te escribe tu asistente.',
+        titulo: 'Esta alta te la dejo a ti',
+        parrafos: [`<b>${esc(ficha.nombre)}</b> (${esc(ficha.zona)}) ha firmado las 10 normas.`, `No la he dejado pasar sola. ${esc(mira.motivo)}`],
+        boton: { texto: 'Decidir', url: `${WEB_URL.value()}/#altas` }, pie: 'Te escribe tu asistente.',
       }),
     }),
   ]);
@@ -165,7 +182,8 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
   const firma = comprobarFirma(d);
   const ficha = leerFicha({ nombre: d.nombre, tipo: d.tipo, gremios: d.gremios, zona: d.zona, zonas: d.zonas });
   const email = correo(d.email);
-  await limitar(req, 'alta', 5, 'Ya has pedido varias altas hoy. Mira tu correo o prueba mañana.');
+  // Holgado a propósito: un grupo entero puede apuntarse desde el mismo wifi. A una misma dirección, solo cuatro.
+  await limitar(req, 'alta', 80, 'Ya has pedido varias altas hoy. Mira tu correo o prueba mañana.');
   await limitar({ rawRequest: { ip: email } }, 'alta-correo', 4, 'Ya te hemos mandado varios correos hoy. Mira en «Spam» o prueba mañana.');
 
   const uid = await auth.getUserByEmail(email).then((u) => u.uid, () => null);
@@ -208,14 +226,14 @@ async function altaDe(llave) {
 
 /** Lo que ve quien abre el enlace de su correo. */
 export const verAlta = onCall(async (req) => {
-  await limitar(req, 'ver-alta', 60, 'Demasiados intentos. Prueba mañana.');
+  await limitar(req, 'ver-alta', 600, 'Demasiados intentos. Prueba mañana.');
   const { a } = await altaDe(req.data?.llave);
   return { email: a.email, nombre: a.ficha.nombre, zona: a.ficha.zona, zonas: a.ficha.zonas || [], tipo: a.ficha.tipo, gremios: a.ficha.gremios, firma: a.firma, hecha: a.estado === 'hecha' };
 });
 
 /** Elige contraseña: se crea la cuenta con el correo ya confirmado y queda dentro del club. */
 export const confirmarAlta = onCall(conCorreo, async (req) => {
-  await limitar(req, 'confirmar-alta', 20, 'Demasiados intentos. Prueba mañana.');
+  await limitar(req, 'confirmar-alta', 200, 'Demasiados intentos. Prueba mañana.');
   const pass = req.data?.pass;
   if (typeof pass !== 'string' || pass.length < 8 || pass.length > 128) throw new HttpsError('invalid-argument', 'La contraseña necesita al menos 8 caracteres.');
   const { ref, a } = await altaDe(req.data?.llave);

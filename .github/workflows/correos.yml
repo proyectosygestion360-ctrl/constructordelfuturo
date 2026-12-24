@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['claude/**']
-    paths: ['scripts/revisar-correos.mjs', '.github/workflows/correos.yml']
+    paths: ['scripts/revisar-correos.mjs', 'scripts/cupo-correos.mjs', '.github/workflows/correos.yml']
 permissions:
   contents: read
   id-token: write
@@ -29,4 +29,5 @@ jobs:
       - run: npm ci --prefix functions --silent
       - env:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-        run: node scripts/revisar-correos.mjs
+          REMITENTE_PRUEBA: El Club del Constructor <hola@elclubdelconstructor.org>
+        run: node scripts/cupo-correos.mjs; node scripts/revisar-correos.mjs

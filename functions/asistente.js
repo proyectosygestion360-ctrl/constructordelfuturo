@@ -16,7 +16,7 @@ import { preguntar, calentar } from './gemini.js';
 import { esCharla, marcarCharla } from './charlas.js';
 import { CHARLA, FILTRO, OFICIOS, PLAZOS, PRESUPUESTOS, momento } from './saber.js';
 
-const POR_CHARLA = 24, POR_PERSONA = 60, POR_DIA = 800;
+const POR_CHARLA = 24, POR_PERSONA = 240, POR_DIA = 800;
 const PAGINAS = { integral: 'reforma integral', banos: 'baños', cocinas: 'cocinas', tejados: 'tejados y fachadas', piscinas: 'piscinas', 'obra-nueva': 'casa nueva' };
 const T = (extra = {}) => ({ type: 'STRING', ...extra });
 export const ESQUEMA_CHARLA = {
