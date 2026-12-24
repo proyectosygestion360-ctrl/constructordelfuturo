@@ -4,6 +4,7 @@ import { state, me, company } from './store.js';
 import { icon, esc, avatar, ago } from './ui.js';
 import { nube } from './nube.js';
 import { esfera } from './chat.js';
+import { comoVa, propuesta } from './trato.js';
 
 /** quiere: «Rosa quiere…» · mio: cómo lo ve quien lo mandó · ver: en qué pantallas le sale. */
 const TIPOS = {
@@ -33,13 +34,19 @@ const mias = () => nube.peticiones.filter((p) => sabe(p) && (esperan(p) || (p.es
 const fila = (p) => {
   const no = p.estado === 'rechazada', t = (['publicacion', 'comentario'].includes(p.tipo) && p.vista?.texto) || p.vista?.titulo || p.vista?.texto || '';
   return `<li class="${no ? 'no' : ''}"><i>${icon(no ? 'x' : sabe(p).ic, 17)}</i><span><b>${sabe(p).mio}${t && p.tipo !== 'ficha' ? `: ${esc(t.length > 70 ? `${t.slice(0, 68).trimEnd()}…` : t)}` : ''}</b>
-      <small>${no ? `Alex no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) ? 'Lo está leyendo el asistente' : `${sabe(p).elige ? 'Alex está eligiendo quién lo hace' : 'Espera el visto bueno de Alex'} · ${ago(p.creada).toLowerCase()}`}</small></span>
+      <small>${no ? `Alex no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) && !p.pacto && !sabe(p).elige ? 'Lo está leyendo el asistente' : `${sabe(p).elige ? (p.pacto?.turno === 'hecho' ? 'Estáis de acuerdo. Alex busca quién lo hace' : p.pacto ? 'Le has pedido otra cosa a Alex. Te contesta aquí' : 'Alex lo mira y te propone cuánto se lleva cada uno') : 'Espera el visto bueno de Alex'} · ${ago(p.creada).toLowerCase()}`}</small></span>
       <button type="button" class="textlink" data-act="${no ? 'pt-vale' : 'pt-retirar'}" data-id="${esc(p.id)}">${no ? 'Vale' : 'Retirar'}</button></li>`;
 };
 /** La tira que ve cada socio en la pantalla donde lo mandó. En el inicio salen todas. */
 export function tira(ruta, id) {
   if (nube.rol === 'admin') return '';
-  const l = mias().filter((p) => (ruta === 'panel' || sabe(p).ver.includes(ruta)) && (ruta !== 'trabajo' || [p.datos?.trabajo, p.datos?.id].includes(id)));
+  const pr = ['panel', 'trabajos', 'comunidad'].includes(ruta) ? propuestas().map(propuesta).join('') : '';
+  return pr + lista(ruta, id);
+}
+/** Alex ha propuesto unos porcentajes y me toca contestar. */
+export const propuestas = () => nube.peticiones.filter((p) => p.tipo === 'trabajo' && p.estado === 'pendiente' && p.pacto?.turno === 'socio');
+function lista(ruta, id) {
+  const l = mias().filter((p) => p.pacto?.turno !== 'socio' || p.estado !== 'pendiente').filter((p) => (ruta === 'panel' || sabe(p).ver.includes(ruta)) && (ruta !== 'trabajo' || [p.datos?.trabajo, p.datos?.id].includes(id)));
   if (!l.length) return '';
   const ver = l.slice(0, ruta === 'panel' ? 2 : 8);
   return `<ul class="pt-mias" aria-label="Lo que has mandado">${ver.map(fila).join('')}${l.length > ver.length ? `<li class="mas"><small>Y ${l.length - ver.length} más esperando.</small></li>` : ''}</ul>`;
@@ -51,13 +58,15 @@ export const conElegir = (p) => !!sabe(p)?.elige;
 /** Aprobar esto es dejar que dos socios hablen. */
 export const daPaso = (id) => !!TIPOS[nube.admin.peticiones.find((p) => p.id === id)?.tipo]?.paso;
 /** Qué decir al mandar algo. */
-export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso === 'elige' ? 'Enviado a Alex. Él elige quién lo hace y te avisa.' : paso ? 'Enviado a Alex. Te avisamos cuando te dé paso.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado a Alex. Sale en cuanto lo apruebe.');
+export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso === 'elige' ? 'Enviado a Alex. Te propone cuánto se lleva cada uno y busca quién lo hace.' : paso ? 'Enviado a Alex. Te avisamos cuando te dé paso.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado a Alex. Sale en cuanto lo apruebe.');
 
 // ── La bandeja de Alex ──────────────────────────────────────────────────
 
 const altas = () => nube.admin.usuarios.filter((x) => x.estado === 'pendiente');
 export const porDecidir = () => (nube.rol === 'admin' ? nube.admin.peticiones.filter((p) => esperan(p) && sabe(p)).sort((a, b) => a.creada.localeCompare(b.creada)) : []);
-export const cuantas = () => (nube.rol === 'admin' ? porDecidir().length + altas().length : 0);
+/** Lo que le toca a Alex. Si espera a que un socio le conteste, no cuenta. */
+const leToca = (p) => p.pacto?.turno !== 'socio';
+export const cuantas = () => (nube.rol === 'admin' ? porDecidir().filter(leToca).length + altas().length : 0);
 
 const CONSEJO = { aprobar: ['si', 'Yo lo aprobaría'], mirar: ['ojo', 'Míralo bien'], no: ['no', 'Yo no lo aprobaría'] };
 const consejo = (p) => nube.admin.revisiones[p.id];
@@ -70,7 +79,7 @@ function dice(p) {
   const [cls, c] = CONSEJO[r.consejo] || CONSEJO.mirar, t = r.consejo === 'aprobar' && sabe(p).elige ? 'Está todo claro' : c;
   return `<div class="pt-dice ${cls}">${esfera()}<p><b>${t}</b>${esc(r.motivo)}</p></div>`;
 }
-const botones = (p) => (sabe(p).elige ? `<button class="btn sm" type="button" data-act="tr-abrir" data-peticion="${esc(p.id)}"><span>Elegir quién lo hace</span></button>`
+const botones = (p) => (sabe(p).elige ? `<button class="btn sm" type="button" data-act="tr-abrir" data-peticion="${esc(p.id)}"><span>${{ hecho: 'Elegir quién lo hace', socio: 'Abrir', alex: 'Contestarle' }[p.pacto?.turno] || 'Hablar el porcentaje'}</span></button>`
   : `<button class="btn sm ${p.tipo === 'oferta' ? 'line' : ''}" type="button" data-act="pt-si" data-id="${esc(p.id)}"><span>${sabe(p).paso ? 'Que hablen' : 'Aprobar'}</span>${p.tipo === 'oferta' ? '' : `<i class="chip">${icon('check', 14)}</i>`}</button>${p.tipo === 'oferta' ? `<button class="btn sm" type="button" data-act="tr-abrir" data-trabajo="${esc(p.datos?.trabajo)}"><span>Dárselo</span></button>` : ''}`);
 function carta(p, corta) {
   const c = company(p.autor), v = p.vista || {};
@@ -81,7 +90,7 @@ function carta(p, corta) {
     ${v.texto ? `<p class="pt-t">${esc(v.texto)}</p>` : ''}
     ${v.fotos?.length && !corta ? `<div class="pt-f">${v.fotos.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto ${i + 1} de lo que manda" loading="lazy"></a>`).join('')}</div>` : v.fotos?.length ? `<p class="pt-n">${icon('image', 14)}Lleva ${v.fotos.length} ${v.fotos.length === 1 ? 'foto' : 'fotos'}</p>` : ''}
     ${p.fallo ? `<p class="pt-fallo">${icon('clock', 15)}No se ha podido aprobar: ${esc(p.fallo)}</p>` : ''}
-    ${dice(p)}
+    ${p.pacto ? comoVa(p) : dice(p)}
     ${p.tipo === 'oferta' ? `<p class="pt-n">${icon('chat', 15)}Dáselo ya, o deja que hablen antes, contigo dentro.</p>` : sabe(p).paso ? `<p class="pt-n">${icon('chat', 15)}Si dices que sí, se abre una conversación entre los dos, contigo dentro.</p>` : ''}
     <footer><button class="btn line sm" type="button" data-act="pt-no" data-id="${esc(p.id)}"><span>Rechazar</span></button>${botones(p)}</footer>
   </article>`;
@@ -90,10 +99,10 @@ function carta(p, corta) {
 export const cartasInicio = () => porDecidir().slice(0, 8).map((p) => carta(p, true)).join('');
 /** Entera, arriba del todo en la pantalla del asistente. `altasHtml`: las altas que no ha dejado pasar solas. */
 export function bandeja(altasHtml) {
-  const l = porDecidir(), n = cuantas(), b = buenas();
+  const l = porDecidir().sort((a, c) => leToca(c) - leToca(a)), n = cuantas(), b = buenas();
   return `<section class="pt-b" aria-labelledby="pt-h"><header><h2 id="pt-h">${n ? `Te toca decidir <em class="as-c">${n}</em>` : 'No tienes nada que decidir'}</h2>
       ${b.length > 1 ? `<button class="btn dark sm" type="button" data-act="pt-todas" data-ids="${b.map((p) => esc(p.id)).join(' ')}"><span>Aprobar las ${b.length} que veo bien</span></button>` : ''}</header>
-    ${n ? `<p class="hint">Nadie lo ve hasta que tú lo decidas.</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
+    ${n || l.length ? `<p class="hint">${n ? 'Nadie lo ve hasta que tú lo decidas.' : 'Esperas a que te contesten.'}</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
     : '<p class="hint">Cuando un socio quiera pasar un trabajo, coger el de otro, hablar con alguien o convocar una reunión, sale aquí con mi consejo. También te llega un correo.</p>'}
   </section>`;
 }
@@ -119,13 +128,13 @@ const RAZONES = {
 const MANDOS = [
   ['Entrar', [['alta', 'Dar de alta a quien se apunta', 'Entra solo y te aviso. Si algo huele mal, te lo dejo a ti.'], ['ficha', 'Cambios en su ficha y fotos', 'Miro que las fotos sean de obras y no haya nada raro.']]],
   ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.'], ['reunion', 'Reuniones', 'Cafés, visitas a obra y videollamadas.']]],
-  ['Lo demás', [['valoracion', 'Valoraciones', 'Las estrellas y lo que cuentan.'], ['web', 'Páginas web', 'La página pública de cada empresa.']]],
+  ['Lo demás', [['valoracion', 'Valoraciones', 'Las estrellas y lo que cuentan.'], ['web', 'Páginas web', 'La página pública de cada empresa.'], ['cartas', 'Tus cartas a los nuevos', 'Cuatro correos de tu parte en sus dos primeras semanas.', 'Encendidas', 'Apagadas']]],
 ];
-const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true };
+const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true, cartas: true };
 export const lleva = (k) => ({ ...DE_SERIE, ...nube.admin.solo })[k] === true;
 export const mandos = () => `<article class="neo block pt-m"><h2>Qué hago yo solo</h2>
     <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre. Quién hace cada trabajo y quién habla con quién lo decides siempre tú.</p>
-    <div>${MANDOS.map(([t, l]) => `<fieldset><legend>${t}</legend>${l.map(([k, n, p]) => `<label for="so-${k}"><span><b>${n}</b><small>${p}</small></span><em>${lleva(k) ? 'Yo solo' : 'Decides tú'}</em><span class="switch"><input id="so-${k}" type="checkbox" data-solo="${k}" ${lleva(k) ? 'checked' : ''}><i></i></span></label>`).join('')}</fieldset>`).join('')}</div></article>`;
+    <div>${MANDOS.map(([t, l]) => `<fieldset><legend>${t}</legend>${l.map(([k, n, p, si = 'Yo solo', no = 'Decides tú']) => `<label for="so-${k}"><span><b>${n}</b><small>${p}</small></span><em>${lleva(k) ? si : no}</em><span class="switch"><input id="so-${k}" type="checkbox" data-solo="${k}" ${lleva(k) ? 'checked' : ''}><i></i></span></label>`).join('')}</fieldset>`).join('')}</div><button type="button" class="btn line sm" data-act="cartas-ver"><span>Leer tus cartas</span><i class="chip">${icon('mail', 14)}</i></button></article>`;
 
 /** Lo último que se ha decidido, y quién lo hizo. */
 export function decididas() {

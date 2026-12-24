@@ -46,14 +46,23 @@ export const cambiarConversacion = onCall(async (req) => {
 });
 
 const HORAS = 3;
-/** Un correo cuando te escriben y no estás dentro. Como mucho uno cada tres horas por conversación. A Alex no se le avisa de lo que hablan otros dos. */
+/** Unos segundos para ver si lo está leyendo en la plataforma: entonces el correo sobra. */
+const MARGEN = process.env.FUNCTIONS_EMULATOR === 'true' ? 700 : 12000;
+/**
+ * Un correo cuando te escriben y no estás dentro. Si ya leíste lo anterior, sale enseguida; si aún no lo has abierto,
+ * como mucho uno cada tres horas por conversación. A Alex no se le avisa de lo que hablan otros dos.
+ */
 export const avisarMensaje = onDocumentCreated({ document: 'conversaciones/{id}/mensajes/{m}', ...conCorreo }, async (e) => {
   const m = e.data?.data();
   if (!m || m.autor === 'club') return;
-  const ref = db.doc(`conversaciones/${e.params.id}`);
+  const ref = db.doc(`conversaciones/${e.params.id}`), escrito = m.creado?.toMillis?.() || Date.now();
+  await new Promise((ok) => setTimeout(ok, MARGEN));
   const para = await db.runTransaction(async (tx) => {
     const c = (await tx.get(ref)).data();
-    const l = (c?.socios || c?.miembros || []).filter((u) => u !== m.autor && Date.now() - (c.avisado?.[u]?.toMillis?.() || 0) > HORAS * 36e5);
+    const l = (c?.socios || c?.miembros || []).filter((u) => {
+      const leyo = c.leidoEn?.[u]?.toMillis?.() || 0, aviso = c.avisado?.[u]?.toMillis?.() || 0;
+      return u !== m.autor && leyo < escrito && (leyo > aviso || Date.now() - aviso > HORAS * 36e5);
+    });
     if (l.length) tx.update(ref, Object.fromEntries(l.map((u) => [`avisado.${u}`, ahora()])));
     return l;
   });

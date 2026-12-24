@@ -23,7 +23,8 @@ export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.j
 export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
 export { guardarPagina } from './paginas.js';
 export { prepararPildora, pildoraBorrada } from './pildoras.js';
-export { delegarTrabajo } from './trabajos.js';
+export { delegarTrabajo, negociarTrabajo } from './trabajos.js';
+export { mandarCartas, cartas } from './cartas.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 export { cambiarConversacion, avisarMensaje } from './conversaciones.js';
 

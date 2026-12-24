@@ -3,12 +3,17 @@ export const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&am
 
 const F = "'Inter Tight',-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Helvetica,Arial,sans-serif";
 
+const firma = (web) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 0"><tr>
+<td style="padding-right:14px"><img src="${esc(web)}/img/alex-correo.jpg" width="52" height="52" alt="Alex Castells" style="display:block;border:0;border-radius:50%"></td>
+<td><b style="display:block;font:700 16px/1.3 ${F};color:#1D1D1F">Alex Castells</b><span style="display:block;font:400 14px/1.4 ${F};color:#6E6E73">Fundador de El Club del Constructor</span></td></tr></table>`;
+
 /**
  * Tarjeta con cabecera oscura (emblema y titular) y cuerpo blanco con el botón del club.
  * `titulo` admite <b> para resaltar la palabra clave; `nota` es la letra pequeña bajo el botón.
+ * `deAlex` lo firma él, con su foto.
  * `lista` son puntos numerados ([[titular, texto]]), debajo del botón.
  */
-export function marco({ web, titulo, parrafos = [], boton, lista, nota, pie }) {
+export function marco({ web, titulo, parrafos = [], boton, lista, nota, pie, deAlex }) {
   const sitio = web.replace(/^https?:\/\//, '');
   const ps = parrafos.map((p) => `<p style="margin:0 0 16px;font:400 16px/1.62 ${F};color:#424245">${p}</p>`).join('');
   const cta = boton
@@ -32,7 +37,7 @@ export function marco({ web, titulo, parrafos = [], boton, lista, nota, pie }) {
 <h1 style="margin:0;font:400 31px/1.12 ${F};letter-spacing:-.025em;color:#FFFFFF">${titulo}</h1>
 </td></tr>
 <tr><td style="padding:34px 38px 38px;border-radius:0 0 28px 28px;background:#FFFFFF;box-shadow:0 24px 60px rgba(11,12,14,.08)">
-${ps}${cta}${pts}${peq}
+${ps}${cta}${deAlex ? firma(web) : ''}${pts}${peq}
 </td></tr>
 <tr><td align="center" style="padding:24px 16px 0;font:400 12px/1.7 ${F};color:#86868B">
 ${pie || 'Recibes este correo porque tienes relación con El Club del Constructor.'}<br>

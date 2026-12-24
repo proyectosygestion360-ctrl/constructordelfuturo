@@ -161,6 +161,8 @@ test('mensajes: con Alex siempre; entre dos socios, solo si él les da paso', as
   await assertFails(updateDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe'), { abierta: true }));
   await assertFails(updateDoc(doc(persona('ana'), 'conversaciones/ana_luis'), { abierta: true }));
   await assertSucceeds(updateDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe'), { leido: { ana: 1 } }));
+  await assertSucceeds(updateDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe'), { 'leido.ana': 2, 'leidoEn.ana': new Date() }));
+  await assertFails(updateDoc(doc(persona('ana'), 'aprobaciones/x'), { pacto: { turno: 'hecho' } }));
   await assertFails(abre('luis', 'ayuda'));
   await assertFails(abre('luis', 'jefe', { abierta: true }));
   await assertFails(abre('luis', 'jefe', {}, 'otra'));

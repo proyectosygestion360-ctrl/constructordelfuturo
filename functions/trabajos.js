@@ -1,15 +1,16 @@
 // Pasar un trabajo: lo manda un socio, y Alex decide quién lo hace.
 //
 //   1. El socio cuenta el trabajo y qué porcentaje pide. Le llega a Alex, no se publica.
-//   2. Alex mira ese porcentaje, pone lo que se lleva el club por poner en contacto y elige a quién se lo da.
-//      Si no lo tiene claro, primero pregunta a los socios quién lo quiere, y elige después.
-//   3. El trabajo pasa a esa empresa, se abre la conversación de los tres y las dos partes saben los porcentajes.
+//   2. Alex lo negocia con ese socio: cuánto se lleva él y cuánto el club por poner en contacto. Se lo propone aquí y
+//      el socio dice que sí o pide otra cosa. Si lo han hablado por teléfono, Alex lo dice y sigue.
+//   3. Con eso cerrado, se lo da a una empresa o lo sube a la comunidad para ver quién lo quiere, y elige después.
+//   4. El trabajo pasa a esa empresa, se abre la conversación de los tres y las dos partes saben los porcentajes.
 //
 // Los dos porcentajes van sobre lo que vale el trabajo, sin IVA, y los paga quien lo hace. El del club es aparte del que pide el socio.
 // Hoy elige siempre Alex. El día que lo haga su asistente, solo tiene que llamar a `entregar` con el mismo trato.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
-import { db, admin, conCorreo, ahora, texto, auditar, correosDe } from './base.js';
+import { db, admin, admins, verificada, conCorreo, ahora, texto, opcional, deLista, auditar, correosDe } from './base.js';
 import { WEB_URL, enviar, plantilla, esc } from './correo.js';
 import { anularSiEstaAMedias } from './contratos.js';
 import { alex, juntar, nombreDe } from './conversaciones.js';
@@ -32,6 +33,73 @@ export const enLetra = (t, autor) => {
   const l = [t.porcentaje ? `${autor} se lleva el ${n(t.porcentaje)}` : '', t.porcentajeClub ? `${t.porcentaje ? 'y el club, el' : 'El club se lleva el'} ${n(t.porcentajeClub)}` : ''].filter(Boolean);
   return l.length ? `${l.join(' ')} de lo que vale el trabajo, sin IVA. Lo paga quien hace el trabajo.` : 'Nadie se lleva comisión por este trabajo.';
 };
+
+const pc = (x) => `${String(x).replace('.', ',')} %`;
+const partes = (t, suyo) => [t.porcentaje === null ? '' : `${pc(t.porcentaje)} para ${suyo}`, t.porcentajeClub == null ? '' : `${pc(t.porcentajeClub)} para el club`].filter(Boolean).join(' y ');
+const mismos = (a, b) => !!a && a.porcentaje === b.porcentaje && a.porcentajeClub === b.porcentajeClub;
+
+/** ¿Está hablado? Vale si el socio ha dicho que sí a esos números, si son los que pidió y el club no se lleva nada, o si Alex dice que ya lo han hablado. */
+export function comoSeAcordo(peticion, trato, hablado) {
+  if (peticion.pacto?.turno === 'hecho' && mismos(peticion.pacto, trato)) return 'plataforma';
+  if ((peticion.datos.porcentaje ?? null) === trato.porcentaje && !trato.porcentajeClub) return 'igual';
+  if (hablado === true) return 'hablado';
+  throw new HttpsError('failed-precondition', `${peticion.autorNombre} aún no ha dicho que sí a estos porcentajes. Propónselo, o dime que ya lo habéis hablado.`);
+}
+
+/**
+ * Negociar los porcentajes antes de dar el trabajo a nadie. Alex propone; el socio acepta o pide otra cosa. Cada paso queda
+ * también escrito en su conversación. `turno`: a quién le toca contestar ('socio' o 'alex'), o 'hecho' si ya están de acuerdo.
+ */
+export const negociarTrabajo = onCall(conCorreo, async (req) => {
+  const a = verificada(req), jefe = a.token.rol === 'admin', d = req.data || {};
+  const accion = deLista(d.accion, jefe ? ['proponer'] : ['aceptar', 'pedir'], 'qué quieres hacer'), nota = opcional(d.nota, 600);
+  const ref = db.doc(`aprobaciones/${texto(d.id, 'trabajo', { max: 64 }).replace(/[^\w-]/g, '') || '-'}`);
+  const { p, pacto } = await db.runTransaction(async (tx) => {
+    const p = (await tx.get(ref)).data(), v = p?.pacto;
+    if (p?.tipo !== 'trabajo' || (!jefe && p.autor !== a.uid)) throw new HttpsError('not-found', 'Ese trabajo ya no está.');
+    if (p.estado !== 'pendiente') throw new HttpsError('failed-precondition', 'Este trabajo ya está en marcha.');
+    let pacto;
+    if (accion === 'proponer') {
+      const t = leerTrato(d, p.datos.modalidad), n = { porcentaje: t.porcentaje, porcentajeClub: t.porcentajeClub };
+      if (v && v.turno !== 'alex' && mismos(v, n) && !nota) throw new HttpsError('failed-precondition', v.turno === 'hecho' ? 'Ya estáis de acuerdo en eso.' : 'Ya se lo has propuesto. Espera a que conteste.');
+      pacto = { ...n, turno: v?.turno === 'alex' && mismos(v, n) && v.porcentajeClub !== null ? 'hecho' : 'socio' };
+    } else {
+      if (v?.turno !== 'socio') throw new HttpsError('failed-precondition', 'Alex aún no te ha propuesto nada.');
+      if (accion === 'aceptar') {
+        // Lo que acepta es lo que está viendo: si Alex lo acaba de cambiar, lo tiene que volver a mirar.
+        if (!mismos(v, { porcentaje: d.porcentaje ?? null, porcentajeClub: d.club })) throw new HttpsError('failed-precondition', 'Alex acaba de cambiarlo. Míralo otra vez.');
+        pacto = { porcentaje: v.porcentaje, porcentajeClub: v.porcentajeClub, turno: 'hecho' };
+      } else {
+        const pide = v.porcentaje === null ? null : pct(d.porcentaje, 'que pides');
+        if (pide === v.porcentaje && nota.length < 5) throw new HttpsError('invalid-argument', 'Cambia el porcentaje o cuéntale a Alex qué no te encaja.');
+        pacto = { porcentaje: pide, porcentajeClub: v.porcentajeClub, turno: 'alex' };
+      }
+    }
+    pacto = { ...pacto, nota, por: jefe ? 'alex' : 'socio', en: Timestamp.now() };
+    tx.update(ref, { pacto });
+    return { p, pacto };
+  });
+  const jefeId = await alex(), t = p.datos.titulo, cierra = pacto.turno === 'hecho';
+  const dice = jefe ? (cierra ? `De acuerdo con «${t}»: ${partes(pacto, 'ti')}. Busco quién lo hace.` : `Para «${t}» te propongo: ${partes(pacto, 'ti')}. ¿Te parece bien? Contesta en Trabajos.`)
+    : cierra ? `Me parece bien lo de «${t}»: ${partes(pacto, 'mí')}.` : `Sobre «${t}»: ${pacto.porcentaje === null ? 'no me encaja así.' : `pido el ${pc(pacto.porcentaje)}.`}`;
+  await juntar(jefe ? jefeId : p.autor, jefe ? p.autor : jefeId, nota ? `${dice} ${nota}` : dice);
+  const cita = nota ? [`«${esc(nota)}»`] : [], web = WEB_URL.value();
+  if (jefe) {
+    const [email] = await correosDe([p.autor]);
+    await enviar({ a: email, deAlex: true, asunto: cierra ? `Estamos de acuerdo: ${t}` : `Mi propuesta para tu trabajo: ${t}`, html: plantilla({
+      deAlex: true, titulo: cierra ? 'Estamos <b>de acuerdo</b>' : 'Te propongo <b>esto</b>',
+      parrafos: [`Para <b>${esc(t)}</b>: ${esc(partes(pacto, 'ti'))}. Va sobre lo que vale el trabajo, sin IVA, y lo paga quien lo hace.`, ...cita, cierra ? 'Ahora busco quién lo hace. Te aviso en cuanto lo tenga.' : 'Dime si te parece bien o qué cambiarías. Hasta que no estemos de acuerdo no se lo paso a nadie.'],
+      boton: { texto: cierra ? 'Verlo' : 'Contestar a Alex', url: `${web}/#trabajos` },
+    }) });
+  } else {
+    await enviar({ a: admins(), asunto: `${p.autorNombre} ${cierra ? 'está de acuerdo' : 'te pide otra cosa'}: ${t}`, html: plantilla({
+      titulo: cierra ? 'Ya estáis de acuerdo' : 'Te pide otra cosa',
+      parrafos: [cierra ? `<b>${esc(p.autorNombre)}</b> acepta para <b>${esc(t)}</b>: ${esc(partes(pacto, 'su empresa'))}.` : `<b>${esc(p.autorNombre)}</b>, sobre <b>${esc(t)}</b>: ${pacto.porcentaje === null ? 'no le encaja así' : `pide el ${pc(pacto.porcentaje)}`}.`, ...cita, cierra ? 'Ya puedes elegir quién lo hace o subirlo a la comunidad.' : 'Contéstale desde tu panel.'],
+      boton: { texto: cierra ? 'Elegir quién lo hace' : 'Contestar', url: `${web}/#asistente` }, pie: 'Te escribe tu asistente.',
+    }) });
+  }
+  return { ok: true, turno: pacto.turno };
+});
 
 /** Antes de tocar nada: ¿esa empresa puede cogerlo? */
 export async function puedeHacerlo(para, autor) {

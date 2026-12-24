@@ -622,10 +622,31 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar' }), 'failed-precondition');
   await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar', trato: { porcentaje: 12, club: 40 } }), 'failed-precondition');
   assert.equal((await pet(j.id)).estado, 'pendiente');
+  // Alex lo negocia con quien lo pasa: sin su sí (o sin decir que ya lo han hablado) no se le da a nadie ni se sube.
+  await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar', trato }), 'failed-precondition');
+  const di = (p, accion, d = {}) => p.call('negociarTrabajo', { id: j.id, accion, ...d }), pacto = async () => { const { turno, porcentaje, porcentajeClub, nota } = (await pet(j.id)).pacto; return [turno, porcentaje, porcentajeClub, nota]; };
+  await falla(di(vip1, 'aceptar', { porcentaje: 0, club: 0 }), 'failed-precondition'); // aún no hay nada que aceptar
+  await falla(di(vip1, 'proponer', { porcentaje: 30, club: 0 }), 'invalid-argument');
+  await falla(di(admin, 'proponer', { porcentaje: 10, club: '' }), 'invalid-argument');
+  await di(admin, 'proponer', { porcentaje: 10, club: 5 });
+  await falla(di(admin, 'proponer', { porcentaje: 10, club: 5 }), 'failed-precondition'); // ya se lo ha propuesto
+  await falla(di(vip2, 'aceptar', { porcentaje: 10, club: 5 }), 'not-found'); // no es suyo
+  await falla(di(vip1, 'aceptar', { porcentaje: 10, club: 1 }), 'failed-precondition'); // no es lo que hay sobre la mesa
+  await falla(di(vip1, 'pedir', { porcentaje: 10 }), 'invalid-argument'); // pedir lo mismo sin decir nada
+  await di(vip1, 'pedir', { porcentaje: 12, nota: 'El cliente es mío de siempre.' });
+  assert.deepEqual(await pacto(), ['alex', 12, 5, 'El cliente es mío de siempre.']);
+  await di(admin, 'proponer', trato);
+  await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar', trato }), 'failed-precondition');
+  await di(vip1, 'aceptar', { porcentaje: 12, club: 3.5 });
+  assert.deepEqual(await pacto(), ['hecho', 12, 3.5, '']);
+  await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar', trato: { porcentaje: 12, club: 9 } }), 'failed-precondition'); // lo acordado, no otra cosa
+  const conAlex = (await D.collection(`conversaciones/${[vip1.uid, admin.uid].sort().join('_')}/mensajes`).get()).docs.map((x) => x.data().texto).join(' ');
+  assert.match(conAlex, /10 % para ti y 5 % para el club.*|El cliente es mío de siempre/, 'queda escrito en su conversación');
   const lote = await admin.call('decidirPeticion', { ids: [j.id, caida.id, 'no-existe'], decision: 'aprobar', trato });
   assert.deepEqual([lote.hechas, lote.fallos.length], [2, 1]);
   const job = (await pet(j.id)).hecho, t = (await D.doc(`trabajos/${job}`).get()).data();
-  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.porcentajeClub, t.invitado], [vip1.uid, 'abierto', 12, 3.5, vip2.uid], 'pregunta a los socios, con los porcentajes que ha puesto Alex');
+  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.porcentajeClub, t.invitado], [vip1.uid, 'abierto', 12, 3.5, vip2.uid], 'pregunta a los socios, con los porcentajes acordados');
+  assert.equal(t.acuerdo, 'plataforma');
   const charla = (x, y) => D.doc(`conversaciones/c_${[x.uid, y.uid].sort().join('_')}`);
   assert.equal((await charla(vip1, vip2).get()).exists, false, 'proponerle un trabajo no abre conversación');
   await falla(pide(vip1, 'oferta', { trabajo: job, mensaje: 'Me lo quedo yo mismo' }), 'failed-precondition');
@@ -688,7 +709,7 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   const j2 = await pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Pintar un piso', detalle: 'Tres habitaciones y el salón.', gremio: 'pintura', zona: 'Palma', modalidad: 'socio', porcentaje: 9, club: 1, importe: '2.000 €' });
   await rev(j2.id);
   await falla(admin.call('decidirPeticion', { ids: [j2.id], decision: 'aprobar', trato: { club: 5, para: vip1.uid } }), 'failed-precondition');
-  await admin.call('decidirPeticion', { ids: [j2.id], decision: 'aprobar', trato: { club: 5, para: vip2.uid } });
+  await admin.call('decidirPeticion', { ids: [j2.id], decision: 'aprobar', trato: { club: 5, para: vip2.uid, hablado: true } });
   const y = (await D.doc(`trabajos/${(await pet(j2.id)).hecho}`).get()).data();
   assert.deepEqual([y.estado, y.asignadoA, y.porcentaje, y.porcentajeClub, y.para], ['asignado', vip2.uid, null, 5, undefined]);
   await admin.call('borrarTrabajo', { id: (await pet(j2.id)).hecho });
@@ -704,7 +725,7 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   // La ficha la lleva solo el asistente: lo normal sale, lo raro lo decide Alex.
   const campos = { nombre: 'Empresa vip1', tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', sobre: 'Reformas de baños y cocinas.', plan: 'premium', estado: 'x' };
   const f1 = await pide(vip1, 'ficha', { campos, disponible: false });
-  assert.equal(f1.solo, true);
+  assert.equal(f1.pendiente, undefined, 'sale en la misma llamada');
   const s = await espera(async () => { const x = (await D.doc(`socios/${vip1.uid}`).get()).data(); return x.sobre && x; }, 'que salga sola');
   assert.deepEqual([s.sobre, s.disponible, s.plan, s.estado], ['Reformas de baños y cocinas.', false, 'vip', 'activo']);
   assert.equal((await espera(async () => { const x = await pet(f1.id); return x.estado === 'aprobada' && x; }, 'que conste')).por, 'asistente');
@@ -764,4 +785,38 @@ test('los botones fijos salen en el idioma del cliente', async () => {
   const v = revisar({ idioma: 'Inglés', respuesta: 'When?', opciones: ['Lo antes posible', 'Next summer'], obra: {} });
   assert.deepEqual(v.opciones, ['As soon as possible', 'Next summer']);
   assert.deepEqual(revisar({ idioma: 'español', respuesta: '¿Cuándo?', opciones: ['Lo antes posible'], obra: {} }).opciones, ['Lo antes posible']);
+});
+
+test('lo que sale solo sale en la misma llamada, sin esperar a otra cola', async () => {
+  const { vip1, vip2 } = socios;
+  await D.doc('club/asistente').set({ solo: {} });
+  const r = await vip1.call('proponer', { tipo: 'publicacion', datos: { id: 'veloz', categoria: 'dudas', texto: '¿Qué cola usáis para porcelánico grande?' } });
+  assert.deepEqual([r.pendiente, (await D.doc('foro/veloz').get()).exists], [undefined, true], 'ya está publicada cuando contesta');
+  const c = await vip2.call('proponer', { tipo: 'comentario', datos: { post: 'veloz', texto: 'Una C2TE S1, sin dudarlo.' } });
+  assert.equal((await D.doc(`foro/veloz/comentarios/${(await D.doc(`aprobaciones/${c.id}`).get()).data().hecho}`).get()).exists, true);
+  assert.equal((await D.doc(`limites/contestan_${vip1.uid}`).get()).exists, true, 'y a quien publicó se le avisa por correo');
+  const mal = await vip2.call('proponer', { tipo: 'comentario', datos: { post: 'veloz', texto: 'Llámame al 600 111 222' } });
+  assert.deepEqual([mal.pendiente, mal.solo], [true, false], 'lo raro se queda para Alex');
+  const ia = await vip2.call('proponer', { tipo: 'comentario', datos: { post: 'veloz', texto: 'Con la ia caída lo lee el segundo intento' } });
+  assert.equal(ia.solo, true);
+  await espera(async () => (await D.doc(`revisiones/${ia.id}`).get()).exists, 'el segundo intento');
+  assert.deepEqual(await vip1.call('proponer', { tipo: 'hola' }), { ok: true });
+});
+
+test('las cartas de Alex: una cada vez, solo si hacen falta, y se paran con un toque', async () => {
+  const n = await como('nuevo@x.test');
+  await n.call('miSesion');
+  await n.call('completarAlta', ficha('Reformas Nuevas'));
+  const manda = async (dias) => (await admin.call('cartas', { accion: 'repartir', dias })).mandadas.filter((x) => JSON.stringify(x).includes(n.uid)).map((x) => x[1] ?? x);
+  const u = async () => (await D.doc(`usuarios/${n.uid}`).get()).data();
+  assert.deepEqual(await manda(0), [], 'el mismo día solo la bienvenida');
+  assert.deepEqual([await manda(1), await manda(1)], [['presentate'], []], 'una vez y no dos');
+  await D.doc(`socios/${n.uid}`).update({ fotos: ['https://x/1.jpg'] });
+  assert.deepEqual([await manda(3), (await u()).cartas.fotos], [[], 'no-hace-falta'], 'si ya tiene fotos no se le piden');
+  assert.deepEqual(await manda(7), ['trabajo']);
+  await falla(n.call('cartas', { accion: 'ver' }), 'permission-denied');
+  assert.equal((await admin.call('cartas', { accion: 'ver' })).cartas.length, 4);
+  await falla(n.call('cartas', { accion: 'baja', llave: `${n.uid}.mala` }), 'not-found');
+  await n.call('cartas', { accion: 'baja', llave: `${n.uid}.${(await u()).llaveCartas}` });
+  assert.deepEqual([(await u()).avisos.cartas, await manda(14)], [false, []]);
 });

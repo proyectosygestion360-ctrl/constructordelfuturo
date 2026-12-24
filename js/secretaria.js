@@ -99,3 +99,8 @@ export function resumen() {
   return `<a class="as-r" href="#asistente">${esfera()}<span><b>${k ? `Te toca decidir ${n(k, 'cosa', 'cosas')}` : d ? n(d, 'persona espera tu respuesta', 'personas esperan tu respuesta') : s.personas ? `Tu asistente ha atendido a ${n(s.personas, 'persona', 'personas')}` : 'Tu asistente está atendiendo la web'}</b>
     <small>${k ? `Ya ${k === 1 ? 'la' : 'las'} he leído y te digo qué haría yo` : s.personas ? `${hizo ? `Te ha traído ${hizo}` : 'Todavía sin clientes ni altas'} en 7 días` : 'Aquí verás a quién atiende y qué te trae'}</small></span><i>${icon('arrow', 18)}</i></a>`;
 }
+
+/** Lo que reciben los nuevos, tal cual les llega. */
+export const cartasModal = (l, i) => `<div class="cartas-m"><h2>Tus cartas a los nuevos</h2><p class="hint">Salen de tu parte a las 10 de la mañana. Si te contestan, te llega a tu correo.</p>
+  <div class="chips catbar" role="group" aria-label="Elige una carta">${l.map((c, k) => `<button type="button" data-act="cartas-una" data-i="${k}" aria-pressed="${k === i}">${esc(c.cuando)}</button>`).join('')}</div>
+  <p class="ca-q"><b>${esc(l[i].asunto)}</b><small>${esc(l[i].si)}</small></p><iframe title="Así llega el correo" sandbox="" srcdoc="${esc(l[i].html)}"></iframe></div>`;

@@ -120,6 +120,7 @@ async function sesion(u) {
   escuchar();
   volcar();
   cargarSolicitudes();
+  despierto = 0; despertar();
   nube.listo = true;
   refrescar();
 }
@@ -284,7 +285,7 @@ function volcar() {
 
   state.events = Object.entries({ ...raw.eventos.todos, ...raw.eventos.invitado, ...raw.eventos.mios }).map(([id, d]) => ({
     id, by: d.autor, tipo: d.para === 'club' ? 'club' : 'socio', para: d.para === 'club' ? 'todos' : d.para, title: d.titulo, detalle: d.detalle || '',
-    fecha: d.fecha, hora: d.hora, dura: d.dura || 60, lugar: d.lugar || '', enlace: d.enlace || '',
+    fecha: d.fecha, hora: d.hora, dura: d.dura || 60, lugar: d.lugar || '', enlace: d.enlace || '', date: d.creado ? iso(d.creado) : '',
     inv: d.invitados || [], van: d.van || [], noVan: d.noVan || [], cancelada: !!d.cancelada,
   }));
 
@@ -324,6 +325,14 @@ function volcar() {
 }
 
 /* ---------- acciones ---------- */
+
+/** Al entrar y al ponerse a escribir: el servidor se despierta antes, y lo que mande sale en un momento. */
+let despierto = 0;
+export function despertar() {
+  if (!nube.rol || !nube.user?.emailVerified || nube.rol === 'pausado' || Date.now() - despierto < 5 * 6e4) return;
+  despierto = Date.now();
+  llamar('proponer', { tipo: 'hola' }).catch(() => { despierto = 0; });
+}
 
 /** Llama al servidor. Con `alTrozo`, va recibiendo la respuesta mientras se escribe. */
 export async function llamar(nombre, datos, alTrozo) {
@@ -479,6 +488,7 @@ export const acc = {
     porcentaje: j.commission ?? null, club: j.club ?? null, fecha: j.start || '', importe: j.budget || '', invitado: invitado || '',
   }),
   ofertar: (trabajo, mensaje) => proponer('oferta', { trabajo, mensaje }),
+  negociar: (id, accion, d = {}) => llamar('negociarTrabajo', { id, accion, ...d }),
   delegar: (id, trato) => llamar('delegarTrabajo', { id, trato }),
   cerrar: (id) => llamar('cerrarTrabajo', { id }),
   borrarTrabajo: (id) => llamar('borrarTrabajo', { id }),
@@ -504,7 +514,7 @@ export const acc = {
     await fb.addDoc(fb.collection(db, 'conversaciones', id, 'mensajes'), { autor: uid(), texto, creado: ts() });
     await fb.updateDoc(ref, { ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
   },
-  visto: (id, n) => fb.updateDoc(fb.doc(db, 'conversaciones', id), { [`leido.${uid()}`]: n }).catch(() => null),
+  visto: (id, n) => fb.updateDoc(fb.doc(db, 'conversaciones', id), { [`leido.${uid()}`]: n, [`leidoEn.${uid()}`]: ts() }).catch(() => null),
 
   // Calendario y reuniones
   evento: (d) => llamar('crearEvento', d),
@@ -517,6 +527,10 @@ export const acc = {
 
   comunidadVista: (t) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.comunidadVista': t }).catch((e) => console.warn('avisos', e.code)),
   guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
+
+  cartas: () => llamar('cartas', { accion: 'ver' }),
+  bajaCartas: (llave) => llamar('cartas', { accion: 'baja', llave }),
+  quiereCartas: (si) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.cartas': si }),
 
   // El asistente de Alex
   decidirPeticion: (ids, decision, motivo, trato) => llamar('decidirPeticion', { ids, decision, motivo, trato }),

@@ -46,8 +46,8 @@ async function mandarDecalogo(email, firmado, { asunto, titulo, parrafos }) {
   // Si el PDF fallara, el correo sale igual: las normas van escritas dentro.
   const pdf = await pdfDecalogo(firmado).catch((e) => { logger.error('Decálogo en PDF', e); return null; });
   return enviar({
-    a: email, asunto, adjuntos: pdf ? [{ nombre: PDF_DECALOGO, datos: pdf }] : [],
-    html: plantilla({ titulo, parrafos, boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` }, lista: DECALOGO, nota: 'Guarda este correo. También puedes descargar tu decálogo cuando quieras en la plataforma, en «Mis datos».' }),
+    a: email, asunto, deAlex: true, adjuntos: pdf ? [{ nombre: PDF_DECALOGO, datos: pdf }] : [],
+    html: plantilla({ titulo, parrafos, deAlex: true, boton: { texto: 'Entrar en la plataforma', url: `${WEB_URL.value()}/#panel` }, lista: DECALOGO, nota: 'Guarda este correo. También puedes descargar tu decálogo cuando quieras en la plataforma, en «Mis datos».' }),
   });
 }
 
@@ -79,8 +79,8 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
       asunto: 'Bienvenido al Club del Constructor: tu decálogo firmado',
       titulo: `Bienvenido, <b>${esc(ficha.nombre)}</b>`,
       parrafos: [
-        `${estado === 'activo' ? 'Ya estás dentro y tu ficha ya sale en el directorio.' : 'Ya puedes entrar en la plataforma.'} Complétala con fotos y preséntate a los demás.`,
-        ...(estado === 'activo' ? [] : ['Alex tiene que echar un vistazo a tu ficha antes de que salga en el directorio. Te avisamos por correo.']),
+        'Soy Alex Castells. Gracias por entrar en el club.',
+        `${estado === 'activo' ? 'Ya estás dentro y tu ficha ya sale en el directorio.' : 'Ya puedes entrar en la plataforma. Tengo que echar un vistazo a tu ficha antes de que salga en el directorio; te aviso por correo.'} Lo primero, <b>preséntate a los demás</b>. Con dos frases basta.`,
         `Estas son las <b>10 normas</b> que has firmado. Las tienes también en PDF, con tu nombre y la fecha.`,
       ],
     }),

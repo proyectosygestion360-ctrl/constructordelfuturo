@@ -199,6 +199,11 @@ export function pausada() {
 /* ---------- cargando ---------- */
 export const cargando = () => `<section class="page cargando" aria-busy="true"><div class="wrap"><span class="spin" aria-hidden="true"></span><p>Cargando el club…</p></div></section>`;
 
+/** Quien pulsa «No quiero más cartas» en el correo. Se confirma con un botón: hay programas que abren los enlaces solos. */
+export const sinCartas = (llave) => `<section class="page narrow"><div class="wrap"><article class="neo block sin-cartas" data-cartas><h1>¿Dejamos de escribirte?</h1>
+  <p>No te llegarán más cartas de bienvenida de Alex. Los avisos de tus trabajos, mensajes y reuniones siguen igual.</p><p class="err" id="ca-err" role="alert" hidden></p>
+  <button class="btn" type="button" data-act="cartas-baja" data-llave="${esc(llave || '')}"><span>No quiero más cartas</span></button></article></div></section>`;
+
 /* ---------- mis datos (RGPD) ---------- */
 export function misDatos() {
   const u = nube.user;
@@ -216,6 +221,8 @@ export function misDatos() {
         <p class="hint">${me().unsigned ? 'Todavía no has firmado las 10 normas del club.' : 'Las 10 normas del club, con tu nombre y la fecha en que las firmaste.'}</p>
         ${me().unsigned ? '<button class="btn" type="button" data-act="firmar"><span>Leer y firmar</span></button>' : `<button class="btn line" type="button" data-act="mi-decalogo"><span>Descargar en PDF</span><i class="chip">${icon('download', 15)}</i></button>`}
       </article>` : ''}
+      ${me() && !me().club && nube.rol !== 'admin' ? `<article class="neo block"><h2>${icon('mail', 19)}Las cartas de Alex</h2>
+        <label class="ca-s" for="ca-si"><span>Consejos de Alex por correo en tus primeras dos semanas.</span><span class="switch"><input id="ca-si" type="checkbox" data-cartas-si ${nube.perfil?.avisos?.cartas === false ? '' : 'checked'}><i></i></span></label></article>` : ''}
       <article class="neo block">
         <h2>${icon('download', 19)}Descargar mis datos</h2>
         <p class="hint">Un archivo con tu cuenta, tu ficha, tus publicaciones, tus trabajos y tus mensajes.</p>

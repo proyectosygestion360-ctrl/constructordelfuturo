@@ -10,15 +10,18 @@ export const WEB_URL = defineString('WEB_URL', { default: 'https://constructor-d
 export const RESPONDER_A = defineString('RESPONDER_A', { default: '' });
 
 /** Plantilla de marca: la misma tarjeta para todos los correos (ver marco-correo.js). */
-export function plantilla({ titulo, parrafos = [], boton, lista, nota, pie }) {
-  return marco({ web: WEB_URL.value(), titulo, parrafos, boton, lista, nota, pie });
+export function plantilla({ titulo, parrafos = [], boton, lista, nota, pie, deAlex }) {
+  return marco({ web: WEB_URL.value(), titulo, parrafos, boton, lista, nota, pie, deAlex });
 }
+
+/** El mismo buzón del club, pero quien escribe es Alex. */
+const remite = (deAlex) => (deAlex ? REMITENTE.value().replace(/^[^<]*</, 'Alex Castells · El Club del Constructor <') : REMITENTE.value());
 
 /** Lo que ve la persona cuando el correo que espera no ha podido salir. */
 export const NO_SALE = 'No hemos podido mandarte el correo. Espera un minuto y vuelve a pulsar.';
 
 /** Envía un correo y dice si ha salido. Si falla, lo apunta en el registro y no rompe la operación. `adjuntos`: [{ nombre, datos: Buffer }]. */
-export async function enviar({ a, asunto, html, responderA, adjuntos = [] }) {
+export async function enviar({ a, asunto, html, responderA, adjuntos = [], deAlex = false }) {
   const to = (Array.isArray(a) ? a : [a]).filter(Boolean);
   if (!to.length) return false;
   if (process.env.FUNCTIONS_EMULATOR === 'true') {
@@ -28,7 +31,7 @@ export async function enviar({ a, asunto, html, responderA, adjuntos = [] }) {
   const manda = () => fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: REMITENTE.value(), to, subject: asunto, html, reply_to: responderA || RESPONDER_A.value() || undefined,
+    body: JSON.stringify({ from: remite(deAlex), to, subject: asunto, html, reply_to: responderA || RESPONDER_A.value() || undefined,
       ...(adjuntos.length ? { attachments: adjuntos.map((x) => ({ filename: x.nombre, content: x.datos.toString('base64') })) } : {}) }),
   });
   try {
@@ -44,6 +47,25 @@ export async function enviar({ a, asunto, html, responderA, adjuntos = [] }) {
     logger.error('No se pudo enviar el correo', err);
     return false;
   }
+}
+
+/** El mismo correo a mucha gente, de una vez: Resend los admite en tandas de 100, y así nadie espera a los demás. Cada uno recibe el suyo. */
+export async function enviarATodos(correos, { asunto, html }) {
+  const l = [...new Set(correos.filter(Boolean))];
+  if (process.env.FUNCTIONS_EMULATOR === 'true') { if (l.length) logger.info('Correo a varios (modo prueba, no se envía)', { cuantos: l.length, asunto }); return l.length; }
+  let van = 0;
+  for (let i = 0; i < l.length; i += 100) {
+    const tanda = l.slice(i, i + 100), manda = () => fetch('https://api.resend.com/emails/batch', {
+      method: 'POST', headers: { Authorization: `Bearer ${RESEND_API_KEY.value()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(tanda.map((to) => ({ from: REMITENTE.value(), to: [to], subject: asunto, html, reply_to: RESPONDER_A.value() || undefined }))),
+    });
+    try {
+      let res = await manda();
+      for (let n = 1; n <= 2 && (res.status === 429 || res.status >= 500); n++) { await new Promise((ok) => setTimeout(ok, 1200 * n)); res = await manda(); }
+      if (res.ok) van += tanda.length; else logger.error('Resend respondió con error', { status: res.status, body: await res.text() });
+    } catch (err) { logger.error('No se pudo enviar la tanda', err); }
+  }
+  return van;
 }
 
 export { esc };

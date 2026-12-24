@@ -151,6 +151,7 @@ export function ago(iso) {
 /* ---------- avisos ---------- */
 export function toast(text, link) {
   const root = document.getElementById('toasts');
+  root.querySelectorAll('.toast').forEach((t) => { if (t.firstElementChild.textContent === text) t.remove(); }); // el mismo aviso no se apila
   const el = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');

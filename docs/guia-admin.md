@@ -28,16 +28,29 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 - Cuando a alguien le interesa un trabajo o quiere hablar con otro, te sale en **Asistente** y te llega un correo. Pulsa **Que hablen** y se abre una conversación entre los tres: ellos dos y tú. A los dos les llega un correo.
 - En **Mensajes** tienes esas conversaciones en «Entre socios, contigo dentro». Puedes leer, escribir y **Cerrar** la conversación cuando quieras. Se puede volver a abrir y no se borra nada.
 
-## Decidir quién hace un trabajo
+## Negociar un trabajo y decidir quién lo hace
 
-Cuando un socio quiere pasar una obra, no se publica: te llega a ti. En **Asistente**, pulsa **Elegir quién lo hace**.
+Cuando un socio quiere pasar una obra, no se publica: te llega a ti. En **Asistente**, pulsa **Hablar el porcentaje**.
 
-1. **Qué se lleva cada uno.** Ves el porcentaje que pide el socio y lo puedes cambiar. Debajo pones el del club, que va aparte. Te lo cuenta en euros mientras escribes. Los dos los paga quien hace el trabajo, sobre lo que cobra sin IVA. Si alguno no se lleva nada, pon 0.
-2. **A quién se lo das.** Salen los socios, primero los que mejor encajan. Tocas uno y listo: les llega un correo a los dos, se abre la conversación contigo dentro y el contrato ya lleva los porcentajes.
+1. **Acordad cuánto se lleva cada uno.** Ves lo que pide el socio. Pon tu número y el del club, y te lo cuenta en euros. Pulsa **Proponérselo**: le llega un correo tuyo y contesta con un toque, «Me parece bien» o «Pedir otra cosa». También puedes llamarle o escribirle desde ahí. Todo queda escrito en vuestra conversación.
+2. **Decide quién lo hace.** Con el sí del socio, tienes dos caminos: **Subirlo a la comunidad**, para que lo vean todos y elijas entre quienes lo quieran, o **dárselo ya a una empresa**.
 
-Si no lo tienes claro, pulsa **Preguntar a los socios**. Entonces lo ven todos, te llega quién lo quiere y puedes **Dárselo** o dejar antes **Que hablen**.
+Si lo habéis hablado por teléfono, elige directamente: te pregunta si ya lo habéis hablado y sigue. Los porcentajes los paga quien hace el trabajo, sobre lo que cobra sin IVA. Si alguno no se lleva nada, pon 0.
 
-Si te equivocas, abre el trabajo y pulsa **Cambiar empresa o porcentajes**. Se puede hasta que los dos firmen el contrato. Ellos no pueden cambiar los porcentajes. En **Obras** ves lo que le toca al club de cada contrato.
+Cuando alguien pide un trabajo de la comunidad te llega a ti: puedes **Dárselo** o dejar antes **Que hablen**. Si te equivocas, abre el trabajo y pulsa **Cambiar empresa o porcentajes**. Se puede hasta que los dos firmen el contrato. En **Obras** ves lo que le toca al club de cada contrato.
+
+## Tus cartas a los nuevos
+
+A quien entra le llega al momento la bienvenida, de tu parte y con las 10 normas firmadas. Después le llegan hasta cuatro cartas más, a las 10 de la mañana:
+
+| Cuándo | Qué le pide | Se la salta si |
+| --- | --- | --- |
+| Al día siguiente | Que se presente | Ya se ha presentado |
+| A los 3 días | Que suba fotos de sus obras | Ya tiene fotos |
+| A la semana | Que pase o pida un trabajo | Ya lo ha hecho |
+| A las 2 semanas | Que te cuente cómo le va | Nunca |
+
+En **Asistente**, abajo, las lees tal cual llegan con **Leer tus cartas** y las apagas con un botón. Si te contestan, te llega a tu correo.
 
 ## Borrar un trabajo
 

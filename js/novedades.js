@@ -1,4 +1,4 @@
-// Lo que pasa en la comunidad, para la campana de todos: quién ha publicado y quién ha comentado.
+// Lo que pasa en la comunidad, para la campana de todos: quién ha publicado o comentado, los trabajos, las reuniones y los vídeos nuevos.
 // Cada aviso invita a contestar y abre la publicación con un toque.
 import { state, me, save, modo } from './store.js';
 import { esc, ago } from './ui.js';
@@ -38,6 +38,9 @@ export function novedades() {
   }
   // Los vídeos nuevos de Alex también se avisan a todos, menos a quien lo ha subido.
   for (const p of nube.pildoras) if (p.estado === 'lista' && p.autor !== u) l.push({ id: p.id, clave: p.id, fecha: p.publicada, quien: ['club'], nombre: 'Alex Castells', act: 'pil-ver', que: 'ha subido un vídeo', texto: p.titulo, pide: 'Míralo', foto: p.portada });
+  // Los trabajos que Alex sube para todos, y las reuniones abiertas.
+  if (nube.rol !== 'admin') for (const j of state.jobs) if (j.status === 'abierto' && j.by !== u) l.push({ id: j.id, clave: `t-${j.id}`, fecha: j.date, quien: [j.by], act: 'ver-trabajo', que: j.kind === 'personal' ? 'busca gente' : 'pasa un trabajo', texto: j.title, pide: '¿Lo quieres?' });
+  for (const e of state.events) if (e.para === 'todos' && e.date && e.by !== u && !e.cancelada && e.fecha >= new Date().toISOString().slice(0, 10)) l.push({ id: e.id, clave: `e-${e.id}`, fecha: e.date, quien: [e.tipo === 'club' ? 'club' : e.by], act: 'ev-ver', que: 'convoca una reunión', texto: e.title, pide: 'Apúntate' });
   return l.sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 12).map((x) => ({ ...x, nueva: x.fecha > v }));
 }
 export const nuevas = () => novedades().filter((x) => x.nueva).length;

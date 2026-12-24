@@ -648,7 +648,7 @@ export function jobsResults(f) {
   const cerrados = soyAlex() ? state.jobs.filter((j) => j.status !== 'abierto').sort((a, b) => b.date.localeCompare(a.date)) : [];
   const resto = cerrados.length ? `<h2 class="job-t">En obra y terminados</h2><div class="grid jobs">${cerrados.map(tarjeta).join('')}</div>` : '';
   if (!list.length)
-    return `<div class="empty neo">${icon('briefcase', 28)}${state.jobs.some((j) => j.status === 'abierto') ? `<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro para ver los demás.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button>` : `<h3>Todavía no hay trabajos</h3><p>${soyAlex() ? 'Cuando un socio quiera pasar uno, te llega a ti y eliges quién lo hace. Aquí salen los que preguntes a todos.' : 'Si tienes una obra que no te cabe, mándasela a Alex y él elige quién la hace.'}</p>`}</div>${resto}`;
+    return `<div class="empty neo">${icon('briefcase', 28)}${state.jobs.some((j) => j.status === 'abierto') ? `<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro para ver los demás.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button>` : `<h3>Todavía no hay trabajos</h3><p>${soyAlex() ? 'Cuando un socio quiera pasar uno, te llega a ti y lo negociáis. Aquí salen los que subas a la comunidad.' : 'Si tienes una obra que no te cabe, mándasela a Alex y él elige quién la hace.'}</p>`}</div>${resto}`;
   return `<p class="count"><b>${list.length}</b> ${list.length === 1 ? 'trabajo abierto' : 'trabajos abiertos'}</p><div class="grid jobs">${list.map(tarjeta).join('')}</div>${resto}`;
 }
 
@@ -806,7 +806,7 @@ export function publicar(inviteId) {
     <div class="wrap">
       <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
       <header class="page-h"><div><p class="kicker">Trabajos</p><h1>${inv ? `Un trabajo para ${esc(inv.name)}` : 'Pasa un trabajo'}</h1>
-        <p class="sub">${R() && !soyAlex() ? `Se lo mandas a Alex y él elige quién lo hace.${inv ? ` Le diremos que te gustaría que fuera ${esc(inv.name)}.` : ' Cuanto más claro lo cuentes, antes lo pasa.'}` : inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
+        <p class="sub">${R() && !soyAlex() ? `Se lo mandas a Alex, acordáis el porcentaje y él elige quién lo hace.${inv ? ` Le diremos que te gustaría que fuera ${esc(inv.name)}.` : ' Cuanto más claro lo cuentes, antes lo pasa.'}` : inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
@@ -828,7 +828,7 @@ export function publicar(inviteId) {
           <label for="pj-mode-soc"><input type="radio" id="pj-mode-soc" name="mode" value="socio"><span>${icon('users', 18)}<b>Socio estratégico</b><small>El cliente es mío y lo contrato a él</small></span></label>
         </fieldset>
         <div class="f" id="pj-com-row"><label for="pj-com">Qué porcentaje pides tú (%)</label><input id="pj-com" name="commission" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"><small class="hint">Lo paga quien haga el trabajo, sobre lo que cobre sin IVA. Si no pides nada, pon 0.</small></div>
-        ${R() ? (soyAlex() ? `<div class="f"><label for="pj-club">Qué se lleva el club (%)</label><input id="pj-club" name="club" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"></div>` : `<p class="tr-e">${icon('percent', 17)}<span>El club también se lleva un porcentaje por poneros en contacto. Lo pone Alex, lo paga quien haga el trabajo y lo verás antes de firmar nada.</span></p>`) : ''}
+        ${R() ? (soyAlex() ? `<div class="f"><label for="pj-club">Qué se lleva el club (%)</label><input id="pj-club" name="club" type="text" inputmode="decimal" maxlength="5" placeholder="De 0 a 30"></div>` : `<p class="tr-e">${icon('percent', 17)}<span>Es un punto de partida. Alex te propone cuánto te llevas tú y cuánto el club por poneros en contacto, y tú le dices que sí o pides otra cosa. Lo paga quien haga el trabajo.</span></p>`) : ''}
         <div class="f"><label for="pj-desc">Cuenta el trabajo</label><textarea id="pj-desc" name="desc" rows="5" placeholder="Qué hay que hacer, en qué punto está y por qué lo pasas." required></textarea></div>
         <p class="err" id="pj-err" role="alert" hidden></p>
         <div class="actions">${btn(R() && !soyAlex() ? 'Mandárselo a Alex' : inv ? 'Enviar y publicar' : 'Publicar trabajo', 'type="submit"', 'lg')}</div>
@@ -1083,7 +1083,44 @@ const enMuro = (p) => { const a = author(p.by); return `<button type="button" cl
     <img src="${fotosDe(p)[0]}" alt="" loading="lazy">${fotosDe(p).length > 1 ? `<em>${icon('image', 14)}${fotosDe(p).length}</em>` : ''}
     <span>${authorAvatar(a, 'xs')}<span><b>${esc(a.name)}</b><small>${esc(p.text)}</small></span></span></button>`; };
 
+/** Lo demás que pasa en el club, contado como una publicación más: trabajos abiertos, reuniones y vídeos de Alex. */
+const OTROS = { trabajos: { id: 'trabajos', name: 'Trabajos', icon: 'briefcase' }, reuniones: { id: 'reuniones', name: 'Reuniones', icon: 'handshake' } };
+const abiertos = () => state.jobs.filter((j) => j.status === 'abierto' && company(j.by));
+const quedadas = () => G.proximos().filter((e) => e.para === 'todos');
+const deOtro = (a, que, fecha, tag, ic, cuerpo, pie, cls) => `<article class="post neo ${cls}"><header>${authorAvatar(a, 'md')}<div>${a.club || !company(a.id) ? `<b>${esc(a.name)}</b>` : `<a href="#socio-${a.id}"><b>${esc(a.name)}</b></a>`}<small>${que}${fecha ? ` · ${ago(fecha).toLowerCase()}` : ''}</small></div><span class="tag">${icon(ic, 14)}${tag}</span></header>${cuerpo}${pie}</article>`;
+function jobPost(j) {
+  const mio = j.by === state.me, n = j.applicants.length, pedido = j.applicants.some((a) => a.by === state.me) || esperando('oferta', j.id), trato = tratoHtml(j, author(j.by).name);
+  return deOtro(author(j.by), j.kind === 'personal' ? 'busca gente' : 'pasa un trabajo', j.date, 'Trabajo', 'briefcase',
+    `<a class="po-t" href="#trabajo-${j.id}"><h3>${esc(j.title)}</h3><ul>${[['pin', j.zona], ['euro', j.budget], ['calendar', j.start], [gremio(j.gremio).icon, gremio(j.gremio).name]].filter(([, t]) => t).map(([i, t]) => `<li>${icon(i, 15)}${esc(t)}</li>`).join('')}</ul><p>${esc(j.desc)}</p></a>${trato}`,
+    `<footer class="po-p">${n && (mio || soyAlex()) ? `<span class="cc">${icon('users', 16)}${n === 1 ? 'A uno le interesa' : `Les interesa a ${n}`}</span>` : ''}${linkBtn(soyAlex() ? 'Elegir quién lo hace' : mio ? 'Ver mi trabajo' : pedido ? 'Lo has pedido. Alex decide' : 'Lo quiero', `#trabajo-${j.id}`, `sm ${mio || pedido ? 'line' : ''}`)}</footer>`, 'po-tr');
+}
+function eventPost(e) {
+  const d = new Date(`${e.fecha}T12:00:00`);
+  return deOtro(author(e.tipo === 'club' ? 'club' : e.by), 'convoca una reunión', e.date, 'Reunión', 'handshake',
+    `<div class="po-e"><time datetime="${e.fecha}"><b>${d.getDate()}</b>${d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}</time><div><h3>${esc(e.title)}</h3><p>${G.resumen(e).replace(/^<b>.*?<\/b>/, '')}${e.lugar ? `<small>${esc(e.lugar)}</small>` : ''}</p></div></div>`,
+    `<footer class="po-p"><button class="btn sm" type="button" data-act="ev-ver" data-id="${e.id}"><span>${e.van.includes(state.me) ? 'Vas. Ver quién más' : 'Ver y apuntarme'}</span><i class="chip">${icon('arrow', 14)}</i></button></footer>`, 'po-ev');
+}
+const videoPost = (p) => deOtro({ id: 'club', name: 'Alex Castells', club: true }, 'ha subido un vídeo', p.publicada, 'Vídeo', 'play',
+  `<button type="button" class="po-v" data-act="pil-ver" data-id="${p.id}"><img src="${esc(p.portada)}" alt="" loading="lazy"><i>${icon('play', 26)}</i><b>${esc(p.titulo)}</b></button>`, '', 'po-vi');
+
+/** Los trabajos abiertos, dentro de la comunidad. Los filtros y los terminados siguen en Trabajos. */
+function feedTrabajos() {
+  const l = abiertos().sort((a, b) => b.date.localeCompare(a.date));
+  const pie = `<div class="po-mas">${soyAlex() || me()?.club ? '' : linkBtn('Pasar un trabajo', '#publicar', 'sm')}${l.length ? '<a class="btn line sm" href="#trabajos"><span>Buscar por oficio o zona</span></a>' : ''}</div>`;
+  return l.length ? pie + l.map(jobPost).join('') : `<div class="empty neo">${icon('briefcase', 28)}<h3>Ahora no hay trabajos abiertos</h3><p>${soyAlex() ? 'Cuando subas uno a la comunidad, sale aquí para todos.' : '¿Te sobra uno? Mándaselo a Alex. Acordáis cuánto te llevas y él busca quién lo haga.'}</p>${pie}</div>`;
+}
+function feedReuniones() {
+  const l = quedadas();
+  return l.length ? l.map(eventPost).join('') : `<div class="empty neo">${icon('handshake', 28)}<h3>No hay ninguna reunión a la vista</h3><p>Un café es un buen comienzo.</p><button class="btn sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button></div>`;
+}
+
 export function feed(f) {
+  if (f.cat === 'trabajos') return feedTrabajos();
+  if (f.cat === 'reuniones') return feedReuniones();
+  if (!f.cat) {
+    const todo = [...state.posts.map((p) => [p.date, () => postCard(p)]), ...abiertos().map((j) => [j.date, () => jobPost(j)]), ...quedadas().map((e) => [e.date || '', () => eventPost(e)]), ...nube.pildoras.filter((p) => p.estado === 'lista').map((p) => [p.publicada, () => videoPost(p)])];
+    if (todo.length) return todo.sort((a, b) => b[0].localeCompare(a[0])).map(([, h]) => h()).join('');
+  }
   const list = state.posts.filter((p) => !f.cat || p.cat === f.cat).sort((a, b) => b.date.localeCompare(a.date));
   if (!list.length) {
     const c = cat(f.cat || 'presentaciones');
@@ -1124,8 +1161,8 @@ function ayudan() {
 
 export function comunidad(f, fotos = [], elegida) {
   const u = me();
-  const chips = [{ id: '', name: 'Todo', icon: 'grid' }, ...CATS].map((c) => {
-    const n = c.id ? state.posts.filter((p) => p.cat === c.id).length : 0;
+  const chips = [{ id: '', name: 'Todo', icon: 'grid' }, OTROS.trabajos, ...CATS.slice(0, -1), OTROS.reuniones, CATS[CATS.length - 1]].map((c) => {
+    const n = c.id === 'trabajos' ? abiertos().length : c.id === 'reuniones' ? quedadas().length : c.id ? state.posts.filter((p) => p.cat === c.id).length : 0;
     return `<button type="button" data-act="post-cat" data-cat="${c.id}" aria-pressed="${f.cat === c.id}">${icon(c.icon, 15)}${c.name}${n ? `<em>${n}</em>` : ''}</button>`;
   }).join('');
   const norms = [4, 5, 8].map((i) => `<li>${icon('check', 16)}<span>${DECALOGO[i][0]}</span></li>`).join('');
@@ -1135,7 +1172,7 @@ export function comunidad(f, fotos = [], elegida) {
   const prox = G.proximos().find((e) => e.para !== 'yo');
   return `<section class="page">
     <div class="wrap">
-      <header class="page-h"><div><h1>La comunidad</h1><p class="sub">Preséntate, enseña tus obras y pregunta. Aquí estamos todos los socios.</p></div></header>
+      <header class="page-h"><div><h1>La comunidad</h1><p class="sub">Los trabajos que salen, las obras de todos, las dudas y las reuniones. Todo en un sitio.</p></div></header>
       <div class="feed-grid">
         <div class="feed-main">
           ${bienvenida(u)}

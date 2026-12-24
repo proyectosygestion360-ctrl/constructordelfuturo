@@ -14,7 +14,7 @@ import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
 import { lista, nuevas } from './novedades.js';
 import { filaPildoras } from './pildoras.js';
-import { cartasInicio, cuantas, porDecidir } from './peticiones.js';
+import { cartasInicio, cuantas, porDecidir, propuestas } from './peticiones.js';
 
 const R = () => modo.real;
 const esStaff = () => R() && ['admin', 'moderador'].includes(nube.rol);
@@ -68,6 +68,8 @@ function avisos() {
   if (enClub() && s) l.push(['clientes', 'megaphone', n(s, 'Un cliente nuevo pide obra', 'clientes nuevos piden obra')]);
   const d = enClub() ? dudasNuevas().length : 0;
   if (d) l.push(['asistente', 'chat', n(d, 'Una duda de la web por contestar', 'dudas de la web por contestar')]);
+  const t = enClub() ? 0 : propuestas().length;
+  if (t) l.push(['trabajos', 'briefcase', n(t, 'Alex te propone algo sobre tu trabajo', 'propuestas de Alex por contestar')]);
   const k = enClub() ? 0 : porFirmar();
   if (k) l.push(['obras', 'doc', n(k, 'Tienes un contrato por hacer o firmar', 'contratos por hacer o firmar')]);
   if (i) l.push(['reuniones', 'handshake', n(i, 'Te han invitado a una reunión', 'invitaciones por contestar')]);
@@ -88,7 +90,7 @@ const cosas = () => (enClub()
     ['button data-act="ev-nuevo" data-club="1"', 'handshake', 'Convocar una reunión', 'Les llega a todos los socios'],
     ['a href="#comunidad"', 'megaphone', 'Escribir un aviso', 'Sale a nombre del club'],
     ['button data-act="copiar-alta"', 'user', 'Invitar a un constructor', 'Copia el enlace para darse de alta']]
-  : [['a href="#publicar"', 'briefcase', 'Pasar un trabajo', 'Alex elige quién lo hace'],
+  : [['a href="#publicar"', 'briefcase', 'Pasar un trabajo', 'Lo hablas con Alex'],
     ['button data-act="ev-nuevo"', 'handshake', 'Convocar una reunión', 'Un café, una visita o una videollamada'],
     ['a href="#comunidad"', 'chat', 'Escribir en la comunidad', 'Pregunta o enseña una obra']]);
 const cosasHtml = () => cosas().map(([t, ic, b, s]) => {
@@ -286,7 +288,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=36" alt="" width="960" height="640"><video src="video/saludo.mp4?v=36" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=37" alt="" width="960" height="640"><video src="video/saludo.mp4?v=37" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

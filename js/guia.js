@@ -26,7 +26,7 @@ function todos() {
   const ficha = ['ficha', 'Ahora, ponte cara', 'Tu foto o tu logo es lo primero que ven los demás socios.'];
   return movil() ? [
     ['.tabbar [href="#calendario"]', 'Aquí tienes tu agenda', 'Tus citas y las reuniones del club, día a día.'],
-    ['.tabbar .main', 'Aquí pasas una obra', '¿Te sobra trabajo o te falta gente? Se lo mandas a Alex y él elige quién lo hace.'],
+    ['.tabbar .main', 'Aquí pasas una obra', '¿Te sobra trabajo o te falta gente? Se lo mandas a Alex, acordáis el porcentaje y él busca quién lo hace.'],
     ['.tabbar [href="#comunidad"]', 'Aquí está la gente', 'Pregunta una duda o enseña lo que has terminado.'],
     ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, tus obras con su contrato, mensajes y los clientes que te pase el club.'],
     ficha,

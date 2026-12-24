@@ -168,7 +168,7 @@ service cloud.firestore {
         && id == request.resource.data.miembros[0] + '_' + request.resource.data.miembros[1]
         && conAlex(request.resource.data.miembros);
       allow update: if signedIn() && request.auth.uid in resource.data.miembros
-        && (onlyChanges(['leido']) || (isSocio() && onlyChanges(['ultimo', 'leido']) && seHabla(resource.data)));
+        && (onlyChanges(['leido', 'leidoEn']) || (isSocio() && onlyChanges(['ultimo', 'leido', 'leidoEn']) && seHabla(resource.data)));
 
       match /mensajes/{m} {
         function conv() { return get(/databases/$(database)/documents/conversaciones/$(id)).data; }

@@ -2,6 +2,7 @@
 //
 //   1. El socio lo manda → se comprueba y se guarda como petición. Todavía no lo ve nadie más.
 //   2. El asistente lo lee: qué quiere, si está bien y por qué.
+//      Si es algo que puede salir solo, lo lee en la misma llamada: así tarda lo que tarde en leerlo y nada más.
 //   3. Si Alex le ha dicho que ese tipo de cosa la lleve él solo y está limpia, sale. Si no, espera a que Alex toque «Aprobar».
 //
 // Alex manda siempre: cada tipo se pone en automático o a mano desde su panel. Lo que hace Alex sale directo.
@@ -13,20 +14,20 @@ import { getStorage } from 'firebase-admin/storage';
 import { logger } from 'firebase-functions';
 import { createHash } from 'node:crypto';
 import { db, admins, admin, conCorreo, ahora, verificada, texto, opcional, deLista, auditar, correosDe } from './base.js';
-import { WEB_URL, enviar, plantilla, esc } from './correo.js';
+import { WEB_URL, enviar, enviarATodos, plantilla, esc } from './correo.js';
 import { GREMIOS, ZONAS, leerZonas } from './club.js';
-import { preguntar } from './gemini.js';
+import { preguntar, calentar } from './gemini.js';
 import { quedaIA, tapar } from './asistente.js';
 import { REVISION, OFICIOS } from './saber.js';
 import { alex, juntar, abierta, nombreDe } from './conversaciones.js';
-import { leerTrato, enLetra, puedeHacerlo, entregar } from './trabajos.js';
+import { leerTrato, enLetra, puedeHacerlo, entregar, comoSeAcordo } from './trabajos.js';
 
 /** Qué es cada petición: cómo se cuenta («Rosa quiere …»), y si al autor se le escribe cuando Alex la aprueba. */
 export const TIPOS = {
   reunion: { quiere: 'convocar una reunión', ver: 'reuniones', escribe: 'Tu reunión ya está convocada' },
   publicacion: { quiere: 'publicar en la comunidad', ver: 'comunidad', escribe: 'Tu publicación ya se ve en la comunidad' },
   comentario: { quiere: 'comentar en la comunidad', ver: 'comunidad' },
-  trabajo: { quiere: 'pasar un trabajo', ver: 'trabajos', escribe: 'Alex está buscando quién haga tu trabajo' },
+  trabajo: { quiere: 'pasar un trabajo', ver: 'trabajos', escribe: 'Tu trabajo ya se ve en la comunidad' },
   oferta: { quiere: 'hacer un trabajo de otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
   conversacion: { quiere: 'hablar con otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
   valoracion: { quiere: 'valorar a otro socio', ver: 'socios' },
@@ -59,11 +60,15 @@ export async function pedir(a, tipo, datos, vista, clave = '') {
   if (mias.some((x) => x.clave === unica)) throw new HttpsError('already-exists', 'Ya lo has mandado y está esperando a Alex. Si quieres cambiarlo, retíralo y mándalo otra vez.');
   if (mias.length >= MAX_ESPERANDO) throw new HttpsError('resource-exhausted', 'Tienes muchas cosas esperando a Alex. Espera a que las vea.');
   const [ficha, solo] = await Promise.all([db.doc(`socios/${a.uid}`).get(), llevaSolo(tipo)]);
-  const r = await ref.add({
-    tipo, autor: a.uid, autorNombre: ficha.data()?.nombre || 'Un socio', datos, clave: unica, estado: 'pendiente', creada: ahora(),
+  const p = {
+    tipo, autor: a.uid, autorNombre: ficha.data()?.nombre || 'Un socio', datos, clave: unica, estado: 'pendiente', creada: ahora(), ...(solo ? { enMano: true } : {}),
     vista: { titulo: corto(vista.titulo, 160), texto: opcional(vista.texto, 4000), puntos: (vista.puntos || []).filter(Boolean).map((p) => corto(p, 300)).slice(0, 12), fotos: vista.fotos || [] },
-  });
-  return { ok: true, pendiente: true, solo, id: r.id };
+  };
+  const r = await ref.add(p);
+  if (!solo) return { ok: true, pendiente: true, solo: false, id: r.id };
+  const como = await atender(r, p, 15000).catch((e) => { logger.warn('Lo leerá el segundo intento', { tipo, error: String(e.message).slice(0, 200) }); return ''; });
+  if (!como) await r.update({ enMano: false }).catch(() => null); // que lo coja ya el segundo intento
+  return como === 'sale' ? { ok: true, id: r.id } : { ok: true, pendiente: true, solo: !como, id: r.id };
 }
 
 // ── Lo que el asistente mira ────────────────────────────────────────────
@@ -115,18 +120,31 @@ export function juicio(r, aviso = '') {
   return { consejo: aviso && r.consejo === 'aprobar' ? 'mirar' : r.consejo, resumen: corto(r.resumen, 160), motivo: aviso || corto(r.motivo, 200) };
 }
 
-/** Cada petición nueva la lee el asistente. La que puede llevar solo, sale; las demás avisan a Alex. */
-export const revisarPeticion = onDocumentCreated({ document: 'aprobaciones/{id}', timeoutSeconds: 120, ...conCorreo }, async (e) => {
-  const p = e.data?.data();
-  if (p?.estado !== 'pendiente') return;
+/** Lee una petición. La que puede llevar solo, sale; las demás avisan a Alex. Con prisa, si la IA no contesta a tiempo se deja para `revisarPeticion`. */
+async function atender(ref, p, prisa = 0) {
   const fotos = await verFotos(p.vista.fotos);
-  const [aviso, r, solo] = await Promise.all([avisoFijo(p), mirar(p.tipo, p.vista, 40000, fotos || []), llevaSolo(p.tipo)]);
+  const [aviso, r, solo] = await Promise.all([avisoFijo(p), mirar(p.tipo, p.vista, prisa || 40000, fotos || []), llevaSolo(p.tipo)]);
+  if (prisa && !r) return '';
   const j = juicio(r, aviso || (fotos ? '' : 'No he podido abrir las fotos. Míralas tú.'));
-  await db.doc(`revisiones/${e.params.id}`).set({ ...j, tipo: p.tipo, autor: p.autor, cuando: ahora(), caduca: Timestamp.fromMillis(Date.now() + 2 * DIAS_GUARDADO * 864e5) });
+  await db.doc(`revisiones/${ref.id}`).set({ ...j, tipo: p.tipo, autor: p.autor, cuando: ahora(), caduca: Timestamp.fromMillis(Date.now() + 2 * DIAS_GUARDADO * 864e5) });
   if (solo && j.consejo === 'aprobar') {
-    try { await hacer(e.data.ref, 'asistente'); return; } catch (err) { logger.warn('El asistente no ha podido hacerlo solo', { tipo: p.tipo, error: String(err.message).slice(0, 200) }); }
+    try { await hacer(ref, 'asistente'); return 'sale'; } catch (err) { logger.warn('El asistente no ha podido hacerlo solo', { tipo: p.tipo, error: String(err.message).slice(0, 200) }); }
   }
   await avisarAlex(p, j);
+  return 'espera';
+}
+
+/** Lo que decide Alex lo lee aquí. Lo demás ya se está leyendo en la llamada que lo mandó: solo entra si aquella no ha podido. */
+export const revisarPeticion = onDocumentCreated({ document: 'aprobaciones/{id}', timeoutSeconds: 180, ...conCorreo }, async (e) => {
+  const p = e.data?.data(), ref = e.data?.ref;
+  if (p?.estado !== 'pendiente') return;
+  for (let i = 0; p.enMano && i < 25; i++) {
+    await new Promise((ok) => setTimeout(ok, i ? 1000 : 300));
+    const [x, r] = await Promise.all([ref.get(), db.doc(`revisiones/${ref.id}`).get()]);
+    if (!x.exists || x.data().estado !== 'pendiente' || r.exists) return;
+    if (x.data().enMano === false) break;
+  }
+  await atender(ref, p);
 });
 
 /** Un correo con lo que espera. Si llegan muchas cosas seguidas no manda uno por cada una: el panel las tiene todas. */
@@ -144,14 +162,14 @@ async function avisarAlex(p, j) {
   await enviar({
     a: admins(), asunto: `${p.autorNombre} quiere ${TIPOS[p.tipo].quiere}`,
     html: plantilla({
-      titulo: p.tipo === 'trabajo' ? 'Decide quién hace este trabajo' : 'Tu asistente te pide el visto bueno',
+      titulo: p.tipo === 'trabajo' ? 'Te pasan un trabajo' : 'Tu asistente te pide el visto bueno',
       parrafos: [
         `<b>${esc(p.autorNombre)}</b> quiere ${TIPOS[p.tipo].quiere}${p.vista.titulo ? `: <b>${esc(p.vista.titulo)}</b>` : ''}.`,
         ...(p.vista.puntos.length ? [p.vista.puntos.map(esc).join('<br>')] : []), ...(p.vista.texto ? [`«${esc(p.vista.texto.slice(0, 400))}${p.vista.texto.length > 400 ? '…' : ''}»`] : []),
         `<b>${CONSEJO[j.consejo]}</b> ${esc(j.motivo)}`,
         ...(n > 1 ? [`En total tienes ${n} cosas esperando.`] : []),
       ],
-      boton: { texto: p.tipo === 'trabajo' ? 'Elegir quién lo hace' : 'Aprobar o rechazar', url: `${WEB_URL.value()}/#asistente` }, pie: 'Nadie lo ve hasta que tú lo decidas.',
+      boton: { texto: p.tipo === 'trabajo' ? 'Hablar el porcentaje' : 'Aprobar o rechazar', url: `${WEB_URL.value()}/#asistente` }, pie: 'Nadie lo ve hasta que tú lo decidas.',
     }),
   });
 }
@@ -204,6 +222,7 @@ export const decidirPeticion = onCall({ timeoutSeconds: 120, ...conCorreo }, asy
       if (si) {
         const x = (await ref.get()).data(), trato = x?.tipo === 'trabajo' ? leerTrato(req.data?.trato, x.datos.modalidad) : {};
         if (trato.para) await puedeHacerlo(trato.para, x.autor);
+        if (x?.tipo === 'trabajo' && x.estado === 'pendiente') trato.acuerdo = comoSeAcordo(x, trato, req.data?.trato?.hablado);
         p = await hacer(ref, a.uid, trato);
       }
       else {
@@ -235,7 +254,7 @@ async function contarAutor(p, si, motivo) {
     a: email, asunto: si ? t.escribe : 'Alex no ha aprobado lo que mandaste',
     html: plantilla({
       titulo: si ? t.escribe : 'Esta vez no sale',
-      parrafos: [`Querías ${t.quiere}${p.vista.titulo ? `: <b>${esc(p.vista.titulo)}</b>` : ''}.`, si && p.tipo === 'trabajo' ? `Alex lo ha visto y pregunta a los socios quién lo quiere. Después elige él a uno. ${esc(enLetra(p.datos, 'Tu empresa'))}` : si ? 'Alex lo ha visto y le ha dado el visto bueno.' : `Alex lo ha visto y te dice: «${esc(motivo)}»`, ...(si ? [] : ['Puedes cambiarlo y mandarlo otra vez, o contestar a este correo.'])],
+      parrafos: [`Querías ${t.quiere}${p.vista.titulo ? `: <b>${esc(p.vista.titulo)}</b>` : ''}.`, si && p.tipo === 'trabajo' ? `Ya lo ven todos los socios. Quien lo quiera se lo dice a Alex, y él elige a uno. ${esc(enLetra(p.datos, 'Tu empresa'))}` : si ? 'Alex lo ha visto y le ha dado el visto bueno.' : `Alex lo ha visto y te dice: «${esc(motivo)}»`, ...(si ? [] : ['Puedes cambiarlo y mandarlo otra vez, o contestar a este correo.'])],
       boton: { texto: si ? 'Verlo' : 'Entrar en la plataforma', url: `${WEB_URL.value()}/#${t.ver}` },
     }),
   });
@@ -344,8 +363,9 @@ function leerCampos(d) {
 }
 
 /** La puerta de entrada de la comunidad, los trabajos y la ficha. */
-export const proponer = onCall(conCorreo, async (req) => {
+export const proponer = onCall({ timeoutSeconds: 90, ...conCorreo }, async (req) => {
   const a = socioActivo(req);
+  if (req.data?.tipo === 'hola') { await calentar(); return { ok: true }; } // al entrar en la plataforma: despierta al servidor para que lo siguiente vaya rápido
   const tipo = deLista(req.data?.tipo, Object.keys(LEER), 'qué quieres hacer');
   const l = await LEER[tipo](a, req.data?.datos || {});
   return l ? pedir(a, tipo, ...l) : { ok: true };
@@ -356,13 +376,41 @@ HACER.publicacion = async (uid, { id, ...d }) => {
   return { id };
 };
 HACER.comentario = async (uid, d) => {
-  const p = db.doc(`foro/${d.post}`);
-  if (!(await p.get()).exists) throw new HttpsError('not-found', 'Esa publicación ya no está.');
-  return { id: (await p.collection('comentarios').add({ autor: uid, post: d.post, texto: d.texto, creado: ahora() })).id };
+  const p = db.doc(`foro/${d.post}`), x = (await p.get()).data();
+  if (!x) throw new HttpsError('not-found', 'Esa publicación ya no está.');
+  const { id } = await p.collection('comentarios').add({ autor: uid, post: d.post, texto: d.texto, creado: ahora() });
+  await teContestan(x.autor, uid, d).catch((e) => logger.warn('Aviso de comentario', { error: String(e.message).slice(0, 200) }));
+  return { id };
 };
+/** A quien publicó le llega un correo cuando le contestan. Si no ha vuelto a entrar desde el último, como mucho uno cada tres horas. */
+async function teContestan(autor, quien, { post, texto: t }) {
+  if (!autor || autor === quien) return;
+  const freno = db.doc(`limites/contestan_${autor}`), u = (await db.doc(`usuarios/${autor}`).get()).data();
+  if (!u?.email || u.avisos?.comunidad === false) return;
+  const manda = await db.runTransaction(async (tx) => {
+    const antes = (await tx.get(freno)).data()?.t?.toMillis?.() || 0, vino = Date.parse(u.avisos?.comunidadVista || '') || 0;
+    if (Date.now() - antes < 3 * 36e5 && vino < antes) return false;
+    tx.set(freno, { t: ahora(), post, caduca: Timestamp.fromMillis(Date.now() + 2 * 864e5) });
+    return true;
+  });
+  if (!manda) return;
+  const nombre = await nombreDe(quien);
+  await enviar({ a: u.email, asunto: `${nombre} te ha contestado en la comunidad`, html: plantilla({ titulo: `${esc(nombre)} te ha contestado`, parrafos: [`«${esc(t.slice(0, 300))}${t.length > 300 ? '…' : ''}»`], boton: { texto: 'Verlo y contestar', url: `${WEB_URL.value()}/#comunidad` } }) });
+}
+/** Un trabajo nuevo en la comunidad: correo a los de ese oficio que llegan a ese municipio. */
+async function avisarOficio(id, uid, d, menos) {
+  const l = (await db.collection('socios').where('estado', '==', 'activo').where('gremios', 'array-contains', d.gremio).get()).docs
+    .filter((x) => ![uid, menos].includes(x.id) && (x.data().zona === d.zona || (x.data().zonas || []).includes(d.zona))).map((x) => x.id);
+  const us = await Promise.all(l.map((u) => db.doc(`usuarios/${u}`).get()));
+  const correos = us.map((x) => x.data()).filter((u) => u?.email && u.rol !== 'admin' && u.avisos?.solicitudes !== false).map((u) => u.email);
+  await enviarATodos(correos, { asunto: `Trabajo de ${OFICIOS[d.gremio].toLowerCase()} en ${d.zona}: ${d.titulo}`, html: plantilla({
+    titulo: 'Hay un trabajo <b>de lo tuyo</b>', parrafos: [`<b>${esc(d.titulo)}</b><br>${[d.zona, d.importe, d.fecha && `Empieza: ${d.fecha}`].filter(Boolean).map(esc).join(' · ')}`, `«${esc(d.detalle.slice(0, 300))}${d.detalle.length > 300 ? '…' : ''}»`, 'Si lo quieres, dilo en la ficha del trabajo. Alex elige quién lo hace.'],
+    boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${id}` } }) });
+}
 HACER.trabajo = async (uid, { invitado, para, ...d }, por) => {
   const va = !para && invitado && invitado !== uid && (await db.doc(`socios/${invitado}`).get()).exists;
   const { id } = await db.collection('trabajos').add({ autor: uid, ...d, ...(va ? { invitado } : {}), estado: 'abierto', creado: ahora() });
+  if (!para) await avisarOficio(id, uid, d, va ? invitado : '').catch((e) => logger.warn('Aviso de trabajo', { error: String(e.message).slice(0, 200) }));
   if (para) { await entregar(id, { para, porcentaje: d.porcentaje, porcentajeClub: d.porcentajeClub }, por); return { id }; }
   if (va) {
     // Se le avisa, pero no se abre conversación: si le interesa, lo dice y Alex les da paso.

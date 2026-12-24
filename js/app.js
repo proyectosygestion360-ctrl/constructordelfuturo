@@ -1,7 +1,7 @@
 // Arranque, rutas y acciones.
 import { PLANS } from './data.js';
 import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId, modo } from './store.js';
-import { nube, arrancar, acc, llamar, explicar, cargarSolicitudes } from './nube.js';
+import { nube, arrancar, acc, llamar, explicar, cargarSolicitudes, despertar } from './nube.js';
 import { montarChat } from './chat.js';
 import * as C from './cuenta.js';
 import * as L from './legal.js';
@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=36';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=37';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -37,12 +37,13 @@ let filters = fresh();
 let drafts = {};        // lo que se está escribiendo en un formulario, por id de campo
 let invite = null;      // socio al que se le está pasando un trabajo
 let after = null;       // a dónde ir después de darse de alta
+let cartasVistas = [];   // las cartas de Alex, mientras las lee
 let postFotos = [];     // fotos que se van a publicar en la comunidad (hasta 6)
 let lastRoute = '';
 
 // La web es pública. Todo lo demás es la plataforma y pide estar dado de alta.
 const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
-const PUBLIC = ['confirmar', 'correo', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
+const PUBLIC = ['confirmar', 'correo', 'cartas', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
 const EQUIPO = ['asistente', 'altas', 'registro', 'directorio'];
 const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
@@ -53,7 +54,7 @@ function parse() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
   if (!h) return { name: 'inicio' };
   if (SIMPLE.includes(h)) return { name: h };
-  const m = h.match(/^(socio|trabajo|chat|contrato|confirmar|correo)-(.+)$/);
+  const m = h.match(/^(socio|trabajo|chat|contrato|confirmar|correo|cartas)-(.+)$/);
   if (m) return { name: m[1], id: m[2] };
   return { name: 'inicio', anchor: h };
 }
@@ -144,6 +145,7 @@ function render() {
     asistente: () => S.asistente(),
     confirmar: () => C.confirmar(),
     correo: () => C.confirmarCorreo(),
+    cartas: () => C.sinCartas(route.id),
     registro: () => A.cambios(),
     mensajes: () => V.mensajes(null),
     chat: () => V.mensajes(route.id),
@@ -234,7 +236,7 @@ function titleFor(r) {
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
     trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Pasar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
-    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
+    entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', cartas: 'Las cartas de Alex', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
   if (r.name === 'socio') return `${company(r.id)?.name || 'Socio'} · ${base}`;
@@ -539,21 +541,48 @@ const actions = {
     openModal(TR.delegarModal(el.dataset));
     const h = $('.trato'); if (h) TR.pintar(h);
   },
+  async 'tr-proponer'(el) {
+    const h = el.closest('.trato'), t = TR.leer(h);
+    if (t.mal) return faltaTrato(t.mal);
+    const r = await servidor(() => acc.negociar(h.dataset.peticion, 'proponer', { porcentaje: t.porcentaje, club: t.club }), { el, err: 'tr-err' });
+    if (!r) return;
+    if (r.turno === 'hecho') { Object.assign(h.dataset, { turno: 'hecho', suyo: t.porcentaje ?? '', club: t.club }); TR.pintar(h); toast('De acuerdo. Ahora decide quién lo hace.'); }
+    else { closeModal(); toast(`Se lo he mandado a ${h.dataset.autor}. Te aviso en cuanto conteste.`); }
+  },
+  async 'tr-si'(el) {
+    const p = P.propuestas().find((x) => x.id === el.dataset.id);
+    if (p && await servidor(() => acc.negociar(p.id, 'aceptar', { porcentaje: p.pacto.porcentaje, club: p.pacto.porcentajeClub }), { el })) toast('Estáis de acuerdo. Alex busca quién lo hace y te avisa.');
+  },
+  'tr-otra'(el) { const p = P.propuestas().find((x) => x.id === el.dataset.id); if (p) openModal(TR.otraModal(p)); },
+  'ver-trabajo'(el) { cerrarPops(); go(`trabajo-${el.dataset.id}`); },
+  async 'cartas-ver'(el) {
+    const r = await servidor(() => acc.cartas(), { el });
+    if (!r) return;
+    cartasVistas = r.cartas;
+    openModal(S.cartasModal(cartasVistas, 0), { mid: true });
+  },
+  'cartas-una'(el) { const m = $('.cartas-m'); if (m) m.outerHTML = S.cartasModal(cartasVistas, Number(el.dataset.i)); },
+  async 'cartas-baja'(el) {
+    if (await servidor(() => acc.bajaCartas(el.dataset.llave), { el, err: 'ca-err' })) { el.closest('[data-cartas]').innerHTML = '<h1>Hecho</h1><p>Ya no te llegan más cartas de estas. Los avisos de tus trabajos y mensajes siguen igual.</p>'; }
+  },
   async 'tr-dar'(el) {
     const h = el.closest('.trato'), t = TR.leer(h);
     if (t.mal) return faltaTrato(t.mal);
+    const hablado = !TR.acordado(h);
     const quien = company(el.dataset.uid)?.name || 'este socio', { peticion, trabajo } = h.dataset;
-    if (!confirm(`${quien} hará «${h.querySelector('.hint b').textContent}».\n${TR.enCorto(t, h.dataset.autor)}.\n\nLes avisamos a los dos ahora mismo. ¿Lo mando?`)) return;
+    if (!confirm(`${quien} hará «${h.querySelector('.hint b').textContent}».\n${TR.enCorto(t, h.dataset.autor)}.\n\n${hablado ? `OJO: ${h.dataset.autor} aún no ha dicho que sí a estos porcentajes aquí. Sigue solo si ya lo habéis hablado.` : 'Les avisamos a los dos ahora mismo.'} ¿Lo mando?`)) return;
     N.callar();
-    const trato = { porcentaje: t.porcentaje, club: t.club, para: el.dataset.uid };
+    const trato = { porcentaje: t.porcentaje, club: t.club, para: el.dataset.uid, hablado };
     const r = await servidor(() => (peticion ? acc.decidirPeticion([peticion], 'aprobar', '', trato) : acc.delegar(trabajo, trato)), { el, err: 'tr-err' });
     if (r) { closeModal(); toast(`Hecho. Lo hace ${quien}. Ya podéis hablar los tres.`); }
   },
   async 'tr-preguntar'(el) {
     const h = el.closest('.trato'), t = TR.leer(h);
     if (t.mal) return faltaTrato(t.mal);
+    const hablado = !TR.acordado(h);
+    if (hablado && !confirm(`${h.dataset.autor} aún no ha dicho que sí a estos porcentajes aquí.\n${TR.enCorto(t, h.dataset.autor)}.\n\n¿Ya lo habéis hablado? Si es así, lo subo a la comunidad.`)) return;
     N.callar();
-    if (await servidor(() => acc.decidirPeticion([h.dataset.peticion], 'aprobar', '', { porcentaje: t.porcentaje, club: t.club }), { el, err: 'tr-err' })) { closeModal(); toast('Hecho. Ya lo ven los socios. Cuando alguien lo quiera, te lo digo y eliges.'); }
+    if (await servidor(() => acc.decidirPeticion([h.dataset.peticion], 'aprobar', '', { porcentaje: t.porcentaje, club: t.club, hablado }), { el, err: 'tr-err' })) { closeModal(); toast('Subido a la comunidad. Cuando alguien lo quiera, te lo digo y eliges.', { href: '#comunidad', label: 'Verlo' }); }
   },
   'pt-no'(el) { const p = P.porDecidir().find((x) => x.id === el.dataset.id); if (p) openModal(P.noModal(p)); },
   'pt-razon'(el) { const t = document.getElementById('pt-motivo'); t.value = el.textContent; t.focus(); },
@@ -719,6 +748,7 @@ const actions = {
     if (!requireMe('chat-' + el.dataset.id)) return;
     threadWith(el.dataset.id, true);
     persist();
+    if (el.closest('#modal-root')) closeModal();
     go('chat-' + el.dataset.id);
   },
 
@@ -819,6 +849,13 @@ const forms = {
     await servidor(() => acc.registrar(email, pass), { el: form, err: 'rg-err' });
   },
 
+  async 'tr-otra'(form, d) {
+    const p = P.propuestas().find((x) => x.id === form.dataset.id), v = d.get('pct'), nota = (d.get('nota') || '').trim(), pct = v === null ? null : Number(v.replace(',', '.'));
+    if (!p) return closeModal();
+    if (pct !== null && !(v.trim() && pct >= 0 && pct <= 30)) return fail('to-err', 'Pon un porcentaje de 0 a 30.');
+    if ((pct === null || pct === p.pacto.porcentaje) && nota.length < 5) return fail('to-err', 'Cambia el porcentaje o cuéntale a Alex qué no te encaja.');
+    if (await servidor(() => acc.negociar(p.id, 'pedir', { porcentaje: pct, nota }), { el: form.querySelector('[type=submit]'), err: 'to-err' })) { closeModal(); toast('Enviado a Alex. Te contesta aquí y por correo.'); }
+  },
   async confirmar(form, d) {
     const pass = d.get('pass');
     if (pass.length < 8) return fail('cf-err', 'La contraseña necesita al menos 8 caracteres.');
@@ -1393,9 +1430,10 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.dataset.upload) return upload(el);
+  if ('cartasSi' in el.dataset) { if (await servidor(async () => { await acc.quiereCartas(el.checked); return true; })) toast(el.checked ? 'Vale, te seguirán llegando.' : 'Vale, no te llega ninguna más.'); return; }
   if (el.dataset.solo) {
     el.disabled = true;
-    if (await servidor(async () => { await acc.solo(el.dataset.solo, el.checked); return true; })) toast(el.checked ? 'Vale, de eso me encargo yo.' : 'Vale, te lo consulto siempre.');
+    if (await servidor(async () => { await acc.solo(el.dataset.solo, el.checked); return true; })) toast(el.dataset.solo === 'cartas' ? (el.checked ? 'Tus cartas salen solas.' : 'No sale ninguna carta más.') : el.checked ? 'Vale, de eso me encargo yo.' : 'Vale, te lo consulto siempre.');
     return render();
   }
   if (el.dataset.adm) {
@@ -1411,6 +1449,8 @@ document.addEventListener('keydown', (e) => {
   if ($('#modal-root').classList.contains('open')) closeModal();
   else { cerrarPops(); closeMenu(); }
 });
+
+document.addEventListener('focusin', (e) => { if (R() && e.target.closest?.('.composer, .reply, [data-form=apply], [data-form=job]')) despertar(); });
 
 /* menús que se despliegan (avisos, cuenta, crear) */
 function cerrarPops() {
