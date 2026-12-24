@@ -57,6 +57,15 @@ else
   correr $FB hosting:channel:deploy pruebas --expires 30d --project "$P" --json || exit 1
   cp /tmp/salida.log /tmp/canal.json
   URL=$(node -e "const r=require('/tmp/canal.json').result;console.log(Object.values(r)[0].url)")
+  # La versión en Next.js, en su propio enlace de prueba. Si falla, avisa y no frena lo demás.
+  if [ -f next/package.json ]; then
+    if (cd next && npm ci --no-audit --no-fund >/dev/null 2>&1 && NEXT_TELEMETRY_DISABLED=1 timeout 240 npm run build > /tmp/next.log 2>&1) \
+      && LIMITE=300 correr $FB hosting:channel:deploy next --config next/firebase.json --expires 30d --project "$P" --json; then
+      cp /tmp/salida.log /tmp/canal-next.json
+      URL_NEXT=$(node -e "const r=require('/tmp/canal-next.json').result;console.log(Object.values(r)[0].url)")
+      echo "::notice title=Next.js::$URL_NEXT"
+    else echo "::warning title=Next.js::No se pudo publicar la versión de prueba: $(tail -n 1 /tmp/next.log 2>/dev/null | cut -c1-200)"; fi
+  fi
 fi
 echo "::notice title=Web::$URL"
 
@@ -117,7 +126,8 @@ cat > docs/estado-despliegue.md <<MD
 - Fecha: $(date -u +"%Y-%m-%d %H:%M UTC")
 - Rama: $RAMA
 - Proyecto de Google: $P
-- Web: $URL
+- Web: $URL${URL_NEXT:+
+- Versión en Next.js (prueba): $URL_NEXT}
 - Región de datos: Madrid (europe-southwest1)
 - Prueba del servidor tras publicar: $([ "$SERVIDOR_OK" = "200" ] && echo "responde bien" || echo "falla ($SERVIDOR_OK)")
 MD

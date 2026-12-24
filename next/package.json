@@ -1,0 +1,15 @@
+{
+  "name": "club-del-constructor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run traer && next dev",
+    "build": "node traer.mjs && next build",
+    "traer": "node traer.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

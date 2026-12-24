@@ -62,7 +62,7 @@ function parse() {
 
 let verificando = false, repinta = false;
 /** Cambia de pantalla sin dejar la anterior en el botón «atrás». */
-const ir = (hash) => { history.replaceState(null, '', '#' + hash); render(); };
+const ir = (hash) => { History.prototype.replaceState.call(history, null, '', '#' + hash); render(); }; // el del navegador, sin pasar por el que envuelve Next.js
 const go = (hash) => { if (location.hash === '#' + hash) render(); else location.hash = hash; };
 
 function persist() {

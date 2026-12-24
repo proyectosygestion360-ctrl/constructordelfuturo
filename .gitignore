@@ -4,3 +4,12 @@ node_modules/
 functions/.env.local
 *-debug.log
 functions/.secret.local
+
+# Next.js: se genera solo
+next/node_modules/
+next/.next/
+next/out/
+next/club/
+next/estilos/
+next/public/
+next/next-env.d.ts
