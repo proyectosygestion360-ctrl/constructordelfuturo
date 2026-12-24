@@ -17,13 +17,13 @@ import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } f
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
 import { HACER, pedir, socioActivo } from './aprobaciones.js';
-import { juntar } from './conversaciones.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
 export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
 export { guardarPagina } from './paginas.js';
 export { prepararPildora, pildoraBorrada } from './pildoras.js';
+export { delegarTrabajo } from './trabajos.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 export { cambiarConversacion, avisarMensaje } from './conversaciones.js';
 
@@ -430,32 +430,6 @@ export const repartirSolicitud = onCall(conCorreo, async (req) => {
 
 // ── Bolsa de trabajo y valoraciones ─────────────────────────────────────
 
-/** El autor de un trabajo elige a quién se lo pasa. */
-export const asignarTrabajo = onCall(conCorreo, async (req) => {
-  const a = verificada(req);
-  const ref = db.doc(`trabajos/${texto(req.data?.id, 'trabajo', { max: 64 })}`);
-  const para = texto(req.data?.para, 'socio', { max: 128 });
-  const s = await ref.get();
-  if (!s.exists || s.data().autor !== a.uid) throw new HttpsError('permission-denied', 'Solo quien publicó el trabajo puede asignarlo.');
-  if (s.data().estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya está asignado.');
-  if (!(await ref.collection('ofertas').doc(para).get()).exists) throw new HttpsError('failed-precondition', 'Ese socio no ha ofertado.');
-  const nombre = (await db.doc(`socios/${para}`).get()).data()?.nombre || 'Un socio';
-  return pedir(a, 'asignacion', { id: ref.id, para }, { titulo: s.data().titulo, puntos: [`Se lo pasa a ${nombre}`, s.data().importe && `Dinero: ${s.data().importe}`, s.data().porcentaje && `Comisión: ${s.data().porcentaje} %`] }, ref.id);
-});
-HACER.asignacion = async (uid, { id, para }) => {
-  const ref = db.doc(`trabajos/${id}`);
-  const t = await db.runTransaction(async (tx) => {
-    const x = (await tx.get(ref)).data();
-    if (x?.estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya no está abierto.');
-    tx.update(ref, { estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
-    return x;
-  });
-  await juntar(uid, para, `Te he asignado el trabajo «${t.titulo}». Hablamos por aquí para cerrar los detalles.`, t.titulo);
-  const [email] = await correosDe([para]);
-  await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(t.titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${ref.id}` } }) });
-  return { id };
-};
-
 /** Cerrar un trabajo terminado. A partir de aquí las dos partes pueden valorarse. */
 export const cerrarTrabajo = onCall(async (req) => {
   const a = verificada(req);
@@ -481,7 +455,7 @@ export const borrarTrabajo = onCall(conCorreo, async (req) => {
   await db.recursiveDelete(ref); // con lo que mandó cada interesado
   // Lo que esperaba su visto bueno sobre este trabajo ya no tiene sentido.
   const esperan = (await db.collection('aprobaciones').where('estado', '==', 'pendiente').get()).docs
-    .filter((d) => ['oferta', 'asignacion', 'valoracion'].includes(d.data().tipo) && [d.data().datos?.trabajo, d.data().datos?.id].includes(id));
+    .filter((d) => ['oferta', 'valoracion'].includes(d.data().tipo) && [d.data().datos?.trabajo, d.data().datos?.id].includes(id));
   await Promise.all(esperan.map((d) => d.ref.update({ estado: 'rechazada', por: a.uid, motivo: 'Este trabajo ya no está en el club.', decidida: ahora(), caduca: Timestamp.fromMillis(Date.now() + 90 * 864e5) })));
   await auditar(a.uid, 'trabajo-borrado', { id, titulo: t.titulo, uid: t.autor });
   // El club explica por correo lo que retira (condiciones de uso). A quien lo hacía, también.

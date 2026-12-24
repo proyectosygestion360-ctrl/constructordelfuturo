@@ -9,8 +9,9 @@ import * as A from './admin.js';
 import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
+import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=35';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=36';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -232,7 +233,7 @@ function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
     decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
-    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Publicar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
+    trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Pasar un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
   }[r.name];
@@ -301,6 +302,8 @@ function clearDrafts(form) {
   form.querySelectorAll('[id]').forEach((el) => delete drafts[el.id]);
 }
 
+/** En la hoja de elegir quién hace un trabajo: dice qué porcentaje falta y lleva a él. */
+function faltaTrato([campo, t]) { fail('tr-err', t); campo.focus(); campo.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 function fail(id, text) {
   const el = document.getElementById(id);
   if (!el) return;
@@ -532,6 +535,26 @@ const actions = {
     const r = await servidor(() => acc.decidirPeticion(el.dataset.ids.split(' '), 'aprobar'), { el });
     if (r) toast(r.fallos.length ? `Han salido ${r.hechas}. ${r.fallos.length === 1 ? 'Una no se ha podido' : `${r.fallos.length} no se han podido`}: mira por qué en su tarjeta.` : `Aprobadas las ${r.hechas}. Ya han salido.`);
   },
+  'tr-abrir'(el) {
+    openModal(TR.delegarModal(el.dataset));
+    const h = $('.trato'); if (h) TR.pintar(h);
+  },
+  async 'tr-dar'(el) {
+    const h = el.closest('.trato'), t = TR.leer(h);
+    if (t.mal) return faltaTrato(t.mal);
+    const quien = company(el.dataset.uid)?.name || 'este socio', { peticion, trabajo } = h.dataset;
+    if (!confirm(`${quien} hará «${h.querySelector('.hint b').textContent}».\n${TR.enCorto(t, h.dataset.autor)}.\n\nLes avisamos a los dos ahora mismo. ¿Lo mando?`)) return;
+    N.callar();
+    const trato = { porcentaje: t.porcentaje, club: t.club, para: el.dataset.uid };
+    const r = await servidor(() => (peticion ? acc.decidirPeticion([peticion], 'aprobar', '', trato) : acc.delegar(trabajo, trato)), { el, err: 'tr-err' });
+    if (r) { closeModal(); toast(`Hecho. Lo hace ${quien}. Ya podéis hablar los tres.`); }
+  },
+  async 'tr-preguntar'(el) {
+    const h = el.closest('.trato'), t = TR.leer(h);
+    if (t.mal) return faltaTrato(t.mal);
+    N.callar();
+    if (await servidor(() => acc.decidirPeticion([h.dataset.peticion], 'aprobar', '', { porcentaje: t.porcentaje, club: t.club }), { el, err: 'tr-err' })) { closeModal(); toast('Hecho. Ya lo ven los socios. Cuando alguien lo quiera, te lo digo y eliges.'); }
+  },
   'pt-no'(el) { const p = P.porDecidir().find((x) => x.id === el.dataset.id); if (p) openModal(P.noModal(p)); },
   'pt-razon'(el) { const t = document.getElementById('pt-motivo'); t.value = el.textContent; t.focus(); },
   'pt-vale'(el) { P.darPorVista(el.dataset.id); render(); },
@@ -712,24 +735,6 @@ const actions = {
     if (!requireMe('socio-' + el.dataset.id)) return;
     invite = el.dataset.id;
     go('publicar');
-  },
-
-  async assign(el) {
-    const j = job(el.dataset.job);
-    const c = company(el.dataset.id);
-    if (!j || !c) return;
-    if (R()) {
-      const r = await servidor(() => acc.asignar(j.id, c.id), { el });
-      if (r) toast(P.enviado(r, `Trabajo asignado a ${c.name}.`));
-      return;
-    }
-    j.status = 'asignado';
-    j.assignedTo = c.id;
-    const t = threadWith(c.id, true);
-    t.msgs.push({ from: state.me, text: `Te he asignado el trabajo «${j.title}». Hablamos por aquí para cerrar los detalles.`, date: new Date().toISOString() });
-    persist();
-    toast(`Trabajo asignado a ${c.name}.`);
-    render();
   },
 
   async finish(el) {
@@ -1008,22 +1013,25 @@ const forms = {
     if (!d.get('start').trim() || !d.get('budget').trim()) return fail('pj-err', 'Indica cuándo empieza y un presupuesto aproximado.');
     if (desc.length < 20) return fail('pj-err', 'Cuenta el trabajo con un poco más de detalle.');
     const mode = d.get('mode');
-    const commission = mode === 'comision' ? Math.max(1, Math.min(30, Number(d.get('commission')) || 0)) || null : null;
+    const tanto = (k) => { const v = String(d.get(k) || '').trim().replace(',', '.'); return v === '' ? NaN : Number(v); };
+    const commission = mode === 'comision' ? tanto('commission') : null, club = d.has('club') ? tanto('club') : null;
+    if (commission !== null && !(commission >= 0 && commission <= 30)) return fail('pj-err', 'Pon qué porcentaje pides, de 0 a 30. Si no pides nada, pon 0.');
+    if (club !== null && !(club >= 0 && club <= 30)) return fail('pj-err', 'Pon qué se lleva el club, de 0 a 30.');
     if (R()) {
-      const datos = { kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'), budget: d.get('budget').trim(), start: d.get('start').trim(), mode, commission, desc };
+      const datos = { kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'), budget: d.get('budget').trim(), start: d.get('start').trim(), mode, commission, club, desc };
       const invitado = invite && company(invite);
       const r = await servidor(() => acc.trabajo(datos, invitado?.id), { el: form, err: 'pj-err' });
       if (!r) return;
       invite = null;
       clearDrafts(form);
-      toast(P.enviado(r, invitado ? `Enviado a ${invitado.name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.'));
+      toast(P.enviado(r, invitado ? `Enviado a ${invitado.name} y publicado para todos.` : 'Trabajo publicado. Ya lo ven los demás socios.', 'elige'));
       return go(r.pendiente ? 'trabajos' : 'trabajo-' + r.id);
     }
     const id = uniqueId(slug(title), state.jobs);
     const j = {
       id, kind: d.get('kind'), title, gremio: d.get('gremio'), zona: d.get('zona'),
       budget: d.get('budget').trim(), start: d.get('start').trim(), mode,
-      commission: mode === 'comision' ? Math.max(1, Math.min(30, Number(d.get('commission')) || 0)) || null : null,
+      commission,
       by: state.me, status: 'abierto', date: new Date().toISOString(), desc, applicants: [], assignedTo: null, rated: false,
     };
     state.jobs.push(j);
@@ -1349,6 +1357,7 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if ('trato' in el.dataset) { TR.pintar(el.closest('.trato')); $('#tr-err').hidden = true; return; }
   if ('evbusca' in el.dataset) {
     const q = el.value.trim().toLowerCase();
     el.closest('.f').querySelectorAll('.ev-socios label').forEach((l) => { l.hidden = !!q && !l.dataset.n.includes(q); });

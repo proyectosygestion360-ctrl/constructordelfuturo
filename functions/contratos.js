@@ -62,10 +62,10 @@ async function obraDe(origen, id, uid) {
     const ref = db.doc(`trabajos/${id}`);
     const d = (await ref.get()).data();
     if (!d || d.autor !== uid) throw new HttpsError('permission-denied', 'El contrato lo prepara quien publicó la obra.');
-    if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'Primero elige a qué socio se la pasas.');
+    if (d.estado !== 'asignado') throw new HttpsError('failed-precondition', 'Alex aún no ha elegido quién la hace.');
     const b = (await db.doc(`socios/${d.asignadoA}`).get()).data();
     const [email] = await correosDe([d.asignadoA]);
-    return { ref, cid: `t_${id}`, modelo: d.modalidad === 'comision' ? 'cesion' : 'subcontrata', b: { uid: d.asignadoA, nombre: b?.nombre || 'Socio del club', email: email || '' }, titulo: d.titulo };
+    return { ref, cid: `t_${id}`, modelo: d.modalidad === 'comision' ? 'cesion' : 'subcontrata', b: { uid: d.asignadoA, nombre: b?.nombre || 'Socio del club', email: email || '' }, titulo: d.titulo, trato: d.porcentajeClub == null ? null : { club: d.porcentajeClub, comision: d.porcentaje } };
   }
   const ref = db.doc(`solicitudes/${id}`);
   const d = (await ref.get()).data();
@@ -80,7 +80,8 @@ export const proponerContrato = onCall(conCorreo, async (req) => {
   const origen = deLista(req.data?.origen, ['trabajo', 'cliente'], 'origen');
   const o = await obraDe(origen, texto(req.data?.id, 'obra', { max: 64 }), s.uid);
   const a = { uid: s.uid, email: s.token.email, ...persona(req.data?.yo) };
-  const terminos = condiciones(o.modelo, req.data?.terminos);
+  // Los porcentajes los pone Alex al elegir quién hace la obra: en el contrato no se tocan.
+  const terminos = { ...condiciones(o.modelo, { ...req.data?.terminos, ...(o.trato && o.modelo === 'cesion' ? { comision: o.trato.comision } : {}) }), ...(o.trato?.club ? { club: o.trato.club } : {}) };
   const cuerpo = textoContrato({ modelo: o.modelo, a, b: o.b, terminos });
   const ref = db.doc(`contratos/${o.cid}`);
   const llave = o.b.uid ? null : randomBytes(32).toString('base64url');

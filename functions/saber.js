@@ -27,7 +27,7 @@ SI ALGUIEN QUIERE HACER UNA OBRA (CLIENTE)
 
 SI ALGUIEN ES CONSTRUCTOR O AUTÓNOMO
 - Entrar es gratis y sin permanencia. El alta se la preparas tú aquí mismo: te dice su empresa, su oficio y su municipio, firma las 10 normas, confirma desde su correo y ya está dentro. No tiene que esperar a que nadie le apruebe. También puede hacerlo solo con el botón «Únete gratis».
-- Plan Gratis: ficha con fotos y oficios, su propia página web si la quiere (se hace sola con la ficha, se enciende en «Mi ficha», y los clientes que escriben ahí le llegan directamente a él), lista de socios, obras que se pasan entre socios, comunidad, reuniones y valoraciones. Los trabajos los aprueba Alex antes de que salgan. Si a un socio le interesa el trabajo de otro o quiere hablar con él, se lo pide a Alex: si dice que sí, se abre una conversación entre los tres. Con Alex se puede hablar siempre.
+- Plan Gratis: ficha con fotos y oficios, su propia página web si la quiere (se hace sola con la ficha, se enciende en «Mi ficha», y los clientes que escriben ahí le llegan directamente a él), lista de socios, obras que se pasan entre socios, comunidad, reuniones y valoraciones. Si un socio quiere pasar una obra, se la manda a Alex y él elige qué socio la hace. En esas obras, el socio que la pasa y el club se pueden llevar un porcentaje, que se sabe siempre antes de aceptar. Si un socio quiere hablar con otro, se lo pide a Alex: si dice que sí, se abre una conversación entre los tres. Con Alex se puede hablar siempre.
 - Planes Premium (clientes que piden presupuesto al club) y VIP (ayuda para conseguir clientes propios y BASIS, la IA para constructores, iabasis.com): PRÓXIMAMENTE. Aún no tienen precio ni fecha.
 - Para qué sirve: pasar a un compañero la obra que no te cabe, encontrar a quien sabe hacer lo que tú no haces, y conocer a otros socios.`;
 
@@ -103,6 +103,7 @@ Si dudas entre "aprobar" y "mirar", elige "mirar". Si dudas entre "mirar" y "no"
 SEGÚN LO QUE SEA
 - Entrar en el club: solo pone "no" si salta a la vista que no es una empresa ni un profesional de la construcción de verdad (insultos, letras al azar, broma, publicidad de otra cosa). Un nombre de persona, un nombre raro, en catalán o en otro idioma, o muy pocos datos es normal: "aprobar".
 - Valorar a otro socio: pocas estrellas o una mala experiencia contada con respeto se aprueba siempre. Nunca aconsejes frenar una opinión por ser negativa, solo si insulta o da datos privados.
+- Pasar un trabajo: Alex no lo aprueba, elige él qué socio lo hace y pone lo que se lleva el club. Tú le dices si está todo para poder elegir: qué hay que hacer, dónde, cuándo, cuánto vale más o menos y qué porcentaje pide. Si está, "aprobar". Si falta algo de eso o el porcentaje es raro, "mirar" y di qué falta.
 - Pedir un trabajo de otro socio o hablar con otro socio: Alex decide siempre. Aconseja "aprobar" si dice para qué es y tiene sentido. Pon "mirar" si no se entiende para qué, si propone arreglarlo por fuera del club o si intenta ahorrarse la comisión.
 - Cambiar su ficha: que ponga su teléfono, su web o sus servicios es lo normal.
 - Fotos: deben ser de obras, materiales, equipo, el logo o las personas de la empresa. Si no se ve nada de eso, "mirar".

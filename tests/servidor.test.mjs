@@ -212,7 +212,7 @@ async function contratoEntreSocios(trabajo, a, b) {
   await falla(propone(bien, yoA, b), 'permission-denied'); // lo prepara quien pasa la obra
   await falla(propone(bien, { ...yoA, nif: 'B12345675' }), 'invalid-argument');
   await falla(propone({ ...bien, inicio: '2020-01-01' }), 'invalid-argument');
-  await falla(propone({ ...bien, comision: 80 }), 'invalid-argument');
+  await falla(propone({ ...bien, importe: 0 }), 'invalid-argument');
   const { id, llave } = await propone(bien);
   assert.equal(llave, undefined, 'entre socios no hay enlace secreto');
   const c = async () => (await D.doc(`contratos/${id}`).get()).data();
@@ -229,7 +229,7 @@ async function contratoEntreSocios(trabajo, a, b) {
   await b.call('responderContrato', { id, accion: 'firmar', version: 2, acepto: true, yo: yoB });
   let d = await c();
   assert.equal(d.b.nif, '12345678Z');
-  assert.ok(JSON.stringify(d.texto).includes('el 5 % de lo que cobre'));
+  assert.ok(JSON.stringify(d.texto).includes('el 10 % de lo que cobre'), 'la comisión es la que puso Alex, no la que escribe quien lo prepara');
   // Si se toca después de firmar, esa firma deja de valer.
   await propone({ ...bien, comision: 6 });
   assert.deepEqual([(await c()).estado, (await c()).firmas], ['propuesto', {}]);
@@ -313,8 +313,9 @@ test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async
   const ref = await D.collection('trabajos').add({ autor: socios.vip3.uid, estado: 'abierto', titulo: 'Alicatar baño', detalle: '', modalidad: 'comision' });
   await D.doc(`trabajos/${ref.id}/ofertas/${socios.vip4.uid}`).set({ de: socios.vip4.uid, autorTrabajo: socios.vip3.uid, mensaje: 'Lo hago', cuando: 'lunes' });
   await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
-  await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
-  await conSi(socios.vip3, 'asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
+  const trato = { porcentaje: 10, club: 3, para: socios.vip4.uid };
+  for (const p of [socios.vip3, socios.vip4]) await falla(p.call('delegarTrabajo', { id: ref.id, trato }), 'permission-denied'); // elige Alex, no quien lo pasa
+  await admin.call('delegarTrabajo', { id: ref.id, trato });
   assert.ok((await D.collection(`conversaciones/c_${[socios.vip3.uid, socios.vip4.uid].sort().join('_')}/mensajes`).get()).docs.some((d) => d.data().texto.includes('Alicatar baño')), 'le llega un mensaje');
   await falla(socios.vip4.call('cerrarTrabajo', { id: ref.id }), 'failed-precondition'); // sin contrato no se cierra
   await contratoEntreSocios(ref.id, socios.vip3, socios.vip4);
@@ -616,10 +617,15 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await falla(pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Corto', detalle: 'x', gremio: 'reformas', zona: 'Inca', modalidad: 'comision' }), 'invalid-argument');
   assert.deepEqual([j.solo, (await rev(j.id)).consejo], [false, 'aprobar'], 'un trabajo no sale solo aunque esté bien y encendido');
   assert.equal((await pet(j.id)).estado, 'pendiente');
-  const lote = await admin.call('decidirPeticion', { ids: [j.id, caida.id, 'no-existe'], decision: 'aprobar' });
+  const trato = { porcentaje: 12, club: 3.5 };
+  // Sin decir lo que se lleva cada uno no sale, y no se queda a medias.
+  await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar' }), 'failed-precondition');
+  await falla(admin.call('decidirPeticion', { ids: [j.id], decision: 'aprobar', trato: { porcentaje: 12, club: 40 } }), 'failed-precondition');
+  assert.equal((await pet(j.id)).estado, 'pendiente');
+  const lote = await admin.call('decidirPeticion', { ids: [j.id, caida.id, 'no-existe'], decision: 'aprobar', trato });
   assert.deepEqual([lote.hechas, lote.fallos.length], [2, 1]);
   const job = (await pet(j.id)).hecho, t = (await D.doc(`trabajos/${job}`).get()).data();
-  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.invitado], [vip1.uid, 'abierto', null, vip2.uid]);
+  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.porcentajeClub, t.invitado], [vip1.uid, 'abierto', 12, 3.5, vip2.uid], 'pregunta a los socios, con los porcentajes que ha puesto Alex');
   const charla = (x, y) => D.doc(`conversaciones/c_${[x.uid, y.uid].sort().join('_')}`);
   assert.equal((await charla(vip1, vip2).get()).exists, false, 'proponerle un trabajo no abre conversación');
   await falla(pide(vip1, 'oferta', { trabajo: job, mensaje: 'Me lo quedo yo mismo' }), 'failed-precondition');
@@ -652,6 +658,40 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await D.doc(`trabajos/${job}`).update({ estado: 'asignado' });
   await falla(admin.call('decidirPeticion', { ids: [of2.id], decision: 'aprobar' }), 'failed-precondition');
   assert.deepEqual([(await pet(of2.id)).estado, /ya no está abierto/.test((await pet(of2.id)).fallo)], ['pendiente', true], 'si algo ha cambiado, vuelve a la bandeja y dice por qué');
+
+  // Alex se lo da a uno: se entera quien lo pasa, quien lo hace y quien se queda sin él.
+  await D.doc(`trabajos/${job}`).update({ estado: 'abierto' });
+  const da = (para, mas = {}) => admin.call('delegarTrabajo', { id: job, trato: { porcentaje: 10, club: 3, para, ...mas } });
+  await falla(da(''), 'invalid-argument'); await falla(da(vip2.uid, { club: '' }), 'invalid-argument');
+  await falla(da(vip1.uid), 'failed-precondition'); await falla(da('no-existe'), 'failed-precondition');
+  await da(vip2.uid);
+  const tj = async () => (await D.doc(`trabajos/${job}`).get()).data();
+  const x = await tj();
+  assert.deepEqual([x.estado, x.asignadoA, x.porcentaje, x.porcentajeClub, x.asignadoPor], ['asignado', vip2.uid, 10, 3, admin.uid]);
+  assert.deepEqual([(await pet(of2.id)).estado, (await pet(of2.id)).motivo], ['rechazada', 'Esta vez lo hace otro socio.']);
+  const ultimo = async (p, q) => (await charla(p, q).collection('mensajes').orderBy('creado', 'desc').limit(1).get()).docs[0].data();
+  assert.equal((await ultimo(vip1, vip2)).autor, 'club');
+  assert.match((await ultimo(vip1, vip2)).texto, /se lleva el 10 % y el club, el 3 %/);
+  // El contrato lleva los porcentajes de Alex aunque quien lo escribe mande otros.
+  const fin = { objeto: 'Cambiar muebles, encimera y alicatado.', lugar: 'Calle Sol 3, Inca', inicio: new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), importe: 9000, comision: 25, club: 0, cuando: 'final' };
+  await vip1.call('proponerContrato', { origen: 'trabajo', id: job, yo: yoA, terminos: fin });
+  const k = async () => (await D.doc(`contratos/t_${job}`).get()).data();
+  assert.deepEqual([(await k()).terminos.comision, (await k()).terminos.club], [10, 3]);
+  assert.match(JSON.stringify((await k()).texto), /Lo que se lleva el club.*el 3 % de lo que cobre.*270 €/);
+  // Lo cambia por otro: el contrato a medias deja de valer. Firmado por los dos, ya no se toca.
+  await da(gratis.uid, { club: 0 });
+  assert.deepEqual([(await tj()).asignadoA, (await tj()).contrato, (await k()).estado], [gratis.uid, undefined, 'anulado']);
+  await D.doc(`contratos/t_${job}`).set({ estado: 'firmado', uids: [] });
+  await falla(da(vip2.uid), 'failed-precondition');
+  await D.doc(`contratos/t_${job}`).delete();
+  // Y nada más llegar, sin preguntar a nadie.
+  const j2 = await pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Pintar un piso', detalle: 'Tres habitaciones y el salón.', gremio: 'pintura', zona: 'Palma', modalidad: 'socio', porcentaje: 9, club: 1, importe: '2.000 €' });
+  await rev(j2.id);
+  await falla(admin.call('decidirPeticion', { ids: [j2.id], decision: 'aprobar', trato: { club: 5, para: vip1.uid } }), 'failed-precondition');
+  await admin.call('decidirPeticion', { ids: [j2.id], decision: 'aprobar', trato: { club: 5, para: vip2.uid } });
+  const y = (await D.doc(`trabajos/${(await pet(j2.id)).hecho}`).get()).data();
+  assert.deepEqual([y.estado, y.asignadoA, y.porcentaje, y.porcentajeClub, y.para], ['asignado', vip2.uid, null, 5, undefined]);
+  await admin.call('borrarTrabajo', { id: (await pet(j2.id)).hecho });
 
   // Borrar un trabajo: solo Alex, y se lleva lo que colgaba de él.
   await D.doc(`contratos/t_${job}`).set({ estado: 'propuesto', uids: [vip1.uid, vip2.uid] });

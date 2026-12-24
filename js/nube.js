@@ -166,8 +166,9 @@ function escuchar() {
     raw.trabajos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar();
   });
   const ofertas = (s) => { s.docs.forEach((d) => { raw.ofertas[d.ref.path] = d.data(); }); refrescar(); };
-  on(query(collectionGroup(db, 'ofertas'), where('autorTrabajo', '==', u.uid)), ofertas);
-  on(query(collectionGroup(db, 'ofertas'), where('de', '==', u.uid)), ofertas);
+  // Alex elige quién hace cada trabajo, así que ve a todos los que lo quieren.
+  on(nube.rol === 'admin' ? collectionGroup(db, 'ofertas') : query(collectionGroup(db, 'ofertas'), where('autorTrabajo', '==', u.uid)), ofertas);
+  if (nube.rol !== 'admin') on(query(collectionGroup(db, 'ofertas'), where('de', '==', u.uid)), ofertas);
   on(query(collection(db, 'foro'), orderBy('creado', 'desc'), limit(120)), (s) => {
     raw.foro = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar();
   });
@@ -263,7 +264,7 @@ function volcar() {
 
   state.jobs = Object.entries(raw.trabajos).map(([id, d]) => ({
     id, kind: d.tipo || 'paso', title: d.titulo, gremio: d.gremio, zona: d.zona, budget: d.importe || '', start: d.fecha || '',
-    mode: d.modalidad, commission: d.porcentaje ?? null, by: d.autor, invited: d.invitado || '',
+    mode: d.modalidad, commission: d.porcentaje ?? null, club: d.porcentajeClub ?? null, by: d.autor, invited: d.invitado || '',
     status: d.estado === 'cerrado' ? 'terminado' : d.estado, date: iso(d.creado), desc: d.detalle || '',
     applicants: Object.values(raw.ofertas).filter((o) => o.trabajo === id).map((o) => ({ by: o.de, msg: o.mensaje, date: iso(o.creado) })),
     assignedTo: d.asignadoA || null,
@@ -475,10 +476,10 @@ export const acc = {
   // Bolsa de trabajo
   trabajo: (j, invitado) => proponer('trabajo', {
     tipo: j.kind || 'paso', titulo: j.title, detalle: j.desc, gremio: j.gremio, zona: j.zona, modalidad: j.mode,
-    porcentaje: j.commission ?? null, fecha: j.start || '', importe: j.budget || '', invitado: invitado || '',
+    porcentaje: j.commission ?? null, club: j.club ?? null, fecha: j.start || '', importe: j.budget || '', invitado: invitado || '',
   }),
   ofertar: (trabajo, mensaje) => proponer('oferta', { trabajo, mensaje }),
-  asignar: (id, para) => llamar('asignarTrabajo', { id, para }),
+  delegar: (id, trato) => llamar('delegarTrabajo', { id, trato }),
   cerrar: (id) => llamar('cerrarTrabajo', { id }),
   borrarTrabajo: (id) => llamar('borrarTrabajo', { id }),
   valorar: (trabajo, estrellas, texto) => llamar('valorar', { trabajo, estrellas, texto }),
@@ -518,7 +519,7 @@ export const acc = {
   guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
 
   // El asistente de Alex
-  decidirPeticion: (ids, decision, motivo) => llamar('decidirPeticion', { ids, decision, motivo }),
+  decidirPeticion: (ids, decision, motivo, trato) => llamar('decidirPeticion', { ids, decision, motivo, trato }),
   retirar: (id) => llamar('retirarPeticion', { id }),
   solo: (k, si) => fb.setDoc(fb.doc(db, 'club', 'asistente'), { solo: { [k]: si } }, { merge: true }),
 

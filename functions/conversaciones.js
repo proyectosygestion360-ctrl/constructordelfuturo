@@ -16,9 +16,10 @@ export const abierta = async (a, b) => (await db.doc(`conversaciones/${idDos(a, 
 
 /**
  * Abre la conversación entre dos personas y deja el primer mensaje. Solo se llama cuando Alex ya ha dicho que sí.
+ * `dice` es quien firma ese mensaje: 'club' cuando es un aviso de lo que ha decidido Alex.
  * Si uno de los dos es Alex, es la suya de siempre. Devuelve con quién la encuentra cada uno (`#chat-…`).
  */
-export async function juntar(de, para, t, sobre = '') {
+export async function juntar(de, para, t, sobre = '', dice = de) {
   const jefe = await alex(), dos = [de, para].sort(), suya = dos.includes(jefe);
   const c = db.doc(`conversaciones/${suya ? dos.join('_') : idDos(de, para)}`), m = c.collection('mensajes');
   const lote = db.batch().set(c, {
@@ -27,7 +28,7 @@ export async function juntar(de, para, t, sobre = '') {
     ...(suya ? {} : { socios: dos, abierta: true, sobre: sobre.slice(0, 120) }),
   }, { merge: true });
   if (!suya && !(await abierta(de, para))) lote.set(m.doc(), { autor: 'club', texto: `Alex os ha puesto en contacto${sobre ? ` por «${sobre.slice(0, 120)}»` : ''}. Él también está en esta conversación.`, creado: new Date(Date.now() - 1000) });
-  lote.set(m.doc(), { autor: de, texto: t, creado: ahora() });
+  lote.set(m.doc(), { autor: dice === 'club' && suya ? jefe : dice, texto: t, creado: ahora() });
   await lote.commit();
 }
 

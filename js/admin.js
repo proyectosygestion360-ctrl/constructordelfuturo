@@ -62,7 +62,7 @@ export function candidatos(r) {
   const o = r?.obra || {}, oficio = r?.filtro?.gremio || o.gremio, ya = r?.tomadaPor || [];
   const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
   const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
-  const puntos = (c) => (quiere(c) ? 4 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0);
+  const puntos = (c) => (quiere(c) ? 4 : 0) + (r?.propuesto === c.id ? 3 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0);
   const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
   return { l, quiere, antes, esOficio };
 }
@@ -98,19 +98,23 @@ export function cartaObra(r, _, __, entera = false) {
     </article>`;
 }
 
+/** Todos los socios, el que mejor encaja primero, para elegir uno con un toque. Vale para un cliente y para un trabajo. */
+export function listaSocios(r, act, { zona, propuesto = '', vacio }) {
+  const { l, quiere, antes, esOficio } = candidatos(r);
+  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', llega(c, zona) && 'zona'].filter(Boolean);
+  const cuantos = (k) => l.filter((c) => es(c).includes(k)).length;
+  const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `Llegan a ${zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
+  return `${l.length > 1 && ver.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${!k}">${esc(t)}<em>${n}</em></button>`).join('')}</div>` : ''}
+    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}"><button type="button" data-act="${act}" data-id="${esc(r.id || '')}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small></span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : c.id === propuesto ? '<em>Lo propone el socio</em>' : quiere(c) ? '<em>Le interesa</em>' : esOficio(c) ? '<em>De este oficio</em>' : ''}</button></li>`).join('')}</ul>` : `<p>${vacio}</p>`}`;
+}
+
 /** Elegir la empresa de un cliente: primero a quien le interesa, luego oficio, zona y valoración. */
 export function repartirModal(id) {
   const r = nube.admin.todas.find((x) => x.id === id);
-  const o = r?.obra || {};
-  const ya = r?.tomadaPor || [];
-  const { l, quiere, antes, esOficio } = candidatos(r);
-  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', llega(c, o.zona) && 'zona'].filter(Boolean);
-  const cuantos = (k) => l.filter((c) => es(c).includes(k)).length;
-  const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `Llegan a ${o.zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
+  const o = r?.obra || {}, ya = r?.tomadaPor || [];
   return `<div class="hoja reparto"><h2>${ya.length ? '¿Por quién la cambias?' : '¿Qué empresa eliges?'}</h2>
     <p class="hint">${esc(gremio(o.gremio).name)} en ${esc(o.zona)}. ${ya.length ? 'La de ahora deja de ver los datos del cliente y le avisamos.' : 'Solo esta empresa recibe el teléfono del cliente. Tú respondes de elegirla bien.'}</p>
-    ${l.length > 1 && ver.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${!k}">${esc(t)}<em>${n}</em></button>`).join('')}</div>` : ''}
-    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}"><button type="button" data-act="adm-pasar" data-id="${id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small></span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : quiere(c) ? '<em>Le interesa</em>' : esOficio(c) ? '<em>De este oficio</em>' : ''}</button></li>`).join('')}</ul>` : '<p>No quedan socios aprobados a quien pasárselo.</p>'}</div>`;
+    ${listaSocios({ ...r, id }, 'adm-pasar', { zona: o.zona, vacio: 'No quedan socios aprobados a quien pasárselo.' })}</div>`;
 }
 
 const nada = (ic, t, p) => `<div class="st-vacio">${`<i>${icon(ic, 24)}</i>`}<div><b>${t}</b><p>${p}</p></div></div>`;
@@ -205,13 +209,14 @@ function registro() {
   const texto = (a) => ({
     'socio-activo': 'aprobó o reactivó a', 'socio-rechazado': 'rechazó a', 'socio-suspendido': 'suspendió a',
     'cambiar-plan': 'cambió el plan de', 'cambiar-rol': 'cambió el rol de', 'publicar-solicitud': 'publicó una solicitud',
-    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'trabajo-borrado': 'borró un trabajo de', 'conversacion-abierta': 'volvió a abrir una conversación', 'conversacion-cerrada': 'cerró una conversación', 'peticion-rechazada': 'rechazó lo que mandó',
+    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'trabajo-delegado': 'eligió quién hace un trabajo', 'trabajo-borrado': 'borró un trabajo de', 'conversacion-abierta': 'volvió a abrir una conversación', 'conversacion-cerrada': 'cerró una conversación', 'peticion-rechazada': 'rechazó lo que mandó',
     'pagina-encendida': 'publicó su página web', 'pagina-apagada': 'apagó su página web',
   }[a.accion] || a.accion);
   const objeto = (a) => {
     const d = a.detalle || {};
     if (a.accion === 'admin-inicial') return '';
     if (d.uid) return ` ${esc(quien(d.uid))}${d.plan ? ` → ${planName(d.plan)}` : ''}${d.rol ? ` → ${esc(ROLES[d.rol] || d.rol)}` : ''}`;
+    if (a.accion === 'trabajo-delegado') return ` (${esc(quien(d.para))})`;
     if (a.accion === 'pedir-plan') return ` ${planName(d.plan)}`;
     return '';
   };

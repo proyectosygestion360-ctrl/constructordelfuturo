@@ -88,7 +88,7 @@ const cosas = () => (enClub()
     ['button data-act="ev-nuevo" data-club="1"', 'handshake', 'Convocar una reunión', 'Les llega a todos los socios'],
     ['a href="#comunidad"', 'megaphone', 'Escribir un aviso', 'Sale a nombre del club'],
     ['button data-act="copiar-alta"', 'user', 'Invitar a un constructor', 'Copia el enlace para darse de alta']]
-  : [['a href="#publicar"', 'briefcase', 'Publicar un trabajo', 'Pasa una obra o busca gente'],
+  : [['a href="#publicar"', 'briefcase', 'Pasar un trabajo', 'Alex elige quién lo hace'],
     ['button data-act="ev-nuevo"', 'handshake', 'Convocar una reunión', 'Un café, una visita o una videollamada'],
     ['a href="#comunidad"', 'chat', 'Escribir en la comunidad', 'Pregunta o enseña una obra']]);
 const cosasHtml = () => cosas().map(([t, ic, b, s]) => {
@@ -180,7 +180,7 @@ function notchJob(j, u) {
   const other = mine ? (j.assignedTo ? company(j.assignedTo) : null) : company(j.by);
   const st = j.status === 'asignado' ? ['busy', faltaContrato(j) && (mine || j.assignedTo === u.id) ? 'Falta el contrato' : mine ? 'En obra' : j.assignedTo === u.id ? 'Es tuya' : 'Asignado a otro']
     : j.status === 'terminado' ? ['done', j.rated || !mine ? 'Terminado' : 'Falta valorar']
-    : ['open', mine ? (j.applicants.length ? `${j.applicants.length} ${j.applicants.length === 1 ? 'solicitud' : 'solicitudes'}` : 'Abierto') : 'Esperando respuesta'];
+    : ['open', mine ? (j.applicants.length ? `${j.applicants.length} ${j.applicants.length === 1 ? 'interesado' : 'interesados'}` : 'Buscando a quién dárselo') : 'Esperando respuesta'];
   const mia = mine || j.assignedTo === u.id || j.applicants.some((a) => a.by === u.id);
   if (!mia) st.splice(0, 2, 'open', 'Libre');
   const hot = j.status === 'asignado' && (mine || j.assignedTo === u.id);
@@ -191,7 +191,7 @@ function notchJob(j, u) {
       : `<a class="rb dark" href="#trabajo-${j.id}" aria-label="Abrir el trabajo">${icon('arrow', 17)}</a>`;
   return `<article class="ncard job-n ${hot ? 'hot' : ''}" data-st="${j.status}">
       <a class="nar" href="#trabajo-${j.id}" aria-label="Abrir ${esc(j.title)}">${icon('arrow', 18)}</a>
-      <div class="who">${other ? avatar(other, 'sm') : `<span class="avatar sm club">${emblem(20)}</span>`}<span><b>${esc(other?.name || 'Sin asignar')}</b><small>${mine ? 'Lo publicaste tú' : mia ? 'Te apuntaste' : 'Busca a alguien'}</small></span></div>
+      <div class="who">${other ? avatar(other, 'sm') : `<span class="avatar sm club">${emblem(20)}</span>`}<span><b>${esc(other?.name || 'Alex está eligiendo')}</b><small>${mine ? 'Lo pasas tú' : mia ? 'Te apuntaste' : 'Busca a alguien'}</small></span></div>
       <h3><a href="#trabajo-${j.id}">${icon(j.kind === 'personal' ? 'users' : 'briefcase', 20)}${esc(j.title)}</a></h3>
       <p class="dl">${icon('calendar', 14)}${esc(j.start || ago(j.date))} · ${place(j)}</p>
       <div class="jfoot"><span class="stp ${st[0]}"><i></i>${st[1]}</span>
@@ -286,7 +286,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=35" alt="" width="960" height="640"><video src="video/saludo.mp4?v=35" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=36" alt="" width="960" height="640"><video src="video/saludo.mp4?v=36" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

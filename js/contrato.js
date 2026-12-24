@@ -103,7 +103,7 @@ function obrasClub() {
     ${l.length ? `<div class="ct-obras">${l.map((c) => `<a class="ct-obra" href="#contrato-${c.id}">
         <span class="ct-quien"><span><b>${esc(c.a.nombre)}</b><small>con ${esc(c.b.nombre)}${c.modelo === 'cliente' ? ' (cliente)' : ''}</small></span></span>
         <h2>${esc(c.titulo)}</h2>${camino(c.estado)}
-        <span class="ct-ahora"><b>${ahora(c)}</b><i>${icon('arrow', 16)}</i></span></a>`).join('')}</div>`
+        ${c.terminos?.club ? `<p class="ct-club">Para el club: <b>unos ${euros(Math.round(c.terminos.importe * c.terminos.club) / 100)}</b> (${String(c.terminos.club).replace('.', ',')} %)</p>` : ''}<span class="ct-ahora"><b>${ahora(c)}</b><i>${icon('arrow', 16)}</i></span></a>`).join('')}</div>`
       : vacio('Aún no hay contratos', 'Cuando una empresa prepare el contrato de una obra, lo verás aquí.')}
   </div></section>`;
 }
@@ -131,7 +131,7 @@ function origen(cid, c) {
   if (cid.startsWith('t_')) {
     const j = job(cid.slice(2));
     if (!j || j.by !== u.id || !j.assignedTo) return null;
-    return { origen: 'trabajo', id: j.id, modelo: j.mode === 'comision' ? 'cesion' : 'subcontrata', otro: company(j.assignedTo), nombre: company(j.assignedTo)?.name, titulo: j.title, objeto: `${j.title}. ${j.desc}`, lugar: j.zona, comision: j.commission };
+    return { origen: 'trabajo', id: j.id, modelo: j.mode === 'comision' ? 'cesion' : 'subcontrata', otro: company(j.assignedTo), nombre: company(j.assignedTo)?.name, titulo: j.title, objeto: `${j.title}. ${j.desc}`, lugar: j.zona, comision: j.commission, club: j.club };
   }
   const id = cid.slice(2).replace(`_${u.id}`, '');
   const r = state.clientReqs.find((x) => x.id === id && x.takers.includes(u.id));
@@ -182,9 +182,10 @@ function preparar(cid, c, o) {
         <h2>El dinero</h2>
         <div class="f2">
           <div class="f"><label for="${id('imp')}">${ces ? 'Cuánto vale la obra, más o menos (€, sin IVA)' : o.modelo === 'cliente' ? 'Precio total con IVA (€)' : 'Precio sin IVA (€)'}</label><input id="${id('imp')}" name="importe" type="text" inputmode="decimal" maxlength="14" placeholder="6.500" value="${esc(imp)}" data-ctimporte required></div>
-          ${ces ? `<div class="f"><label for="${id('com')}">Tu comisión (%)</label><input id="${id('com')}" name="comision" type="text" inputmode="decimal" maxlength="5" value="${esc(String(t.comision ?? o.comision ?? '').replace('.', ','))}" required></div>`
+          ${ces ? `<div class="f"><label for="${id('com')}">Tu comisión (%)</label><input id="${id('com')}" name="comision" type="text" inputmode="decimal" maxlength="5" value="${esc(String((o.club != null ? o.comision : t.comision ?? o.comision) ?? '').replace('.', ','))}" ${o.club != null ? 'readonly' : ''} required>${o.club != null ? '<small class="hint">Lo ha puesto Alex. Si no cuadra, escríbele.</small>' : ''}</div>`
             : `<div class="f"><label for="${id('mat')}">Materiales</label>${elige(id('mat'), 'materiales', [['incluidos', 'Van en el precio'], ['aparte', o.modelo === 'cliente' ? 'Los compra el cliente' : 'Los pongo yo']], t.materiales)}</div>`}
         </div>
+        ${o.club ? `<p class="tr-e">${icon('percent', 17)}<span>El club se lleva el <b>${String(o.club).replace('.', ',')} %</b> por poneros en contacto. Lo paga ${esc(o.nombre || 'quien hace la obra')} y ya va en el contrato.</span></p>` : ''}
         ${ces ? `<div class="f"><label for="${id('cua')}">Cuándo te pagan la comisión</label>${elige(id('cua'), 'cuando', [['final', 'Cuando el cliente pague toda la obra'], ['cobro', 'Poco a poco, según va pagando el cliente'], ['inicio', 'Al principio, cuando el cliente firme']], t.cuando)}</div>`
           : `<fieldset class="ct-pagos"><legend>Cuándo se paga</legend><div id="ct-pagos">${pagosHtml(cid, dinero(imp))}</div></fieldset>
         <div class="f"><label for="${id('gar')}">Garantía</label>${elige(id('gar'), 'garantia', [['12', '1 año'], ['24', '2 años'], ['36', '3 años'], ['60', '5 años']], t.garantia || 24)}<small class="hint">Si algo queda mal en ese tiempo, se arregla sin cobrar.</small></div>`}

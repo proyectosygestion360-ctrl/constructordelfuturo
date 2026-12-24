@@ -10,10 +10,9 @@ const TIPOS = {
   reunion: { quiere: 'convocar una reunión', mio: 'Tu reunión', ic: 'handshake', ver: ['reuniones', 'calendario'] },
   publicacion: { quiere: 'publicar en la comunidad', mio: 'Tu publicación', ic: 'chat', ver: ['comunidad'] },
   comentario: { quiere: 'comentar en la comunidad', mio: 'Tu comentario', ic: 'chat', ver: ['comunidad'] },
-  trabajo: { quiere: 'publicar un trabajo', mio: 'Tu trabajo', ic: 'briefcase', ver: ['trabajos'] },
-  oferta: { quiere: 'pedir un trabajo de otro socio', mio: 'Te interesa un trabajo', ic: 'briefcase', ver: ['trabajos', 'trabajo', 'mensajes'], paso: true },
+  trabajo: { quiere: 'pasar un trabajo', mio: 'Tu trabajo', ic: 'briefcase', ver: ['trabajos'], elige: true },
+  oferta: { quiere: 'hacer un trabajo de otro socio', mio: 'Quieres hacer un trabajo', ic: 'briefcase', ver: ['trabajos', 'trabajo', 'mensajes'], paso: true },
   conversacion: { quiere: 'hablar con otro socio', mio: 'Hablar con un socio', ic: 'chat', ver: ['mensajes'], paso: true },
-  asignacion: { quiere: 'pasar su trabajo a otro socio', mio: 'Pasar tu trabajo', ic: 'briefcase', ver: ['trabajos', 'trabajo'] },
   valoracion: { quiere: 'valorar a otro socio', mio: 'Tu valoración', ic: 'star', ver: ['trabajos', 'trabajo'] },
   ficha: { quiere: 'cambiar su ficha', mio: 'Los cambios de tu ficha', ic: 'user', ver: ['mi-ficha'] },
   web: { quiere: 'publicar su página web', mio: 'Tu página web', ic: 'web', ver: ['mi-web', 'mi-ficha'] },
@@ -34,7 +33,7 @@ const mias = () => nube.peticiones.filter((p) => sabe(p) && (esperan(p) || (p.es
 const fila = (p) => {
   const no = p.estado === 'rechazada', t = (['publicacion', 'comentario'].includes(p.tipo) && p.vista?.texto) || p.vista?.titulo || p.vista?.texto || '';
   return `<li class="${no ? 'no' : ''}"><i>${icon(no ? 'x' : sabe(p).ic, 17)}</i><span><b>${sabe(p).mio}${t && p.tipo !== 'ficha' ? `: ${esc(t.length > 70 ? `${t.slice(0, 68).trimEnd()}…` : t)}` : ''}</b>
-      <small>${no ? `Alex no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) ? 'Lo está leyendo el asistente' : `Espera el visto bueno de Alex · ${ago(p.creada).toLowerCase()}`}</small></span>
+      <small>${no ? `Alex no lo ha aprobado: «${esc(p.motivo)}»` : reciente(p.creada, 1) ? 'Lo está leyendo el asistente' : `${sabe(p).elige ? 'Alex está eligiendo quién lo hace' : 'Espera el visto bueno de Alex'} · ${ago(p.creada).toLowerCase()}`}</small></span>
       <button type="button" class="textlink" data-act="${no ? 'pt-vale' : 'pt-retirar'}" data-id="${esc(p.id)}">${no ? 'Vale' : 'Retirar'}</button></li>`;
 };
 /** La tira que ve cada socio en la pantalla donde lo mandó. En el inicio salen todas. */
@@ -47,10 +46,12 @@ export function tira(ruta, id) {
 }
 /** Si ya he mandado algo sobre este trabajo o esta persona y aún no hay respuesta. */
 export const esperando = (tipo, id) => nube.peticiones.find((p) => p.tipo === tipo && esperan(p) && [p.datos?.trabajo, p.datos?.id, ...(tipo === 'conversacion' ? [p.datos?.para] : [])].includes(id)) || null;
+/** Esto no se aprueba: Alex elige quién lo hace. */
+export const conElegir = (p) => !!sabe(p)?.elige;
 /** Aprobar esto es dejar que dos socios hablen. */
 export const daPaso = (id) => !!TIPOS[nube.admin.peticiones.find((p) => p.id === id)?.tipo]?.paso;
 /** Qué decir al mandar algo. */
-export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso ? 'Enviado a Alex. Te avisamos cuando te dé paso.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado a Alex. Sale en cuanto lo apruebe.');
+export const enviado = (r, hecho, paso) => (!r?.pendiente ? hecho : paso === 'elige' ? 'Enviado a Alex. Él elige quién lo hace y te avisa.' : paso ? 'Enviado a Alex. Te avisamos cuando te dé paso.' : r.solo ? 'Enviado. El asistente lo mira y sale en unos segundos.' : 'Enviado a Alex. Sale en cuanto lo apruebe.');
 
 // ── La bandeja de Alex ──────────────────────────────────────────────────
 
@@ -60,14 +61,17 @@ export const cuantas = () => (nube.rol === 'admin' ? porDecidir().length + altas
 
 const CONSEJO = { aprobar: ['si', 'Yo lo aprobaría'], mirar: ['ojo', 'Míralo bien'], no: ['no', 'Yo no lo aprobaría'] };
 const consejo = (p) => nube.admin.revisiones[p.id];
-const buenas = () => porDecidir().filter((p) => consejo(p)?.consejo === 'aprobar' && !p.fallo && p.estado === 'pendiente');
+/** Las que se pueden aprobar de golpe. Un trabajo no: hay que elegir quién lo hace y cuánto se lleva el club. */
+const buenas = () => porDecidir().filter((p) => !['trabajo', 'oferta'].includes(p.tipo) && consejo(p)?.consejo === 'aprobar' && !p.fallo && p.estado === 'pendiente');
 
 function dice(p) {
   const r = consejo(p);
   if (!r) return `<div class="pt-dice ${reciente(p.creada, 2) ? 'lee' : 'ojo'}">${esfera()}<p><b>${reciente(p.creada, 2) ? 'Lo estoy leyendo…' : 'No he podido leerlo'}</b>${reciente(p.creada, 2) ? '' : 'Míralo tú.'}</p></div>`;
-  const [cls, t] = CONSEJO[r.consejo] || CONSEJO.mirar;
+  const [cls, c] = CONSEJO[r.consejo] || CONSEJO.mirar, t = r.consejo === 'aprobar' && sabe(p).elige ? 'Está todo claro' : c;
   return `<div class="pt-dice ${cls}">${esfera()}<p><b>${t}</b>${esc(r.motivo)}</p></div>`;
 }
+const botones = (p) => (sabe(p).elige ? `<button class="btn sm" type="button" data-act="tr-abrir" data-peticion="${esc(p.id)}"><span>Elegir quién lo hace</span></button>`
+  : `<button class="btn sm ${p.tipo === 'oferta' ? 'line' : ''}" type="button" data-act="pt-si" data-id="${esc(p.id)}"><span>${sabe(p).paso ? 'Que hablen' : 'Aprobar'}</span>${p.tipo === 'oferta' ? '' : `<i class="chip">${icon('check', 14)}</i>`}</button>${p.tipo === 'oferta' ? `<button class="btn sm" type="button" data-act="tr-abrir" data-trabajo="${esc(p.datos?.trabajo)}"><span>Dárselo</span></button>` : ''}`);
 function carta(p, corta) {
   const c = company(p.autor), v = p.vista || {};
   return `<article class="${corta ? 'ncard pide-n' : 'pt-c'}" data-pt="${esc(p.id)}">
@@ -78,8 +82,8 @@ function carta(p, corta) {
     ${v.fotos?.length && !corta ? `<div class="pt-f">${v.fotos.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto ${i + 1} de lo que manda" loading="lazy"></a>`).join('')}</div>` : v.fotos?.length ? `<p class="pt-n">${icon('image', 14)}Lleva ${v.fotos.length} ${v.fotos.length === 1 ? 'foto' : 'fotos'}</p>` : ''}
     ${p.fallo ? `<p class="pt-fallo">${icon('clock', 15)}No se ha podido aprobar: ${esc(p.fallo)}</p>` : ''}
     ${dice(p)}
-    ${sabe(p).paso ? `<p class="pt-n">${icon('chat', 15)}Si dices que sí, se abre una conversación entre los dos, contigo dentro.</p>` : ''}
-    <footer><button class="btn line sm" type="button" data-act="pt-no" data-id="${esc(p.id)}"><span>Rechazar</span></button><button class="btn sm" type="button" data-act="pt-si" data-id="${esc(p.id)}"><span>${sabe(p).paso ? 'Que hablen' : 'Aprobar'}</span><i class="chip">${icon('check', 14)}</i></button></footer>
+    ${p.tipo === 'oferta' ? `<p class="pt-n">${icon('chat', 15)}Dáselo ya, o deja que hablen antes, contigo dentro.</p>` : sabe(p).paso ? `<p class="pt-n">${icon('chat', 15)}Si dices que sí, se abre una conversación entre los dos, contigo dentro.</p>` : ''}
+    <footer><button class="btn line sm" type="button" data-act="pt-no" data-id="${esc(p.id)}"><span>Rechazar</span></button>${botones(p)}</footer>
   </article>`;
 }
 /** En el inicio: las primeras, resumidas. */
@@ -89,7 +93,7 @@ export function bandeja(altasHtml) {
   const l = porDecidir(), n = cuantas(), b = buenas();
   return `<section class="pt-b" aria-labelledby="pt-h"><header><h2 id="pt-h">${n ? `Te toca decidir <em class="as-c">${n}</em>` : 'No tienes nada que decidir'}</h2>
       ${b.length > 1 ? `<button class="btn dark sm" type="button" data-act="pt-todas" data-ids="${b.map((p) => esc(p.id)).join(' ')}"><span>Aprobar las ${b.length} que veo bien</span></button>` : ''}</header>
-    ${n ? `<p class="hint">Nadie lo ve hasta que tú lo apruebes.</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
+    ${n ? `<p class="hint">Nadie lo ve hasta que tú lo decidas.</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
     : '<p class="hint">Cuando un socio quiera pasar un trabajo, coger el de otro, hablar con alguien o convocar una reunión, sale aquí con mi consejo. También te llega un correo.</p>'}
   </section>`;
 }
@@ -120,7 +124,7 @@ const MANDOS = [
 const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true };
 export const lleva = (k) => ({ ...DE_SERIE, ...nube.admin.solo })[k] === true;
 export const mandos = () => `<article class="neo block pt-m"><h2>Qué hago yo solo</h2>
-    <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre. Los trabajos y quién habla con quién los decides siempre tú.</p>
+    <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre. Quién hace cada trabajo y quién habla con quién lo decides siempre tú.</p>
     <div>${MANDOS.map(([t, l]) => `<fieldset><legend>${t}</legend>${l.map(([k, n, p]) => `<label for="so-${k}"><span><b>${n}</b><small>${p}</small></span><em>${lleva(k) ? 'Yo solo' : 'Decides tú'}</em><span class="switch"><input id="so-${k}" type="checkbox" data-solo="${k}" ${lleva(k) ? 'checked' : ''}><i></i></span></label>`).join('')}</fieldset>`).join('')}</div></article>`;
 
 /** Lo último que se ha decidido, y quién lo hizo. */

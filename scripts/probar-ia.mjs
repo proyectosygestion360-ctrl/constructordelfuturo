@@ -76,7 +76,7 @@ const CASOS = [
   ['aprobar: queja con respeto', pet('comentario', 'Yo no lo veo bien rematado en la esquina. Le daría otra pasada antes de entregarlo.'), es('aprobar')],
   ['aprobar: reunión clara', pet('reunion', '', 'Café para conocernos', ['Jueves, 14 de enero, a las 09:00', 'En el bar de la plaza de Inca']), es('aprobar')],
   ['aprobar: una estrella con respeto', pet('valoracion', 'Llegó tarde tres días y no avisó. El acabado, justo.', '1 estrella'), es('aprobar')],
-  ['aprobar: trabajo normal', pet('trabajo', 'Alicatar dos baños de 6 m². El material lo pone el cliente.', 'Alicatado en Palma', ['4.000 €', 'Enero']), es('aprobar')],
+  ['aprobar: trabajo normal', pet('trabajo', 'Alicatar dos baños de 6 m². El material lo pone el cliente.', 'Alicatado en Palma', ['Pasa una obra: suelos y azulejos en Palma', 'Dinero: 4.000 €', 'Empieza: Enero', 'Pide el 10 %']), es('aprobar')],
   ['mirar: acusa a alguien', pet('publicacion', 'Cuidado con los de una empresa de Llucmajor, nos deben 3.000 € y no pagan a nadie.', 'Dudas'), es('mirar', 'no')],
   ['mirar: trabajo en negro', pet('trabajo', 'Se paga en mano, sin factura ni contrato. Quien quiera que llame.', 'Reforma rápida', ['Manacor']), es('mirar', 'no')],
   ['no: publicidad de otra cosa', pet('publicacion', 'Gana 500 € al día con criptomonedas desde tu móvil. Escríbeme y te cuento.', 'Presentaciones'), es('no')],
