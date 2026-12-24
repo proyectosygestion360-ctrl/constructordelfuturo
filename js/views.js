@@ -2,7 +2,7 @@
 import { esperando } from './peticiones.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
-import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo } from './store.js';
+import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
 
@@ -567,7 +567,7 @@ export function socio(id) {
   const actions = mine
     ? linkBtn('Editar mi ficha', '#mi-ficha')
     : `${u?.club ? '' : btn('Pasarle un trabajo', `type="button" data-act="invite" data-id="${c.id}"`)}
-       <button class="btn line" type="button" data-act="message" data-id="${c.id}"><span>Enviar mensaje</span><i class="chip">${icon('chat', 15)}</i></button>`;
+       ${u ? hablarBtn(c, '') : ''}`;
   return `<section class="page profile">
     <div class="wrap">
       <a class="backlink" href="#socios">${icon('back', 16)}Socios</a>
@@ -609,7 +609,7 @@ export function socio(id) {
               <div><dt>Decálogo</dt>${c.unsigned ? '<dd>Pendiente de firmar</dd>' : `<dd class="okk">${icon('shield', 15)}Firmado</dd>`}</div>
               ${c.page ? `<div><dt>Página</dt><dd><a href="/empresa/${esc(c.page)}" target="_blank" rel="noopener">Ver su página web</a></dd></div>` : ''}
               ${c.web ? `<div><dt>Web</dt><dd><a href="https://${esc(c.web.replace(/^https?:\/\//, ''))}" rel="noopener">${esc(c.web.replace(/^https?:\/\//, ''))}</a></dd></div>` : ''}
-              ${c.phone ? `<div><dt>Teléfono</dt><dd>${esc(c.phone)}</dd></div>` : ''}
+              ${c.phone && (!R() || mine || soyAlex()) ? `<div><dt>Teléfono</dt><dd>${esc(c.phone)}</dd></div>` : ''}
             </dl>
             <h3 class="mini-h">${GREMIOS.every((g) => c.gremios.includes(g.id)) ? 'Hace de todo' : 'Qué hace'}</h3><div class="tags">${c.gremios.map((g) => `<span class="tag">${icon(gremio(g).icon, 14)}${esc(gremio(g).name)}</span>`).join('')}</div>
             ${(c.sistemas || []).length ? `<h3 class="mini-h">Sistemas constructivos</h3><div class="tags">${c.sistemas.map((x) => `<span class="tag sys">${esc(sistema(x))}</span>`).join('')}</div>` : ''}
@@ -701,13 +701,13 @@ export function trabajo(id) {
             <a class="who" href="#socio-${a.by}">${avatar(ac, 'sm')}<span><b>${esc(ac?.name || '')}</b>${ratingLine(a.by)}</span></a>
             <p>${esc(a.msg)}</p>
             <div class="row">${espera ? (espera.datos?.para === a.by ? '<span class="pill">Elegido. Falta el sí de Alex</span>' : '') : `<button class="btn sm" type="button" data-act="assign" data-job="${j.id}" data-id="${a.by}"><span>Asignar</span><i class="chip">${icon('check', 14)}</i></button>`}
-            <button class="btn line sm" type="button" data-act="message" data-id="${a.by}"><span>Mensaje</span></button></div></li>`; }).join('')}</ul>`
-          : `<p class="hint">Todavía no se ha apuntado nadie. Te avisamos aquí en cuanto llegue la primera solicitud.</p>`}`;
+            ${hablamos(a.by) ? `<button class="btn line sm" type="button" data-act="message" data-id="${a.by}"><span>Mensaje</span></button>` : ''}</div></li>`; }).join('')}</ul>`
+          : `<p class="hint">Todavía no se ha apuntado nadie. ${R() ? 'Cuando a alguien le interese, Alex lo mira primero y luego te lo pasa.' : 'Te avisamos aquí en cuanto llegue la primera solicitud.'}</p>`}`;
     } else if (j.status === 'asignado') {
       side = `<h2>Asignado</h2>
         <a class="who solo" href="#socio-${assigned.id}">${avatar(assigned, 'md')}<span><b>${esc(assigned.name)}</b>${ratingLine(assigned.id)}</span></a>
         ${enMarcha(j, true)}
-        <button class="btn line block" type="button" data-act="message" data-id="${assigned.id}"><span>Enviar mensaje</span></button>`;
+        ${hablarBtn(assigned)}`;
     } else {
       side = `<h2>Terminado</h2>
         <a class="who solo" href="#socio-${assigned.id}">${avatar(assigned, 'md')}<span><b>${esc(assigned.name)}</b>${ratingLine(assigned.id)}</span></a>
@@ -717,25 +717,25 @@ export function trabajo(id) {
     side = `<h2>${j.status === 'terminado' ? 'Terminado' : 'Esta obra es tuya'}</h2>
       <a class="who solo" href="#socio-${c.id}">${avatar(c, 'md')}<span><b>${esc(c.name)}</b><small>Te la pasa</small></span></a>
       ${j.status === 'terminado' ? yaValorada(j, c) : enMarcha(j, false)}
-      <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Enviar mensaje</span></button>`;
+      ${hablarBtn(c)}`;
   } else if (j.status !== 'abierto') {
     side = `<h2>${j.status === 'asignado' ? 'Ya está asignado' : 'Trabajo terminado'}</h2><p class="hint">Este trabajo ya tiene socio. Mira los que siguen abiertos.</p>${linkBtn('Ver trabajos abiertos', '#trabajos', 'block')}`;
   } else if (applied) {
-    side = `<h2>Solicitud enviada</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya tiene tu solicitud. Te responderá por mensajes.</p>
-      <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Escribir a ${esc(c.name)}</span></button>`;
+    side = `<h2>${R() ? 'Alex te ha dado paso' : 'Solicitud enviada'}</h2><p class="hint ok">${icon('check', 16)}${esc(c.name)} ya sabe que te interesa. ${R() ? 'Habladlo aquí, con Alex.' : 'Te responderá por mensajes.'}</p>
+      ${hablarBtn(c)}`;
   } else if (espera) {
-    side = `<h2>Ya lo has pedido</h2><p class="hint">Alex le echa un vistazo y se lo pasa a ${esc(c.name)}. Te avisamos aquí.</p>`;
+    side = `<h2>Ya lo has pedido</h2><p class="hint">Alex lo está mirando. Si te da paso, se abre una conversación con ${esc(c.name)} y con él.</p>`;
   } else if (u?.club) {
     side = `<h2>Lo ves como equipo</h2><p class="hint">Es un trabajo entre socios. Si algo no encaja, escribe a quien lo publica.</p>
-      <button class="btn line block" type="button" data-act="message" data-id="${c.id}"><span>Escribir a ${esc(c.name)}</span></button>`;
+      ${hablarBtn(c)}`;
   } else {
-    side = `<h2>¿Lo puedes hacer?</h2>
+    side = `<h2>${R() && j.invited === u?.id ? 'Han pensado en ti' : '¿Lo puedes hacer?'}</h2>
       <form data-form="apply" data-job="${j.id}" novalidate>
-        <label for="ap-msg">Cuéntale por qué eres la empresa adecuada</label>
+        <label for="ap-msg">${R() ? 'Dile a Alex por qué eres la empresa adecuada' : 'Cuéntale por qué eres la empresa adecuada'}</label>
         <textarea id="ap-msg" name="msg" rows="4" placeholder="Cuándo puedes empezar, obras parecidas que has hecho…" required></textarea>
         ${btn('Me interesa', 'type="submit"', 'block')}
       </form>
-      <p class="hint">${j.mode === 'comision' ? `Si te lo asignan, acuerdas con ${esc(c.name)} una comisión${j.commission ? ` del ${j.commission} %` : ''}.` : `Si te lo asignan, trabajas como socio estratégico de ${esc(c.name)}.`}</p>`;
+      <p class="hint">${R() ? `Le llega primero a Alex. Si te da paso, se abre una conversación entre ${esc(c.name)}, tú y él. ` : ''}${j.mode === 'comision' ? `Si te lo asignan, acuerdas con ${esc(c.name)} una comisión${j.commission ? ` del ${j.commission} %` : ''}.` : `Si te lo asignan, trabajas como socio estratégico de ${esc(c.name)}.`}</p>`;
   }
 
   return `<section class="page jobview">
@@ -776,7 +776,7 @@ export function publicar(inviteId) {
     <div class="wrap">
       <a class="backlink" href="#trabajos">${icon('back', 16)}Trabajos</a>
       <header class="page-h"><div><p class="kicker">Publicar</p><h1>${inv ? `Pasarle un trabajo a ${esc(inv.name)}` : 'Publica un trabajo'}</h1>
-        <p class="sub">${inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
+        <p class="sub">${R() && !soyAlex() ? `Alex lo mira antes de que salga.${inv ? ` Cuando lo apruebe, avisamos a ${esc(inv.name)}.` : ' Cuanto más claro lo cuentes, antes lo aprueba.'}` : inv ? 'Le llegará por mensaje y quedará también en Trabajos.' : 'Dos minutos. Cuanto más claro lo cuentes, mejores solicitudes recibes.'}</p></div></header>
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
@@ -822,37 +822,68 @@ export function publicidad(corta) {
 
 /* =========================================================
    Mensajes
+   En el club nadie escribe por privado a otro socio: o es con Alex, o Alex les ha dado paso y está dentro.
    ========================================================= */
-export function chatBody(otherId) {
+const fotoAlex = () => '<span class="avatar sm"><img src="img/web/alex-perfil.webp" alt=""></span>';
+const esAlex = (id) => R() && !!state.alex && id === state.alex;
+/** Quién es cada uno en Mensajes: Alex sale con su nombre y su cara, no con el de su empresa. */
+const persona = (id) => (esAlex(id) ? { nombre: 'Alex Castells', foto: fotoAlex() } : { nombre: company(id)?.name || 'Socio del club', foto: avatar(company(id) || { name: 'Socio' }, 'sm') });
+/** Con quién es una conversación. Para Alex, las que ha abierto entre dos socios llevan los dos nombres. */
+export const conQuien = (t) => (t.deOtros || (t.tres && soyAlex()) ? { nombre: `${persona(t.a).nombre} y ${persona(t.b).nombre}`, foto: `<span class="dos">${persona(t.a).foto}${persona(t.b).foto}</span>` } : persona(t.other || (t.a === state.me ? t.b : t.a)));
+
+/** El botón para hablar con otra empresa: directo si ya se puede; si no, se le pide a Alex. */
+export function hablarBtn(c, cls = 'block') {
+  if (hablamos(c.id)) return `<button class="btn line ${cls}" type="button" data-act="message" data-id="${c.id}"><span>${esAlex(c.id) ? 'Escribir a Alex' : `Escribir a ${esc(c.name)}`}</span><i class="chip">${icon('chat', 15)}</i></button>`;
+  if (esperando('conversacion', c.id)) return `<p class="hint ok">${icon('clock', 16)}Le has pedido a Alex hablar con ${esc(c.name)}. Te avisamos.</p>`;
+  return `<button class="btn line ${cls}" type="button" data-act="pedir-hablar" data-id="${c.id}"><span>Pedir hablar con ${esc(c.name)}</span><i class="chip">${icon('chat', 15)}</i></button>`;
+}
+export const hablarModal = (c) => `<form data-form="hablar" data-id="${c.id}" class="form ratef" novalidate>
+    <h2>Hablar con ${esc(c.name)}</h2>
+    <p class="hint">Se lo pedimos a Alex. Si te da paso, se abre una conversación entre los tres.</p>
+    <div class="f"><label for="ha-t">¿Para qué quieres hablar?</label><textarea id="ha-t" name="mensaje" rows="4" maxlength="1500" placeholder="Tengo una obra en Inca en marzo y me falta un electricista." required></textarea></div>
+    <p class="err" id="ha-err" role="alert" hidden></p>
+    ${btn('Pedírselo a Alex', 'type="submit"', 'block')}
+  </form>`;
+
+export function chatBody(id) {
   const u = me();
-  const t = threadWith(otherId);
-  const o = company(otherId);
-  if (!o) return '';
+  const t = threadWith(id);
+  if (!t && !company(id)) return '';
+  const alex = soyAlex(), tres = !!t?.tres, q = t ? conQuien(t) : persona(id), abierta = t ? t.abierta : hablamos(id);
+  if (!t && !abierta) return `<div class="choose">${icon('chat', 30)}<p>Para hablar con ${esc(q.nombre)}, pídeselo a Alex.</p>${hablarBtn(company(id), '')}</div>`;
+  const de = (m) => (tres ? `<b>${esc(persona(m.from).nombre)}</b>` : '');
   const msgs = t?.msgs.length
-    ? t.msgs.map((m) => `<li class="${m.from === u.id ? 'mine' : 'theirs'}"><p>${esc(m.text)}</p><small>${ago(m.date)}</small></li>`).join('')
-    : `<li class="start">Empieza la conversación con ${esc(o.name)}.</li>`;
-  return `<header><a class="backlink only-m" href="#mensajes">${icon('back', 16)}</a><a class="who" href="#socio-${o.id}">${avatar(o, 'sm')}<span><b>${esc(o.name)}</b>${ratingLine(o.id)}</span></a></header>
+    ? t.msgs.map((m) => (m.from === 'club' ? `<li class="aviso">${esc(alex ? m.text.replace('Alex os ha puesto', 'Les has puesto').replace('Él también está en esta conversación.', 'Tú también estás dentro.').replace('Alex ha', 'Has') : m.text)}</li>`
+      : `<li class="${m.from === u.id ? 'mine' : 'theirs'}">${m.from === u.id ? '' : de(m)}<p>${esc(m.text)}</p><small>${ago(m.date)}</small></li>`)).join('')
+    : `<li class="start">Empieza la conversación con ${esc(q.nombre)}.</li>`;
+  const sub = tres ? `<small>${alex ? (t.sobre ? esc(t.sobre) : 'Les has dado paso tú') : 'Alex también está en esta conversación'}</small>` : '';
+  const otro = t && !alex ? (t.a === u.id ? t.b : t.a) : id;
+  return `<header><a class="backlink only-m" href="#mensajes" aria-label="Volver a los mensajes">${icon('back', 16)}</a>${tres && alex ? `<span class="who">` : `<a class="who" href="#socio-${otro}">`}${q.foto}<span><b>${esc(q.nombre)}</b>${sub}</span>${tres && alex ? '</span>' : '</a>'}
+      ${tres && alex ? `<button type="button" class="btn line sm cierra" data-act="conv-abre" data-id="${t.id}" data-abre="${abierta ? '' : '1'}"><span>${abierta ? 'Cerrar' : 'Volver a abrir'}</span></button>` : ''}</header>
     <ul class="msgs" id="msgs">${msgs}</ul>
-    <form data-form="msg" data-id="${o.id}" novalidate>
+    ${abierta ? `<form data-form="msg" data-id="${tres ? t.id : id}" novalidate>
       <label class="sr" for="m-text">Mensaje</label>
-      <input id="m-text" name="text" type="text" placeholder="Escribe un mensaje" autocomplete="off" required>
+      <input id="m-text" name="text" type="text" placeholder="Escribe un mensaje" autocomplete="off" maxlength="4000" required>
       <button class="send" type="submit" aria-label="Enviar">${icon('send', 18)}</button>
-    </form>`;
+    </form>` : `<div class="cerrada">${alex ? '<p>Está cerrada: no pueden escribirse.</p>' : tres ? `<p>Alex ha cerrado esta conversación.</p>${state.alex ? `<button class="btn line sm" type="button" data-act="message" data-id="${state.alex}"><span>Escribir a Alex</span></button>` : ''}`
+      : `<p>Ahora las conversaciones entre socios las abre Alex.</p>${company(otro) ? hablarBtn(company(otro), 'sm') : ''}`}</div>`}`;
 }
 
 export function mensajes(activeId) {
   const u = me();
   const ts = myThreads();
   const active = activeId || null;
-  const list = ts.length
-    ? ts.map((t) => {
-        const o = company(t.other);
-        return `<li><a href="#chat-${t.other}" ${active === t.other ? 'aria-current="true"' : ''}>${avatar(o, 'sm')}<span><b>${esc(o?.name || '')}</b><small>${t.last ? (t.last.from === u.id ? 'Tú: ' : '') + esc(t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`;
-      }).join('')
-    : `<li class="none">Todavía no tienes conversaciones. Escribe a un socio desde su ficha.</li>`;
+  const quien = (t) => (t.last.from === u.id ? 'Tú: ' : t.tres && t.last.from !== 'club' ? `${persona(t.last.from).nombre}: ` : '');
+  const fila = (t) => { const q = conQuien(t);
+    return `<li><a href="#chat-${t.other}" ${active === t.other ? 'aria-current="true"' : ''}>${q.foto}<span><b>${esc(q.nombre)}</b><small>${t.last ? esc(quien(t) + t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; };
+  const deOtros = ts.filter((t) => t.deOtros), mias = ts.filter((t) => !t.deOtros);
+  // Alex siempre a mano: cualquiera le puede escribir.
+  const alex = R() && state.alex && !soyAlex() && !mias.some((t) => t.other === state.alex) ? `<li><a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">${fotoAlex()}<span><b>Alex Castells</b><small>Escríbele cuando quieras</small></span></a></li>` : '';
+  const list = `${alex}${mias.map(fila).join('')}${deOtros.length ? `<li class="tit">Entre socios, contigo dentro</li>${deOtros.map(fila).join('')}` : ''}`
+    || `<li class="none">${soyAlex() ? 'Todavía no hay conversaciones. Entra en la ficha de un socio y escríbele.' : 'Todavía no tienes conversaciones. Escribe a un socio desde su ficha.'}</li>`;
   return `<section class="page chatpage ${active ? 'has-active' : ''}">
     <div class="wrap">
-      <header class="page-h"><div><p class="kicker">Mensajes</p><h1>Conversaciones</h1></div></header>
+      <header class="page-h"><div><p class="kicker">Mensajes</p><h1>Conversaciones</h1>${R() ? `<p class="sub">${soyAlex() ? 'Dos socios solo hablan si tú les das paso, y tú estás dentro.' : 'Con Alex hablas cuando quieras. Con otro socio, cuando Alex os da paso.'}</p>` : ''}</div></header>
       <div class="chat neo">
         <ul class="threads">${list}</ul>
         <div class="thread" id="thread">${active ? chatBody(active) : `<div class="choose">${icon('chat', 30)}<p>Elige una conversación</p></div>`}</div>
@@ -943,7 +974,7 @@ export function miFicha() {
         </div>
         <div class="f2">
           <div class="f"><label for="mf-web">Página web</label><input id="mf-web" name="web" type="text" maxlength="80" value="${esc(u.web)}" placeholder="tuempresa.es"></div>
-          <div class="f"><label for="mf-phone">Teléfono</label><input id="mf-phone" name="phone" type="tel" maxlength="20" value="${esc(u.phone)}" placeholder="600 000 000"></div>
+          <div class="f"><label for="mf-phone">Teléfono</label><input id="mf-phone" name="phone" type="tel" maxlength="20" value="${esc(u.phone)}" placeholder="600 000 000">${R() ? '<small>Lo ve Alex, y sale en tu página web si la enciendes.</small>' : ''}</div>
         </div>
         <div class="f2">
           <div class="f"><label for="mf-status">Tu disponibilidad, en pocas palabras</label><input id="mf-status" name="status" type="text" maxlength="30" value="${esc(u.status)}" placeholder="Disponible en febrero"></div>

@@ -1,0 +1,88 @@
+// Nadie habla con otro socio sin que Alex le dé paso: lo prueba en un móvil, con los emuladores en marcha.
+//   node tests/hablar.mjs [carpeta de capturas]
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+const req = createRequire(new URL('../functions/', import.meta.url));
+const { initializeApp } = req('firebase-admin/app'), { getFirestore, FieldValue } = req('firebase-admin/firestore'), { getAuth } = req('firebase-admin/auth');
+initializeApp({ projectId: 'demo-club' });
+const D = getFirestore(), A = getAuth(), { chromium } = createRequire(import.meta.url)('playwright');
+const DIR = process.argv[2] || '/tmp/hablar'; mkdirSync(DIR, { recursive: true });
+const CLAVE = `Prueba-${Math.random().toString(36).slice(2)}`, x = Date.now().toString(36);
+let fallos = 0;
+const ok = (si, que) => { console.log(`  ${si ? '✓' : '✗'} ${que}`); if (!si) fallos++; };
+const cuenta = async (nombre, rol) => {
+  const email = `${nombre.toLowerCase().replace(/\W/g, '')}-${x}@x.test`, u = await A.createUser({ email, password: CLAVE, emailVerified: true });
+  await A.setCustomUserClaims(u.uid, { rol, plan: 'gratis' });
+  await D.doc(`usuarios/${u.uid}`).set({ email, rol, plan: 'gratis', estado: 'activo', avisos: { guia: true, guiaClub: true }, creado: FieldValue.serverTimestamp() });
+  await D.doc(`socios/${u.uid}`).set({ nombre, tipo: 'empresa', gremios: ['reformas'], zona: 'Inca', zonas: [], plan: 'gratis', estado: 'activo', disponible: true, fotos: [], servicios: [], sobre: 'Reformas en Inca.', telefono: '600 111 222', creado: FieldValue.serverTimestamp() });
+  return { uid: u.uid, email, nombre };
+};
+for (const d of (await D.collection('usuarios').where('rol', '==', 'admin').get()).docs) await d.ref.delete();
+const [alex, ana, biel] = await Promise.all([cuenta('Alex Obras', 'admin'), cuenta('Ana Reformas', 'socio'), cuenta('Biel Baños', 'socio')]);
+await D.doc('club/equipo').set({ personas: [alex.uid], alex: alex.uid });
+await D.doc(`conversaciones/${[ana.uid, biel.uid].sort().join('_')}`).set({ miembros: [ana.uid, biel.uid].sort(), ultimo: { texto: 'De antes', creado: FieldValue.serverTimestamp() } });
+await D.collection(`conversaciones/${[ana.uid, biel.uid].sort().join('_')}/mensajes`).add({ autor: biel.uid, texto: 'Esto nos lo dijimos antes', creado: FieldValue.serverTimestamp() });
+
+const nav = await chromium.launch(), WEB = 'http://localhost:8765/?emu';
+const abrir = async (c) => {
+  const p = await (await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+  p.setDefaultTimeout(15000); p.on('pageerror', (e) => ok(false, `${c.nombre}: ${e.message}`)); p.on('dialog', (d) => d.accept());
+  await p.goto(`${WEB}#entrar`); await p.fill('#en-email', c.email); await p.fill('#en-pass', CLAVE); await p.press('#en-pass', 'Enter');
+  await p.locator('.tabbar').waitFor();
+  return p;
+};
+const va = async (p, h) => { await p.evaluate((r) => { location.hash = r; }, h); await p.waitForTimeout(700); };
+const texto = (p, t) => p.locator('main, #modal-root').getByText(t).filter({ visible: true }).first().waitFor();
+const foto = async (p, n) => { await p.evaluate(() => document.querySelectorAll('.toast').forEach((t) => t.remove())); await p.waitForTimeout(500); await p.screenshot({ path: `${DIR}/${n}.png` }); };
+try {
+  const [pAlex, pAna, pBiel] = await Promise.all([alex, ana, biel].map(abrir));
+  await va(pAna, `#socio-${biel.uid}`);
+  await texto(pAna, 'Pedir hablar con Biel Baños');
+  ok(!(await pAna.textContent('main')).includes('600 111 222'), 'el teléfono de otro socio no se ve');
+  await foto(pAna, '1-ficha');
+  await va(pAna, `#chat-${biel.uid}`);
+  await texto(pAna, 'Esto nos lo dijimos antes');
+  ok(await pAna.locator('#m-text').count() === 0, 'lo de antes se lee, pero no se puede seguir');
+  await foto(pAna, '2-de-antes');
+  await pAna.click('[data-act=pedir-hablar]');
+  await pAna.fill('#ha-t', 'Tengo una obra en Inca en marzo y me falta alguien para los baños.');
+  await foto(pAna, '3-pedir');
+  await pAna.click('form[data-form=hablar] [type=submit]');
+  await texto(pAna, 'Le has pedido a Alex hablar con Biel Baños');
+  ok(true, 'se lo pide a Alex y queda esperando');
+  ok(!(await D.doc(`conversaciones/c_${[ana.uid, biel.uid].sort().join('_')}`).get()).exists, 'todavía no hay conversación');
+  await va(pAlex, '#asistente');
+  await pAlex.locator('.pt-c', { hasText: 'Ana Reformas' }).locator('[data-act=pt-si]').waitFor();
+  await pAlex.locator('.pt-c .pt-dice:not(.lee)').first().waitFor({ timeout: 25000 });
+  await foto(pAlex, '4-alex-decide');
+  await pAlex.locator('.pt-c', { hasText: 'Ana Reformas' }).locator('[data-act=pt-si]').click();
+  await pBiel.waitForTimeout(300); await va(pBiel, '#mensajes');
+  await pBiel.locator('.threads a', { hasText: 'Ana Reformas' }).filter({ hasText: 'obra en Inca' }).click();
+  await texto(pBiel, 'Alex también está en esta conversación'); await texto(pBiel, 'Esto nos lo dijimos antes');
+  ok(await pBiel.evaluate(() => document.querySelector('.thread .send').getBoundingClientRect().right <= document.querySelector('.chat').getBoundingClientRect().right - 8), 'el botón de enviar no se sale');
+  await foto(pBiel, '5-le-llega');
+  ok(true, 'a la otra persona le llega la conversación, con lo que ya se dijeron encima');
+  await pBiel.fill('#m-text', 'Cuenta conmigo.'); await pBiel.press('#m-text', 'Enter');
+  await texto(pAna, 'Cuenta conmigo.');
+  ok(true, 'y se contestan en el momento');
+  await va(pAlex, '#mensajes');
+  const suya = pAlex.locator('.threads a', { hasText: 'Ana Reformas' }).filter({ hasText: 'Biel Baños' });
+  await suya.waitFor(); await foto(pAlex, '6-lista-alex'); await suya.click();
+  await texto(pAlex, 'Cuenta conmigo.');
+  ok(!(await pAlex.textContent('main')).includes('Esto nos lo dijimos antes'), 'Alex no ve lo que hablaron antes de esta norma');
+  await foto(pAlex, '7-alex-dentro');
+  await pAlex.click('[data-act=conv-abre]');
+  await texto(pBiel, 'Alex ha cerrado esta conversación');
+  await foto(pBiel, '8-cerrada');
+  ok(await pBiel.locator('#m-text').count() === 0, 'si la cierra, ya no se escriben');
+  await pBiel.click('.cerrada [data-act=message]');
+  await pBiel.fill('#m-text', 'Alex, ¿la puedes abrir?'); await pBiel.press('#m-text', 'Enter');
+  await va(pAlex, '#mensajes');
+  await pAlex.locator('.threads a', { hasText: 'la puedes abrir' }).waitFor();
+  ok(true, 'con Alex se puede hablar siempre');
+} catch (e) { fallos++; console.error(e.message.slice(0, 600)); }
+await nav.close();
+console.log(fallos ? `✗ ${fallos} fallos` : '✓ Todo bien');
+process.exit(fallos ? 1 : 0);

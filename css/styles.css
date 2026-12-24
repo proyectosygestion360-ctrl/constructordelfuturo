@@ -495,11 +495,11 @@ legend { margin-bottom: 9px; }
 .threads a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; transition: background .2s; }
 .threads a:hover { background: rgba(14, 14, 16, .05); }
 .threads a[aria-current] { background: #fff; box-shadow: var(--neo-sm); }
-.threads a > span:not(.avatar) { display: grid; min-width: 0; line-height: 1.35; flex: 1; }
+.threads a > span:not(.avatar, .dos) { display: grid; min-width: 0; line-height: 1.35; flex: 1; }
 .threads small { color: var(--mute); font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .threads .new { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(243, 177, 17, .25); }
 .threads .none { padding: 18px; color: var(--mute); font-size: 14.5px; }
-.thread { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
+.thread { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; }
 .thread header { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
 .thread header .who small, .thread header .rating { font-size: 13px; }
 .thread .backlink { margin: 0; padding: 8px; }
@@ -519,6 +519,15 @@ legend { margin-bottom: 9px; }
 .send { width: 50px; height: 50px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--red-grad); color: var(--red-ink); box-shadow: var(--red-glow), 0 10px 20px -10px rgba(150, 95, 0, .7); transition: transform .25s var(--ease); }
 .send:hover { transform: translateY(-2px) rotate(-8deg); }
 .thread > .choose { display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--mute); grid-row: 1 / -1; }
+
+/* conversaciones con Alex dentro */
+.msgs li > b { padding: 0 6px; font-size: 13px; font-weight: 620; color: var(--mute); }
+.msgs .aviso { align-self: center; max-width: 44ch; margin: 6px 0; padding: 9px 16px; border-radius: 18px; background: #FFF1C9; color: #5B3B00; font-size: 14px; line-height: 1.4; text-align: center; }
+.dos { position: relative; flex: none; width: 46px; height: 42px; } .dos .avatar { position: absolute; --s: 30px; box-shadow: 0 0 0 2.5px #F3F4F6; } .dos .avatar:first-child { left: 0; top: 0; } .dos .avatar:last-child { right: 0; bottom: 0; }
+.threads .tit { padding: 18px 12px 6px; font-size: 13.5px; font-weight: 620; color: var(--mute); }
+.thread header .who { min-width: 0; flex: 1; } .thread header .who > span:last-child { min-width: 0; } .thread header .who b, .thread header .who small { display: block; overflow: hidden; text-overflow: ellipsis; } .thread header .who small { white-space: nowrap; color: var(--mute); } .thread .cierra { flex: none; }
+.cerrada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border-top: 1px solid var(--line); font-size: 15px; } .cerrada p { margin: 0; color: var(--mute); }
+.thread > .choose p { max-width: 34ch; text-align: center; }
 
 /* alta */
 .alta-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 500px); gap: 26px; align-items: start; }

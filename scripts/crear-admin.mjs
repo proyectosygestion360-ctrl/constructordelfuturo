@@ -96,5 +96,7 @@ for (const email of correos) {
 }
 // Comprueba que de verdad hay uno solo (sin escribir correos: el registro es público).
 const conRol = await db.collection('usuarios').where('rol', '==', 'admin').get();
+// Los socios necesitan saber qué cuenta es la de Alex para poder escribirle.
+if (conRol.size === 1) await db.doc('club/equipo').set({ alex: conRol.docs[0].id }, { merge: true });
 console.log(conRol.size === 1 ? '::notice title=Administrador único::Hay 1 cuenta con el rol de administrador.' : `::warning title=Administrador único::Hay ${conRol.size} cuentas con el rol de administrador.`);
 console.log(`::notice title=Administración::${n ? `Cuenta de administración lista; enviado el enlace para poner la contraseña (${n}).` : 'Cuentas de administración ya preparadas.'}`);

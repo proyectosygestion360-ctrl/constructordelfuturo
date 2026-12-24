@@ -320,9 +320,19 @@ try {
   await s2.click('form[data-form=apply] [type=submit]');
   await esperarTexto(s2, 'Ya lo has pedido');
   await s2.captura('10a-pedido');
+  await ad.goto(WEB + '#asistente');
+  await esperarTexto(ad, 'Que hablen');
+  await ad.captura('10b-que-hablen');
   await aprueba('Nos encaja por fechas');
   await esperarTexto(s1, 'Nos encaja por fechas');
   ok(true, 'la oferta llega al autor');
+  await s1.goto(WEB + '#mensajes');
+  await s1.locator('.threads a', { hasText: 'Tubex' }).click();
+  await esperarTexto(s1, 'Alex os ha puesto en contacto');
+  await esperarTexto(s1, 'Nos encaja por fechas');
+  ok(true, 'y la conversación también, con Alex dentro');
+  await s1.captura('10c-conversacion');
+  await s1.goto(jobUrl);
   await s1.locator('[data-act=assign]').first().click();
   await esperarTexto(s1, 'Falta el sí de Alex');
   await aprueba('Se lo pasa a Tubex');
@@ -339,6 +349,20 @@ try {
   await esperarTexto(s1, 'el lunes paso a verlo');
   ok(true, 'conversación en directo');
   await s1.captura('11-mensajes');
+  await ad.goto(WEB + '#mensajes');
+  await ad.locator('.threads a', { hasText: 'Nivelia' }).filter({ hasText: 'Tubex' }).click();
+  await esperarTexto(ad, 'el lunes paso a verlo');
+  await ad.fill('#m-text', 'Os lo dejo a vosotros. La comisión, por el contrato.');
+  await ad.press('#m-text', 'Enter');
+  await esperarTexto(s1, 'La comisión, por el contrato');
+  await ad.captura('11b-alex-dentro');
+  await ad.click('[data-act=conv-abre]');
+  await esperarTexto(s1, 'Alex ha cerrado esta conversación');
+  ok(await s1.locator('#m-text').count() === 0, 'si Alex la cierra, ya no se puede escribir');
+  await s1.captura('11c-cerrada');
+  await ad.click('[data-act=conv-abre]');
+  await s1.waitForSelector('#m-text');
+  ok(true, 'y la puede volver a abrir');
 
   paso('Alex dice que no, con un motivo, y deja una cosa en manos del asistente');
   await s2.goto(WEB + '#comunidad');
@@ -396,9 +420,9 @@ try {
   await ad.fill('#m-text', 'Hola, ¿todo bien con tu ficha?');
   await ad.press('#m-text', 'Enter');
   await s1.goto(WEB + '#mensajes');
-  await s1.locator('main, #app').getByText('El Club del Constructor').filter({ visible: true }).first().waitFor({ timeout: 15000 });
+  await s1.locator('.threads a', { hasText: 'Alex Castells' }).waitFor({ timeout: 15000 });
   await esperarTexto(s1, 'todo bien con tu ficha');
-  ok(true, 'le llega a nombre del club');
+  ok(true, 'le llega a nombre de Alex');
   for (const h of ['trabajos', 'calendario', 'reuniones', 'mensajes', 'registro', 'mis-datos', 'decalogo', 'socio-' + uid1]) {
     await ad.goto(WEB + '#' + h); await ad.waitForTimeout(500); await sinWeb(h);
   }

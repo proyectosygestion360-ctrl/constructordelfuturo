@@ -10,7 +10,7 @@ import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=32';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=33';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -114,7 +114,7 @@ function render() {
   if (route.name === 'chat') {
     const t = threadWith(route.id);
     if (t && (t.seen || 0) < t.msgs.length) {
-      if (R()) { if (t.id.includes('_')) acc.visto(t.id, t.msgs.length); }
+      if (R()) { if (t.id.includes('_')) acc.visto(t.id, t.msgs.length - (t.previos || 0)); }
       else { t.seen = t.msgs.length; save(); }
     }
   }
@@ -526,7 +526,7 @@ const actions = {
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
   async 'pt-si'(el) {
     N.callar(); // lo acaba de aprobar: no hace falta decirle otra vez que ha salido
-    if (await servidor(() => acc.decidirPeticion([el.dataset.id], 'aprobar'), { el })) toast('Aprobado. Ya ha salido.');
+    if (await servidor(() => acc.decidirPeticion([el.dataset.id], 'aprobar'), { el })) toast(P.daPaso(el.dataset.id) ? 'Hecho. Ya pueden hablar, y tú estás dentro.' : 'Aprobado. Ya ha salido.');
   },
   async 'pt-todas'(el) {
     const r = await servidor(() => acc.decidirPeticion(el.dataset.ids.split(' '), 'aprobar'), { el });
@@ -690,6 +690,15 @@ const actions = {
     threadWith(el.dataset.id, true);
     persist();
     go('chat-' + el.dataset.id);
+  },
+
+  'pedir-hablar'(el) {
+    if (!requireMe('socio-' + el.dataset.id)) return;
+    openModal(V.hablarModal(company(el.dataset.id)));
+  },
+  async 'conv-abre'(el) {
+    const abre = !!el.dataset.abre;
+    if (await servidor(() => acc.conversacion(el.dataset.id, abre), { el })) toast(abre ? 'Abierta. Ya pueden escribirse.' : 'Cerrada. Ya no pueden escribirse.');
   },
 
   invite(el) {
@@ -1033,7 +1042,7 @@ const forms = {
       const r = await servidor(() => acc.ofertar(j.id, msg), { el: form });
       if (!r) return;
       clearDrafts(form);
-      return toast(P.enviado(r, 'Solicitud enviada. Le avisamos a quien publicó el trabajo.'));
+      return toast(P.enviado(r, 'Conversación abierta.', true));
     }
     j.applicants.push({ by: state.me, msg, date: new Date().toISOString() });
     persist();
@@ -1069,6 +1078,15 @@ const forms = {
   async 'ct-cambios'(form, d) {
     const r = await servidor(() => acc.contrato('responderContrato', { id: form.dataset.id, version: Number(form.dataset.version), accion: 'cambios', comentario: String(d.get('comentario') || '').trim() }), { el: form, err: 'ct-err2' });
     if (r) { clearDrafts(form); toast('Se lo hemos dicho. Te llegará corregido.'); }
+  },
+
+  async hablar(form, d) {
+    const mensaje = d.get('mensaje').trim();
+    if (mensaje.length < 10) return fail('ha-err', 'Cuéntalo en una frase, para que Alex sepa de qué va.');
+    const r = await servidor(() => acc.pedirHablar(form.dataset.id, mensaje), { el: form, err: 'ha-err' });
+    if (!r) return;
+    clearDrafts(form); closeModal();
+    toast(P.enviado(r, 'Conversación abierta.', true));
   },
 
   async msg(form, d) {

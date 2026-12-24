@@ -96,11 +96,16 @@ export function underReview(id) {
   return r.n >= 3 && r.avg < 3;
 }
 
+/** Alex: la única cuenta con la que cualquiera habla sin pedir paso. Solo existe con la base de datos real. */
+export const soyAlex = () => !!state.alex && state.me === state.alex;
+/** ¿Me puedo escribir con esta persona? En la demo, con todas. */
+export const hablamos = (id) => !modo.real || soyAlex() || id === state.alex || !!threadWith(id)?.abierta;
+
 export function threadWith(otherId, create = false) {
   const mine = state.me;
-  let t = state.threads.find((x) => (x.a === mine && x.b === otherId) || (x.b === mine && x.a === otherId));
+  let t = state.threads.find((x) => x.id === otherId || (x.a === mine && x.b === otherId) || (x.a === mine && x.b === otherId) || (x.b === mine && x.a === otherId));
   if (!t && create) {
-    t = { id: 't' + Date.now().toString(36), a: mine, b: otherId, msgs: [] };
+    t = { id: 't' + Date.now().toString(36), a: mine, b: otherId, msgs: [], abierta: true };
     state.threads.push(t);
   }
   return t || null;
@@ -109,10 +114,10 @@ export function threadWith(otherId, create = false) {
 export function myThreads() {
   const mine = state.me;
   return state.threads
-    .filter((t) => t.a === mine || t.b === mine)
+    .filter((t) => t.a === mine || t.b === mine || (t.tres && soyAlex()))
     .map((t) => {
-      const last = t.msgs[t.msgs.length - 1] || null;
-      return { ...t, other: t.a === mine ? t.b : t.a, last, unread: !!last && last.from !== mine && (t.seen || 0) < t.msgs.length };
+      const last = t.msgs[t.msgs.length - 1] || null, deOtros = t.a !== mine && t.b !== mine;
+      return { ...t, other: deOtros ? t.id : t.a === mine ? t.b : t.a, deOtros, last, unread: !!last && last.from !== mine && (t.seen || 0) < t.msgs.length };
     })
     .sort((x, y) => (y.last?.date || '').localeCompare(x.last?.date || ''));
 }

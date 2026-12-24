@@ -5,7 +5,7 @@
 //   3. Si Alex le ha dicho que ese tipo de cosa la lleve él solo y está limpia, sale. Si no, espera a que Alex toque «Aprobar».
 //
 // Alex manda siempre: cada tipo se pone en automático o a mano desde su panel. Lo que hace Alex sale directo.
-// Los mensajes privados entre dos socios NO pasan por aquí: leer conversaciones privadas no es cosa del club.
+// Los trabajos y quién habla con quién los decide siempre Alex: hay una comisión de por medio (conversaciones.js).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
@@ -18,6 +18,7 @@ import { GREMIOS, ZONAS, leerZonas } from './club.js';
 import { preguntar } from './gemini.js';
 import { quedaIA, tapar } from './asistente.js';
 import { REVISION, OFICIOS } from './saber.js';
+import { alex, juntar, abierta, nombreDe } from './conversaciones.js';
 
 /** Qué es cada petición: cómo se cuenta («Rosa quiere …»), y si al autor se le escribe cuando Alex la aprueba. */
 export const TIPOS = {
@@ -25,7 +26,8 @@ export const TIPOS = {
   publicacion: { quiere: 'publicar en la comunidad', ver: 'comunidad', escribe: 'Tu publicación ya se ve en la comunidad' },
   comentario: { quiere: 'comentar en la comunidad', ver: 'comunidad' },
   trabajo: { quiere: 'publicar un trabajo', ver: 'trabajos', escribe: 'Tu trabajo ya está publicado' },
-  oferta: { quiere: 'pedir un trabajo de otro socio', ver: 'trabajos' },
+  oferta: { quiere: 'pedir un trabajo de otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
+  conversacion: { quiere: 'hablar con otro socio', ver: 'mensajes', escribe: 'Alex te da paso: ya podéis hablar' },
   asignacion: { quiere: 'pasar su trabajo a otro socio', ver: 'trabajos', escribe: 'Tu trabajo ya está pasado' },
   valoracion: { quiere: 'valorar a otro socio', ver: 'socios' },
   ficha: { quiere: 'cambiar su ficha', ver: 'mi-ficha' },
@@ -33,7 +35,9 @@ export const TIPOS = {
 };
 /** Lo que el asistente lleva solo mientras Alex no diga otra cosa: entrar en el club, completar la ficha y charlar en la comunidad. */
 const SOLO = { alta: true, ficha: true, publicacion: true, comentario: true };
-export const llevaSolo = async (tipo) => ({ ...SOLO, ...(await db.doc('club/asistente').get()).data()?.solo })[tipo] === true;
+/** Lo que decide Alex siempre, diga lo que diga ese ajuste. */
+const SIEMPRE_ALEX = ['trabajo', 'oferta', 'asignacion', 'conversacion'];
+export const llevaSolo = async (tipo) => !SIEMPRE_ALEX.includes(tipo) && ({ ...SOLO, ...(await db.doc('club/asistente').get()).data()?.solo })[tipo] === true;
 
 /** Cómo se hace cada cosa una vez aprobada. Cada módulo apunta aquí la suya. */
 export const HACER = {};
@@ -62,13 +66,6 @@ export async function pedir(a, tipo, datos, vista, clave = '') {
   return { ok: true, pendiente: true, solo, id: r.id };
 }
 
-/** Un mensaje dentro de la plataforma, de un socio a otro, cuando lo aprobado lleva uno. */
-export async function mensajeDe(de, para, t) {
-  const c = db.doc(`conversaciones/${[de, para].sort().join('_')}`);
-  await db.batch().set(c, { miembros: [de, para].sort(), ultimo: { texto: t.slice(0, 120), creado: ahora() } }, { merge: true })
-    .set(c.collection('mensajes').doc(), { autor: de, texto: t, creado: ahora() }).commit();
-}
-
 // ── Lo que el asistente mira ────────────────────────────────────────────
 
 const T = (extra = {}) => ({ type: 'STRING', ...extra });
@@ -80,11 +77,11 @@ const minutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 
 /** Lo que se comprueba sin IA, porque no puede fallar: datos personales a la vista y reuniones que se pisan. */
 async function avisoFijo({ tipo, datos, vista, autor }) {
-  if (['publicacion', 'comentario', 'trabajo', 'valoracion'].includes(tipo)) {
+  if (['publicacion', 'comentario', 'trabajo', 'oferta', 'conversacion', 'valoracion'].includes(tipo)) {
     const t = `${vista.titulo} ${vista.texto}`;
     if (/\b[A-Z]{2}\d{2}(?: ?\d{4}){5}\b/.test(t)) return 'Lleva un número de cuenta a la vista.';
     const x = tapar(t).match(/\[(correo|teléfono|documento)\]/)?.[1];
-    if (x) return `Lleva un ${{ correo: 'correo', teléfono: 'teléfono', documento: 'DNI' }[x]} a la vista de todos.`;
+    if (x) return `Lleva un ${{ correo: 'correo', teléfono: 'teléfono', documento: 'DNI' }[x]} ${['oferta', 'conversacion'].includes(tipo) ? ': podrían hablar por fuera' : ' a la vista de todos'}.`;
   }
   if (tipo === 'reunion') {
     // Solo se cuentan las abiertas: las privadas de otros no se le enseñan a nadie, tampoco a Alex.
@@ -138,7 +135,7 @@ async function avisarAlex(p, j) {
   const manda = await db.runTransaction(async (tx) => {
     const t = (await tx.get(freno)).data()?.t?.toMillis?.() || 0;
     // Una reunión, un trabajo o algo que no ve claro avisa siempre; lo demás, como mucho cada 15 minutos.
-    if (Date.now() - t < 15 * 6e4 && !['reunion', 'trabajo', 'asignacion', 'web'].includes(p.tipo) && j.consejo === 'aprobar') return false;
+    if (Date.now() - t < 15 * 6e4 && !['reunion', 'trabajo', 'oferta', 'asignacion', 'conversacion', 'web'].includes(p.tipo) && j.consejo === 'aprobar') return false;
     tx.set(freno, { t: ahora() });
     return true;
   });
@@ -299,7 +296,15 @@ const LEER = {
     if (t.autor === a.uid) throw new HttpsError('failed-precondition', 'Este trabajo lo has publicado tú.');
     if (t.estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya está asignado.');
     const datos = { trabajo: id, mensaje: texto(d.mensaje, 'mensaje', { min: 10, max: 1500 }) };
-    return [datos, { titulo: t.titulo, texto: datos.mensaje, puntos: [`El trabajo es de ${(await db.doc(`socios/${t.autor}`).get()).data()?.nombre || 'El Club del Constructor'}`] }, id];
+    return [datos, { titulo: t.titulo, texto: datos.mensaje, puntos: [`El trabajo es de ${await nombreDe(t.autor)}`, t.importe && `Dinero: ${t.importe}`, t.porcentaje ? `Comisión: ${t.porcentaje} %` : t.modalidad === 'socio' ? 'Lo harían a medias' : ''] }, id];
+  },
+  async conversacion(a, d) {
+    const para = idDe(d.para, 'socio'), s = (await db.doc(`socios/${para}`).get()).data();
+    if (!s || s.estado !== 'activo' || para === a.uid) throw new HttpsError('not-found', 'Ese socio ya no está.');
+    if (para === await alex()) throw new HttpsError('failed-precondition', 'A Alex le puedes escribir directamente.');
+    if (await abierta(a.uid, para)) throw new HttpsError('already-exists', 'Ya podéis hablar: está en Mensajes.');
+    const datos = { para, mensaje: texto(d.mensaje, 'para qué', { min: 10, max: 1500 }) };
+    return [datos, { titulo: `Con ${s.nombre}`, texto: datos.mensaje }, para];
   },
   async ficha(a, d) {
     const ref = db.doc(`socios/${a.uid}`), s = (await ref.get()).data();
@@ -350,18 +355,38 @@ HACER.comentario = async (uid, d) => {
   return { id: (await p.collection('comentarios').add({ autor: uid, post: d.post, texto: d.texto, creado: ahora() })).id };
 };
 HACER.trabajo = async (uid, { invitado, ...d }) => {
-  const { id } = await db.collection('trabajos').add({ autor: uid, ...d, estado: 'abierto', creado: ahora() });
-  if (invitado && invitado !== uid && (await db.doc(`socios/${invitado}`).get()).exists) await mensajeDe(uid, invitado, `Te propongo este trabajo: «${d.titulo}» (${[d.importe, d.zona].filter(Boolean).join(', ')}). Está en Trabajos con todos los detalles.`);
+  const va = invitado && invitado !== uid && (await db.doc(`socios/${invitado}`).get()).exists;
+  const { id } = await db.collection('trabajos').add({ autor: uid, ...d, ...(va ? { invitado } : {}), estado: 'abierto', creado: ahora() });
+  if (va) {
+    // Se le avisa, pero no se abre conversación: si le interesa, lo dice y Alex les da paso.
+    const [email] = await correosDe([invitado]), nombre = await nombreDe(uid);
+    if (uid === await alex()) await juntar(uid, invitado, `Te propongo este trabajo: «${d.titulo}» (${[d.importe, d.zona].filter(Boolean).join(', ')}). Está en Trabajos con todos los detalles.`);
+    await enviar({ a: email, asunto: `${nombre} te propone un trabajo`, html: plantilla({ titulo: 'Te proponen un trabajo', parrafos: [`<b>${esc(nombre)}</b> ha pensado en ti para <b>${esc(d.titulo)}</b>${d.importe ? ` (${esc(d.importe)})` : ''}, en ${esc(d.zona)}.`, 'Si te interesa, dilo en el trabajo y Alex os pone en contacto.'], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${id}` } }) });
+  }
   return { id };
 };
 HACER.oferta = async (uid, d) => {
   const ref = db.doc(`trabajos/${d.trabajo}`), t = (await ref.get()).data();
   if (t?.estado !== 'abierto') throw new HttpsError('failed-precondition', 'Ese trabajo ya no está abierto.');
   await ref.collection('ofertas').doc(uid).set({ de: uid, autorTrabajo: t.autor, trabajo: d.trabajo, mensaje: d.mensaje, cuando: '', creado: ahora() });
-  const [email] = await correosDe([t.autor]);
-  await enviar({ a: email, asunto: `Alguien quiere tu trabajo: ${t.titulo}`, html: plantilla({ titulo: 'Un socio quiere tu trabajo', parrafos: [`<b>${esc(t.titulo)}</b>`, `«${esc(d.mensaje)}»`], boton: { texto: 'Ver quién es', url: `${WEB_URL.value()}/#trabajo-${d.trabajo}` } }) });
+  await presentar(uid, t.autor, d.mensaje, t.titulo);
   return { id: d.trabajo };
 };
+HACER.conversacion = async (uid, d) => {
+  await presentar(uid, d.para, d.mensaje);
+  return { id: d.para };
+};
+/** Alex ha dicho que sí: se abre la conversación con lo que quería decir y se avisa a la otra persona. */
+async function presentar(de, para, mensaje, trabajo = '') {
+  await juntar(de, para, mensaje, trabajo);
+  if (para === await alex()) return; // lo acaba de aprobar él
+  const [[email], nombre] = await Promise.all([correosDe([para]), nombreDe(de)]);
+  await enviar({ a: email, asunto: trabajo ? `A ${nombre} le interesa tu trabajo` : `${nombre} quiere hablar contigo`, html: plantilla({
+    titulo: trabajo ? 'A un socio le interesa tu trabajo' : 'Un socio quiere hablar contigo',
+    parrafos: [trabajo ? `<b>${esc(nombre)}</b> quiere hacer <b>${esc(trabajo)}</b>. Alex os da paso para hablarlo.` : `<b>${esc(nombre)}</b> quiere hablar contigo y Alex os da paso.`, `«${esc(mensaje)}»`],
+    boton: { texto: 'Abrir la conversación', url: `${WEB_URL.value()}/#chat-${de}` },
+  }) });
+}
 HACER.ficha = async (uid, { fotosMas, ...d }) => {
   const ref = db.doc(`socios/${uid}`);
   await db.runTransaction(async (tx) => {

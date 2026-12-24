@@ -315,7 +315,7 @@ test('valoraciones: solo tras obra cerrada, solo las dos partes, una vez', async
   await falla(socios.vip4.call('valorar', { trabajo: ref.id, estrellas: 5 }), 'failed-precondition');
   await falla(socios.vip4.call('asignarTrabajo', { id: ref.id, para: socios.vip4.uid }), 'permission-denied');
   await conSi(socios.vip3, 'asignarTrabajo', { id: ref.id, para: socios.vip4.uid });
-  assert.ok((await D.collection(`conversaciones/${[socios.vip3.uid, socios.vip4.uid].sort().join('_')}/mensajes`).get()).docs.some((d) => d.data().texto.includes('Alicatar baño')), 'le llega un mensaje');
+  assert.ok((await D.collection(`conversaciones/c_${[socios.vip3.uid, socios.vip4.uid].sort().join('_')}/mensajes`).get()).docs.some((d) => d.data().texto.includes('Alicatar baño')), 'le llega un mensaje');
   await falla(socios.vip4.call('cerrarTrabajo', { id: ref.id }), 'failed-precondition'); // sin contrato no se cierra
   await contratoEntreSocios(ref.id, socios.vip3, socios.vip4);
   await socios.vip4.call('cerrarTrabajo', { id: ref.id });
@@ -586,7 +586,7 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
 
   await falla(pide(vip1, 'publicacion', { id: 'pa', categoria: 'avisos', texto: 'Aviso a nombre del club' }), 'permission-denied');
   await falla(pide(vip1, 'publicacion', { id: '../x', categoria: 'dudas', texto: 'Una duda cualquiera' }), 'invalid-argument');
-  await D.doc('club/asistente').set({ solo: { publicacion: false, comentario: false } }); // Alex ha preferido decidir él
+  await D.doc('club/asistente').set({ solo: { publicacion: false, comentario: false, trabajo: true, oferta: true, asignacion: true, conversacion: true } }); // Alex ha preferido decidir él; los trabajos no se dejan solos ni queriendo
   const datos = { id: 'post1', categoria: 'obras', texto: 'Hemos acabado un baño en Inca.', fotos: ['https://malo.example/f.jpg', `http://127.0.0.1:9199/v0/b/x/o/${encodeURIComponent(`foro/${gratis.uid}/robada.jpg`)}?alt=media`] };
   const r = await pide(vip1, 'publicacion', datos);
   assert.deepEqual([r.pendiente, (await D.doc('foro/post1').get()).exists, (await pet(r.id)).datos.fotos], [true, false, []], 'no sale, y solo valen fotos suyas');
@@ -614,18 +614,44 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   // Trabajos: se publican, se piden y se aprueban varios a la vez.
   const j = await pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Reforma de cocina', detalle: 'Cambiar muebles, encimera y alicatado.', gremio: 'reformas', zona: 'Inca', modalidad: 'comision', porcentaje: 99, importe: '9.000 €', fecha: 'Enero', invitado: vip2.uid });
   await falla(pide(vip1, 'trabajo', { tipo: 'paso', titulo: 'Corto', detalle: 'x', gremio: 'reformas', zona: 'Inca', modalidad: 'comision' }), 'invalid-argument');
-  await rev(j.id);
+  assert.deepEqual([j.solo, (await rev(j.id)).consejo], [false, 'aprobar'], 'un trabajo no sale solo aunque esté bien y encendido');
+  assert.equal((await pet(j.id)).estado, 'pendiente');
   const lote = await admin.call('decidirPeticion', { ids: [j.id, caida.id, 'no-existe'], decision: 'aprobar' });
   assert.deepEqual([lote.hechas, lote.fallos.length], [2, 1]);
   const job = (await pet(j.id)).hecho, t = (await D.doc(`trabajos/${job}`).get()).data();
-  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.invitado], [vip1.uid, 'abierto', null, undefined]);
-  assert.equal((await D.collection(`conversaciones/${[vip1.uid, vip2.uid].sort().join('_')}/mensajes`).get()).size, 1, 'al invitado le llega el mensaje al aprobarse');
+  assert.deepEqual([t.autor, t.estado, t.porcentaje, t.invitado], [vip1.uid, 'abierto', null, vip2.uid]);
+  const charla = (x, y) => D.doc(`conversaciones/c_${[x.uid, y.uid].sort().join('_')}`);
+  assert.equal((await charla(vip1, vip2).get()).exists, false, 'proponerle un trabajo no abre conversación');
   await falla(pide(vip1, 'oferta', { trabajo: job, mensaje: 'Me lo quedo yo mismo' }), 'failed-precondition');
   const of = await pide(vip2, 'oferta', { trabajo: job, mensaje: 'Puedo empezar el lunes.' });
   await rev(of.id);
+  assert.equal((await charla(vip1, vip2).get()).exists, false, 'mientras Alex no diga que sí, no hablan');
+  await admin.call('decidirPeticion', { ids: [of.id], decision: 'aprobar' });
+  const c = (await charla(vip1, vip2).get()).data(), dichos = (await charla(vip1, vip2).collection('mensajes').orderBy('creado').get()).docs.map((d) => [d.data().autor, d.data().texto]);
+  assert.deepEqual([c.abierta, c.miembros.length, c.miembros.includes(admin.uid), c.sobre], [true, 3, true, 'Reforma de cocina'], 'se abre con Alex dentro');
+  assert.deepEqual([dichos.length, dichos[0][0], dichos[1]], [2, 'club', [vip2.uid, 'Puedo empezar el lunes.']], 'y empieza con lo que dijo');
+
+  // Hablar con otro socio: se pide, lo decide Alex, y él la cierra cuando quiera.
+  await falla(pide(vip1, 'conversacion', { para: vip2.uid, mensaje: 'Otra vez para lo mismo' }), 'already-exists');
+  await falla(pide(vip1, 'conversacion', { para: gratis.uid, mensaje: 'Hola' }), 'invalid-argument');
+  await falla(pide(vip1, 'conversacion', { para: vip1.uid, mensaje: 'Hablar conmigo mismo' }), 'not-found');
+  const h = await pide(vip1, 'conversacion', { para: gratis.uid, mensaje: 'Necesito un pintor en marzo, llámame al 600 111 222' });
+  assert.match((await rev(h.id)).motivo, /hablar por fuera/);
+  assert.deepEqual([(await pet(h.id)).estado, (await charla(vip1, gratis).get()).exists], ['pendiente', false]);
+  await admin.call('decidirPeticion', { ids: [h.id], decision: 'aprobar' });
+  const id = charla(vip1, gratis).id;
+  for (const p of [vip1, gratis]) await falla(p.call('cambiarConversacion', { id, abierta: false }), 'permission-denied');
+  await admin.call('cambiarConversacion', { id, abierta: false });
+  assert.equal((await charla(vip1, gratis).get()).data().abierta, false);
+  await admin.call('cambiarConversacion', { id, abierta: true });
+  assert.equal((await charla(vip1, gratis).get()).data().abierta, true);
+  await falla(admin.call('cambiarConversacion', { id: 'no-hay', abierta: true }), 'not-found');
+
+  const of2 = await pide(gratis, 'oferta', { trabajo: job, mensaje: 'Yo también puedo hacerlo.' });
+  await rev(of2.id);
   await D.doc(`trabajos/${job}`).update({ estado: 'asignado' });
-  await falla(admin.call('decidirPeticion', { ids: [of.id], decision: 'aprobar' }), 'failed-precondition');
-  assert.deepEqual([(await pet(of.id)).estado, /ya no está abierto/.test((await pet(of.id)).fallo)], ['pendiente', true], 'si algo ha cambiado, vuelve a la bandeja y dice por qué');
+  await falla(admin.call('decidirPeticion', { ids: [of2.id], decision: 'aprobar' }), 'failed-precondition');
+  assert.deepEqual([(await pet(of2.id)).estado, /ya no está abierto/.test((await pet(of2.id)).fallo)], ['pendiente', true], 'si algo ha cambiado, vuelve a la bandeja y dice por qué');
 
   // La ficha la lleva solo el asistente: lo normal sale, lo raro lo decide Alex.
   const campos = { nombre: 'Empresa vip1', tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', sobre: 'Reformas de baños y cocinas.', plan: 'premium', estado: 'x' };

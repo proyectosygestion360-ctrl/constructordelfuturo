@@ -155,8 +155,9 @@ function escuchar() {
   // Quiénes son del equipo, para que sus mensajes salgan a nombre del club.
   on(fb.doc(db, 'club', 'equipo'), (d) => {
     raw.equipo = d.data()?.personas || [];
-    if (nube.rol === 'admin' && !raw.equipo.includes(u.uid) && !d.metadata.fromCache) {
-      fb.setDoc(d.ref, { personas: [...raw.equipo, u.uid] }, { merge: true }).catch((e) => console.warn('equipo', e.code));
+    raw.alex = d.data()?.alex || '';
+    if (nube.rol === 'admin' && !(raw.equipo.includes(u.uid) && raw.alex === u.uid) && !d.metadata.fromCache) {
+      fb.setDoc(d.ref, { personas: [...new Set([...raw.equipo, u.uid])], alex: u.uid }, { merge: true }).catch((e) => console.warn('equipo', e.code));
     }
     refrescar();
   });
@@ -244,6 +245,7 @@ function volcar() {
   const equipoYo = me && ['admin', 'moderador'].includes(nube.rol);
   state.equipo = [...new Set([...(raw.equipo || []), ...(equipoYo ? [me] : [])])].filter((id) => !raw.socios[id]);
   state.me = me && (raw.socios[me] || equipoYo) ? me : null;
+  state.alex = nube.rol === 'admin' ? me : raw.alex || '';
 
   state.companies = Object.entries(raw.socios).map(([id, d]) => ({
     id, name: d.nombre || 'Socio', type: d.tipo || 'empresa', gremios: d.gremios || [], sistemas: d.sistemas || [],
@@ -261,7 +263,7 @@ function volcar() {
 
   state.jobs = Object.entries(raw.trabajos).map(([id, d]) => ({
     id, kind: d.tipo || 'paso', title: d.titulo, gremio: d.gremio, zona: d.zona, budget: d.importe || '', start: d.fecha || '',
-    mode: d.modalidad, commission: d.porcentaje ?? null, by: d.autor,
+    mode: d.modalidad, commission: d.porcentaje ?? null, by: d.autor, invited: d.invitado || '',
     status: d.estado === 'cerrado' ? 'terminado' : d.estado, date: iso(d.creado), desc: d.detalle || '',
     applicants: Object.values(raw.ofertas).filter((o) => o.trabajo === id).map((o) => ({ by: o.de, msg: o.mensaje, date: iso(o.creado) })),
     assignedTo: d.asignadoA || null,
@@ -292,13 +294,19 @@ function volcar() {
     pagos: (c.pagos || []).map((p) => ({ ...p, pagado: isoN(p.pagado) })),
   })).sort((a, b) => b.actualizado.localeCompare(a.actualizado));
 
-  // Una conversación que se acaba de abrir y aún no tiene mensajes solo existe en pantalla.
-  const abiertas = state.threads.filter((t) => !t.msgs.length && !raw.conv[[t.a, t.b].sort().join('_')]);
-  state.threads = Object.entries(raw.conv).map(([id, d]) => ({
-    id, a: d.miembros[0], b: d.miembros[1],
-    msgs: (raw.mensajes[id] || []).map((m) => ({ from: m.autor, text: m.texto, date: iso(m.creado) })),
-    seen: d.leido?.[me] || 0,
-  })).concat(abiertas);
+  // Una conversación con Alex que se acaba de abrir y aún no tiene mensajes solo existe en pantalla.
+  const abiertas = state.threads.filter((t) => !t.id.includes('_') && !raw.conv[[t.a, t.b].sort().join('_')]);
+  const charla = ([id, d]) => {
+    const [a, b] = d.socios || d.miembros, conAlex = [a, b].includes(state.alex);
+    return { id, a, b, msgs: (raw.mensajes[id] || []).map((m) => ({ from: m.autor, text: m.texto, date: iso(m.creado) })), seen: d.leido?.[me] || 0,
+      tres: !!d.socios, abierta: d.socios ? !!d.abierta : conAlex, sobre: d.sobre || '' };
+  };
+  // Lo que dos socios se escribieron antes de que Alex les diera paso se sigue leyendo encima de lo nuevo.
+  const todas = Object.entries(raw.conv).map(charla), nuevas = todas.filter((t) => t.tres);
+  state.threads = todas.filter((t) => t.tres || !nuevas.some((n) => n.a === t.a && n.b === t.b)).map((t) => {
+    const antes = t.tres && raw.conv[`${t.a}_${t.b}`] ? charla([`${t.a}_${t.b}`, raw.conv[`${t.a}_${t.b}`]]) : null;
+    return antes ? { ...t, msgs: [...antes.msgs, ...t.msgs], seen: t.seen ? t.seen + antes.msgs.length : 0, previos: antes.msgs.length } : t;
+  }).concat(abiertas);
 
   state.clientReqs = nube.solicitudes.lista.map((r) => {
     const desc = r.descripcion || '';
@@ -482,11 +490,14 @@ export const acc = {
   },
 
   // Mensajes
-  async mensaje(otro, texto) {
-    const id = [uid(), otro].sort().join('_');
+  pedirHablar: (para, mensaje) => proponer('conversacion', { para, mensaje }),
+  conversacion: (id, abierta) => llamar('cambiarConversacion', { id, abierta }),
+  /** `con`: la otra persona, o el nombre de la conversación si es entre dos socios. */
+  async mensaje(con, texto) {
+    const id = con.startsWith('c_') ? con : [uid(), con].sort().join('_');
     const ref = fb.doc(db, 'conversaciones', id);
     if (!raw.conv[id]) {
-      await fb.setDoc(ref, { miembros: [uid(), otro].sort(), ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
+      await fb.setDoc(ref, { miembros: [uid(), con].sort(), ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);
     }
     await fb.addDoc(fb.collection(db, 'conversaciones', id, 'mensajes'), { autor: uid(), texto, creado: ts() });
     await fb.updateDoc(ref, { ultimo: { texto: texto.slice(0, 120), creado: ts() } }).catch(() => null);

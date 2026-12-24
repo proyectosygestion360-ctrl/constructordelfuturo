@@ -16,7 +16,8 @@ import { marcarCharla } from './charlas.js';
 import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
-import { HACER, pedir, mensajeDe, socioActivo } from './aprobaciones.js';
+import { HACER, pedir, socioActivo } from './aprobaciones.js';
+import { juntar } from './conversaciones.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
@@ -24,6 +25,7 @@ export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDec
 export { guardarPagina } from './paginas.js';
 export { prepararPildora, pildoraBorrada } from './pildoras.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
+export { cambiarConversacion, avisarMensaje } from './conversaciones.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -438,7 +440,7 @@ export const asignarTrabajo = onCall(conCorreo, async (req) => {
   if (s.data().estado !== 'abierto') throw new HttpsError('failed-precondition', 'Este trabajo ya está asignado.');
   if (!(await ref.collection('ofertas').doc(para).get()).exists) throw new HttpsError('failed-precondition', 'Ese socio no ha ofertado.');
   const nombre = (await db.doc(`socios/${para}`).get()).data()?.nombre || 'Un socio';
-  return pedir(a, 'asignacion', { id: ref.id, para }, { titulo: s.data().titulo, puntos: [`Se lo pasa a ${nombre}`, s.data().importe && `Dinero: ${s.data().importe}`] }, ref.id);
+  return pedir(a, 'asignacion', { id: ref.id, para }, { titulo: s.data().titulo, puntos: [`Se lo pasa a ${nombre}`, s.data().importe && `Dinero: ${s.data().importe}`, s.data().porcentaje && `Comisión: ${s.data().porcentaje} %`] }, ref.id);
 });
 HACER.asignacion = async (uid, { id, para }) => {
   const ref = db.doc(`trabajos/${id}`);
@@ -448,7 +450,7 @@ HACER.asignacion = async (uid, { id, para }) => {
     tx.update(ref, { estado: 'asignado', asignadoA: para, asignadoEn: ahora() });
     return x;
   });
-  await mensajeDe(uid, para, `Te he asignado el trabajo «${t.titulo}». Hablamos por aquí para cerrar los detalles.`);
+  await juntar(uid, para, `Te he asignado el trabajo «${t.titulo}». Hablamos por aquí para cerrar los detalles.`, t.titulo);
   const [email] = await correosDe([para]);
   await enviar({ a: email, asunto: 'Te han pasado un trabajo', html: plantilla({ titulo: 'Te han elegido', parrafos: [esc(t.titulo)], boton: { texto: 'Ver el trabajo', url: `${WEB_URL.value()}/#trabajo-${ref.id}` } }) });
   return { id };

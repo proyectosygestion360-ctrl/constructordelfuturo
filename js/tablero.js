@@ -1,6 +1,6 @@
 // La plataforma por dentro: barra de agenda, botones redondos, inicio de cada persona
 // y panel de control del equipo. Nada de la web pública entra aquí.
-import { state, me, company, rating, myThreads, completeness, level } from './store.js';
+import { state, me, company, rating, myThreads, completeness, level, hablamos } from './store.js';
 import { dudasNuevas, resumen } from './secretaria.js';
 import { esfera } from './chat.js';
 import { nube } from './nube.js';
@@ -9,7 +9,7 @@ import { avisoFirma } from './miweb.js';
 import { nombreCorto, icon, esc, gremio, emblem, avatar, ago } from './ui.js';
 import { PLANS } from './data.js';
 import { modo } from './store.js';
-import { openReqs, author, authorAvatar, place, linkBtn, planName } from './views.js';
+import { openReqs, author, authorAvatar, place, linkBtn, planName, conQuien } from './views.js';
 import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
 import { lista, nuevas } from './novedades.js';
@@ -25,7 +25,7 @@ export const enClub = () => esStaff() && (!!me()?.club || tb.modo === 'club');
 /** El asistente, las altas y el registro son solo de Alex; quien ayuda no los ve. */
 const jefe = () => nube.rol === 'admin';
 const altasPend = () => !jefe() ? [] : nube.admin.usuarios.filter((x) => x.estado === 'pendiente');
-const sinLeer = () => myThreads().filter((t) => t.unread).length;
+const sinLeer = () => myThreads().filter((t) => t.unread && !t.deOtros).length;
 const dib = (ic, t) => (ic === 'orbe' ? esfera() : icon(ic, t));
 const num = (n) => (n ? `<em class="dot">${n}</em>` : '');
 
@@ -195,7 +195,7 @@ function notchJob(j, u) {
       <h3><a href="#trabajo-${j.id}">${icon(j.kind === 'personal' ? 'users' : 'briefcase', 20)}${esc(j.title)}</a></h3>
       <p class="dl">${icon('calendar', 14)}${esc(j.start || ago(j.date))} · ${place(j)}</p>
       <div class="jfoot"><span class="stp ${st[0]}"><i></i>${st[1]}</span>
-        <span class="jb">${other && other.id !== u.id ? `<a class="rb" href="#chat-${other.id}" data-act="message" data-id="${other.id}" aria-label="Escribir a ${esc(other.name)}">${icon('chat', 17)}</a>` : ''}${act}</span></div>
+        <span class="jb">${other && other.id !== u.id && hablamos(other.id) ? `<a class="rb" href="#chat-${other.id}" data-act="message" data-id="${other.id}" aria-label="Escribir a ${esc(other.name)}">${icon('chat', 17)}</a>` : ''}${act}</span></div>
     </article>`;
 }
 
@@ -216,8 +216,8 @@ const comunidadDk = () => {
 const mensajesDk = (u) => {
   const ts = myThreads().slice(0, 2);
   return `<div class="dk"><p class="dk-h">Mensajes<a href="#mensajes">Ver todos</a></p>${ts.length
-    ? `<ul class="dk-list">${ts.map((t) => { const o = company(t.other); return `<li><a href="#chat-${t.other}">${avatar(o, 'xs')}<span><b>${esc(o?.name || 'Socio')}</b><small>${t.last ? (t.last.from === u.id ? 'Tú: ' : '') + esc(t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; }).join('')}</ul>`
-    : `<p class="dk-empty">${enClub() ? 'Entra en la ficha de un socio y escríbele: le llega a nombre del club.' : 'Entra en la ficha de un socio y escríbele.'}</p>`}</div>`;
+    ? `<ul class="dk-list">${ts.map((t) => { const o = conQuien(t); return `<li><a href="#chat-${t.other}">${o.foto}<span><b>${esc(o.nombre)}</b><small>${t.last ? (t.last.from === u.id ? 'Tú: ' : '') + esc(t.last.text) : 'Sin mensajes'}</small></span>${t.unread ? '<i class="new"></i>' : ''}</a></li>`; }).join('')}</ul>`
+    : `<p class="dk-empty">${enClub() ? 'Entra en la ficha de un socio y escríbele: le llega a nombre del club.' : R() && state.alex ? `Aún no tienes ninguno. <a href="#chat-${state.alex}" data-act="message" data-id="${state.alex}">Escribe a Alex</a>` : 'Entra en la ficha de un socio y escríbele.'}</p>`}</div>`;
 };
 
 /** Primeros pasos de quien acaba de entrar. Desaparecen cuando los ha hecho. */
@@ -286,7 +286,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=32" alt="" width="960" height="640"><video src="video/saludo.mp4?v=32" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=33" alt="" width="960" height="640"><video src="video/saludo.mp4?v=33" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

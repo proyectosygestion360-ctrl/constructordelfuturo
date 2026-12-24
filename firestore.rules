@@ -14,7 +14,7 @@ rules_version = '2';
 //
 // Lo que un socio quiere que vean los demás (publicaciones, comentarios, trabajos,
 // ofertas, su ficha, reuniones) tampoco: va al asistente de Alex y no sale hasta
-// que se aprueba. Los mensajes privados son la excepción: solo los ven los dos.
+// que se aprueba. Dos socios solo se escriben si Alex les ha dado paso.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -153,17 +153,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ── Mensajes privados entre socios ──────────────────────────────────
+    // ── Mensajes ────────────────────────────────────────────────────────
+    // Cada socio puede escribirse con Alex. Dos socios, solo en las que abre el
+    // servidor cuando Alex lo aprueba: llevan `abierta` y Alex está dentro.
+    // Las que hubiera de antes entre dos socios se pueden leer, no seguir.
     match /conversaciones/{id} {
+      function esAlex(uid) { return get(/databases/$(database)/documents/usuarios/$(uid)).data.rol == 'admin'; }
+      function conAlex(m) { return m.size() == 2 && (isAdmin() || esAlex(m[0] == request.auth.uid ? m[1] : m[0])); }
+      function seHabla(c) { return c.get('abierta', false) == true || (!('abierta' in c) && conAlex(c.miembros)); }
+
       allow read: if signedIn() && request.auth.uid in resource.data.miembros;
       allow create: if isSocio() && request.auth.uid in request.resource.data.miembros
-        && request.resource.data.miembros.size() == 2;
-      allow update: if signedIn() && request.auth.uid in resource.data.miembros && onlyChanges(['ultimo', 'leido']);
+        && request.resource.data.keys().hasOnly(['miembros', 'ultimo'])
+        && request.resource.data.miembros.size() == 2
+        && id == request.resource.data.miembros[0] + '_' + request.resource.data.miembros[1]
+        && conAlex(request.resource.data.miembros);
+      allow update: if signedIn() && request.auth.uid in resource.data.miembros
+        && (onlyChanges(['leido']) || (isSocio() && onlyChanges(['ultimo', 'leido']) && seHabla(resource.data)));
 
       match /mensajes/{m} {
-        function members() { return get(/databases/$(database)/documents/conversaciones/$(id)).data.miembros; }
-        allow read: if signedIn() && request.auth.uid in members();
-        allow create: if isSocio() && request.auth.uid in members()
+        function conv() { return get(/databases/$(database)/documents/conversaciones/$(id)).data; }
+        allow read: if signedIn() && request.auth.uid in conv().miembros;
+        allow create: if isSocio() && request.auth.uid in conv().miembros && seHabla(conv())
           && request.resource.data.autor == request.auth.uid
           && text(request.resource.data.texto, 4000)
           && request.resource.data.keys().hasOnly(['autor', 'texto', 'creado'])

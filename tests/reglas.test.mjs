@@ -29,7 +29,10 @@ beforeEach(async () => {
     await setDoc(doc(db, 'trabajos/t1'), { autor: 'ana', estado: 'abierto', titulo: 'Pintar piso', detalle: '' });
     await setDoc(doc(db, 'contratos/k1'), { uids: ['ana', 'luis'], estado: 'propuesto', firmas: {} });
     await setDoc(doc(db, 'contratos/k1/privado/pruebas'), { llave: 'x' });
-    await setDoc(doc(db, 'conversaciones/c1'), { miembros: ['ana', 'luis'] });
+    for (const [u, rol] of [['luis', 'socio'], ['jefe', 'admin'], ['ayuda', 'moderador']]) await setDoc(doc(db, `usuarios/${u}`), { rol });
+    await setDoc(doc(db, 'conversaciones/ana_luis'), { miembros: ['ana', 'luis'] }); // de antes: solo se lee
+    await setDoc(doc(db, 'conversaciones/c_ana_luis'), { miembros: ['ana', 'luis', 'jefe'], socios: ['ana', 'luis'], abierta: true });
+    await setDoc(doc(db, 'conversaciones/c_ana_pepe'), { miembros: ['ana', 'pepe', 'jefe'], socios: ['ana', 'pepe'], abierta: false });
   });
 });
 
@@ -138,11 +141,34 @@ test('las valoraciones no se escriben desde el navegador', async () => {
   await assertFails(setDoc(doc(persona('luis'), 'socios/ana/valoraciones/x'), { estrellas: 5 }));
 });
 
-test('mensajes privados: solo los dos miembros', async () => {
-  await assertSucceeds(getDoc(doc(persona('ana'), 'conversaciones/c1')));
-  await assertFails(getDoc(doc(persona('intruso'), 'conversaciones/c1')));
-  await assertSucceeds(addDoc(collection(persona('luis'), 'conversaciones/c1/mensajes'), { autor: 'luis', texto: 'hola', creado: serverTimestamp() }));
-  await assertFails(addDoc(collection(persona('intruso'), 'conversaciones/c1/mensajes'), { autor: 'intruso', texto: 'hola', creado: serverTimestamp() }));
+test('mensajes: con Alex siempre; entre dos socios, solo si él les da paso', async () => {
+  const di = (uid, conv, rol, autor = uid) => addDoc(collection(persona(uid, rol), `conversaciones/${conv}/mensajes`), { autor, texto: 'hola', creado: serverTimestamp() });
+  const abre = (uid, otro, extra = {}, id = [uid, otro].sort().join('_'), rol) => setDoc(doc(persona(uid, rol), `conversaciones/${id}`), { miembros: [uid, otro].sort(), ultimo: { texto: 'hola' }, ...extra });
+  // La que Alex ha abierto: la leen y escriben los tres, nadie más.
+  await assertSucceeds(di('luis', 'c_ana_luis'));
+  await assertSucceeds(di('jefe', 'c_ana_luis', 'admin'));
+  await assertFails(di('luis', 'c_ana_luis', 'socio', 'ana')); // con el nombre de otro, no
+  await assertFails(di('intruso', 'c_ana_luis'));
+  await assertFails(getDoc(doc(persona('intruso'), 'conversaciones/c_ana_luis')));
+  // La que ha cerrado, y las de antes de esta norma: se leen, no se siguen.
+  await assertSucceeds(getDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe')));
+  await assertFails(di('ana', 'c_ana_pepe'));
+  await assertSucceeds(getDoc(doc(persona('ana'), 'conversaciones/ana_luis')));
+  await assertFails(di('ana', 'ana_luis'));
+  await assertFails(getDoc(doc(persona('jefe', 'admin'), 'conversaciones/ana_luis')));
+  // Nadie se da paso a sí mismo.
+  await assertFails(updateDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe'), { abierta: true }));
+  await assertFails(updateDoc(doc(persona('ana'), 'conversaciones/ana_luis'), { abierta: true }));
+  await assertSucceeds(updateDoc(doc(persona('ana'), 'conversaciones/c_ana_pepe'), { leido: { ana: 1 } }));
+  await assertFails(abre('luis', 'ayuda'));
+  await assertFails(abre('luis', 'jefe', { abierta: true }));
+  await assertFails(abre('luis', 'jefe', {}, 'otra'));
+  // Con Alex, cualquiera; y Alex, con cualquiera.
+  await assertSucceeds(abre('luis', 'jefe'));
+  await assertSucceeds(di('luis', 'jefe_luis'));
+  await assertSucceeds(abre('jefe', 'ana', {}, 'ana_jefe', 'admin'));
+  await assertSucceeds(di('jefe', 'ana_jefe', 'admin'));
+  await assertSucceeds(di('ana', 'ana_jefe'));
 });
 
 test('registro de administración: solo lo lee admin y nadie lo escribe', async () => {

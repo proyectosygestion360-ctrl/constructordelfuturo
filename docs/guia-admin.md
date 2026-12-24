@@ -14,13 +14,19 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 
 | Bloque | Qué haces |
 |---|---|
-| **Asistente** | Es tu asistente personal. Arriba, **Te toca decidir**: las reuniones y los trabajos que mandan los socios, y lo que ve raro en la comunidad, con su consejo y por qué. Las publicaciones y los comentarios normales salen solos. Pulsa **Aprobar** o **Rechazar** (con el motivo). Debajo, **Qué hago yo solo**: enciende o apaga lo que quieras dejar en sus manos. Lo que no vea claro te lo pasa siempre. También están las dudas de la web y todas las conversaciones. |
+| **Asistente** | Es tu asistente personal. Arriba, **Te toca decidir**: los trabajos que quieren publicar, quién quiere el trabajo de otro, quién quiere hablar con otro socio, las reuniones, y lo que ve raro en la comunidad, con su consejo y por qué. **Los trabajos y quién habla con quién los decides siempre tú**: no se pueden dejar en automático. Las publicaciones y los comentarios normales salen solos. Pulsa **Aprobar** o **Rechazar** (con el motivo). Debajo, **Qué hago yo solo**: enciende o apaga lo que quieras dejar en sus manos. Lo que no vea claro te lo pasa siempre. También están las dudas de la web y todas las conversaciones. |
 | **Altas** | Entran solas. Aquí ves quién ha entrado y puedes quitarle. Las pocas que huelen mal se quedan esperando a que tú decidas. |
 | **Clientes** | Los presupuestos que piden los clientes desde la web o el chat. Cada uno llega ya filtrado: **Listo para llamar**, **Le falta algo** (con lo que hay que preguntarle) o **Solo mira**. Debajo salen los tres socios que mejor encajan: pulsa **Elegir** en uno y recibe el teléfono del cliente. Si dudas, **Preguntar a socios**. Si es una broma, **Descartar**. |
 | **Obras** | Todos los contratos, en qué paso va cada uno y su PDF. |
 | **Peticiones de plan** | Socios que piden pasar a Premium o VIP. Cuando hayas cobrado, pulsa **Activar plan**. El cobro con tarjeta automático llega en la fase 2. |
 | **Personas** | Todos los socios. Les cambias el plan (Gratis, Premium o VIP) y el rol (socio o ayudante), o los suspendes. Si suspendes a alguien, deja de entrar al momento. |
 | **Registro de cambios** | Quién hizo qué y cuándo. No se puede borrar. |
+
+## Quién habla con quién
+
+- Entre socios no hay conversaciones privadas. Contigo puede hablar cualquiera; entre ellos, solo si tú les das paso.
+- Cuando a alguien le interesa un trabajo o quiere hablar con otro, te sale en **Asistente** y te llega un correo. Pulsa **Que hablen** y se abre una conversación entre los tres: ellos dos y tú. A los dos les llega un correo.
+- En **Mensajes** tienes esas conversaciones en «Entre socios, contigo dentro». Puedes leer, escribir y **Cerrar** la conversación cuando quieras. Se puede volver a abrir y no se borra nada.
 
 ## Tus vídeos (píldoras)
 
