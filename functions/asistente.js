@@ -99,7 +99,7 @@ export const hablar = onCall({ timeoutSeconds: 60, maxInstances: 5 }, async (req
   if (d.hola === true) { await Promise.all([calentar(), db.doc('limites/hola').get()]); return { hola: true }; }
   // Cómo se llama quien habla. Va aparte de los mensajes: se guarda con la charla y la IA no lo recibe.
   if (d.nombre !== undefined) {
-    await limitar(req, 'charla-nombre', 30, 'Prueba más tarde.');
+    await limitar(req, 'charla-nombre', 120, 'Prueba más tarde.');
     await marcarCharla(d.charla, { nombre: tapar(corto(d.nombre, 50)) });
     return { ok: true };
   }
@@ -140,7 +140,7 @@ export const mandarDuda = onCall(conCorreo, async (req) => {
   const ref = await db.collection('dudas').add({ duda, email, nombre, estado: 'nueva', charla: esCharla(d.charla) ? d.charla : '', creada: ahora(), caduca: Timestamp.fromMillis(Date.now() + 365 * 864e5) });
   await marcarCharla(d.charla, { resultado: 'duda', duda: ref.id, ...(nombre ? { nombre } : {}) });
   await enviar({
-    a: admins(), responderA: email, asunto: `Una duda desde la web${nombre ? ` · ${nombre}` : ''}`,
+    urgente: true, a: admins(), responderA: email, asunto: `Una duda desde la web${nombre ? ` · ${nombre}` : ''}`,
     html: plantilla({ titulo: 'Te preguntan algo', parrafos: [`«${esc(duda)}»`, `${nombre ? `<b>${esc(nombre)}</b> · ` : ''}${esc(email)}`, 'Contéstale desde tu panel, o responde a este correo y le llega a esa persona.'], boton: { texto: 'Contestar', url: `${WEB_URL.value()}/#asistente` }, pie: 'Llega desde el chat de la web.' }),
   });
   return { ok: true };
@@ -158,7 +158,7 @@ export const contestarDuda = onCall(conCorreo, async (req) => {
   await ref.update({ estado: 'contestada', respuesta, por: a.uid, contestada: ahora() });
   if (respuesta) {
     await enviar({
-      a: q.email, responderA: a.token.email, asunto: 'Te contestamos · El Club del Constructor',
+      urgente: true, a: q.email, responderA: a.token.email, asunto: 'Te contestamos · El Club del Constructor',
       html: plantilla({ titulo: 'Aquí tienes tu respuesta', parrafos: [`Nos preguntaste: «${esc(q.duda)}»`, ...respuesta.split(/\n{2,}/).map((x) => esc(x).replace(/\n/g, '<br>')), 'Si te queda algo, contesta a este correo.'], pie: 'Recibes este correo porque nos has preguntado en la web.' }),
     });
   }
@@ -182,7 +182,7 @@ export const filtrarCliente = onDocumentCreated({ document: 'solicitudes/{id}', 
     await e.data.ref.update({ filtro });
   }
   await enviar({
-    a: await correosStaff(),
+    urgente: true, a: await correosStaff(),
     asunto: filtro ? `${CLASES[filtro.clase]}: cliente nuevo en ${zona}` : `Cliente nuevo en ${zona}`,
     html: plantilla({
       titulo: filtro ? `Cliente nuevo: <b>${CLASES[filtro.clase].toLowerCase()}</b>` : 'Cliente nuevo',

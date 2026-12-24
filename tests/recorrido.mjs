@@ -98,7 +98,7 @@ try {
   await s1.click('form[data-form=alta] [type=submit]');
   ok(await s1.locator('#al-err').isVisible(), 'el alta no se envía vacía');
   await alta(s1, 'Nivelia Reformas');
-  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await s1.locator('.st-title', { hasText: 'Persona' }).waitFor({ timeout: 20000 });
   ok(await s1.getByText('Alex va a echar un vistazo').count() === 0, 'entra solo, sin que nadie le apruebe');
   await s1.locator('.g-carta').waitFor();
   await s1.waitForTimeout(700);
@@ -113,7 +113,7 @@ try {
   await s1.waitForSelector('form[data-form=ficha]');
   await s1.reload();
   await s1.goto(WEB + '#panel');
-  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await s1.locator('.st-title', { hasText: 'Persona' }).waitFor({ timeout: 20000 });
   await s1.waitForTimeout(800);
   ok(await s1.locator('.g-carta').count() === 0, 'la guía no vuelve a salir');
   await s1.captura('04-panel-nuevo');
@@ -197,7 +197,7 @@ try {
 
   paso('El socio VIP se apunta');
   await s1.reload();
-  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await s1.locator('.st-title', { hasText: 'Persona' }).waitFor({ timeout: 20000 });
   await s1.goto(WEB + '#clientes');
   await esperarTexto(s1, 'Reforma integral de un piso');
   await s1.captura('08-clientes-vip');
@@ -215,21 +215,21 @@ try {
   paso('El admin elige empresa, y luego la cambia');
   await ad.goto(WEB + '#clientes');
   await ad.locator('[data-act=adm-repartir]').first().click();
-  await ad.locator('.reparto li').first().waitFor();
-  ok((await ad.locator('.reparto li').first().innerText()).includes('Le interesa'), 'primero sale el socio que se ha apuntado');
+  await ad.locator('.reparto li:not([hidden])').first().waitFor();
+  ok((await ad.locator('.reparto li:not([hidden])').first().innerText()).includes('Le interesa'), 'primero sale el socio que se ha apuntado');
   await ad.captura('07b-repartir');
   ad.once('dialog', (d) => d.accept());
-  await ad.locator('.reparto [data-act=adm-pasar]').first().click();
+  await ad.locator('.reparto li:not([hidden]) [data-act=adm-pasar]').first().click();
   await esperarTexto(ad, 'ya tiene el contacto');
   await s1.reload();
   await s1.goto(WEB + '#clientes');
   await esperarTexto(s1, 'laura@cliente.test');
   ok(true, 'la empresa elegida recibe los datos del cliente');
   await ad.getByText('Cambiar empresa').first().click();
-  await ad.locator('.reparto li').first().waitFor();
+  await ad.locator('.reparto li:not([hidden])').first().waitFor();
   await ad.captura('07c-cambiar');
   ad.once('dialog', (d) => d.accept());
-  await ad.locator('.reparto [data-act=adm-pasar]').first().click();
+  await ad.locator('.reparto li:not([hidden]) [data-act=adm-pasar]').first().click();
   await esperarTexto(ad, 'ya no ve sus datos');
   await s2.reload();
   await s2.goto(WEB + '#clientes');
@@ -461,7 +461,7 @@ try {
   await s1.keyboard.press('Escape');
   await s1.waitForTimeout(1500);
   await s1.reload();
-  await s1.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await s1.locator('.st-title', { hasText: 'Persona' }).waitFor({ timeout: 20000 });
   await s1.waitForTimeout(1200);
   ok(await s1.locator('.nov .nueva').count() === 0, 'lo que ya ha visto no vuelve a salir como nuevo');
 
@@ -496,7 +496,7 @@ try {
   await m.fill('#en-email', 'nivelia@x.test');
   await m.fill('#en-pass', 'clave-segura-123');
   await m.click('form[data-form=entrar] [type=submit]');
-  await m.locator('.st-title', { hasText: 'Nivelia' }).waitFor({ timeout: 20000 });
+  await m.locator('.st-title', { hasText: 'Persona' }).waitFor({ timeout: 20000 });
   ok(true, 'entra desde el móvil');
   await m.captura('15-movil-panel');
 

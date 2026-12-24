@@ -200,6 +200,9 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Lo que se mide: números por día, sin nadie dentro, y cuántos correos caben hoy. Solo lo ve Alex.
+    match /metricas/{dia} { allow read: if isAdmin(); allow write: if false; }
+    match /limites/{id} { allow read: if isAdmin() && id == 'correo'; allow write: if false; }
     match /auditoria/{id} {
       allow read: if isAdmin();
       allow write: if false;

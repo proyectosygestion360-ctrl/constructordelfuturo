@@ -5,7 +5,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { createHash, randomBytes } from 'node:crypto';
 import { db, auth, conCorreo, ahora, verificada, texto, opcional, correo, deLista, orden, admins, limitar } from './base.js';
-import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
+import { WEB_URL, enviar, plantilla, esc, NO_SALE, sinCupo } from './correo.js';
 import { GREMIOS, ZONAS, leerZonas, DECALOGO, DECALOGO_VERSION } from './club.js';
 import { pdfDecalogo, PDF_DECALOGO } from './decalogo-pdf.js';
 import { marcarCharla } from './charlas.js';
@@ -51,18 +51,20 @@ async function mandarDecalogo(email, firmado, { asunto, titulo, parrafos }) {
   });
 }
 
-/** Alex se entera de quién entra sin que le lleguen cuarenta correos: como mucho uno cada dos horas, con todos los que han entrado entre medias. */
-async function avisarEntrada(ficha) {
-  const ref = db.doc('limites/altas_aviso'), yo = `${ficha.nombre} (${ficha.zona})`;
+/** Alex se entera de quién entra sin que le lleguen cuarenta correos: como mucho uno cada dos horas, con todos los que han entrado entre medias.
+    Sin `ficha`, manda los que estén apuntados si ya toca (lo llama el reloj, para que no se quede nadie sin contar). */
+export async function avisarEntrada(ficha) {
+  const ref = db.doc('limites/altas_aviso'), yo = ficha ? [`${ficha.nombre} (${ficha.zona})`] : [];
   const l = await db.runTransaction(async (tx) => {
-    const x = (await tx.get(ref)).data() || {}, van = [...(x.van || []), yo].slice(-60);
+    const x = (await tx.get(ref)).data() || {}, van = [...(x.van || []), ...yo].slice(-60);
+    if (!van.length) return null;
     const toca = Date.now() - (x.t?.toMillis?.() || 0) > 2 * 36e5;
     tx.set(ref, toca ? { t: ahora(), van: [] } : { t: x.t, van });
     return toca ? van : null;
   });
   if (!l) return;
   await enviar({
-    a: admins(), asunto: l.length === 1 ? `Socio nuevo: ${ficha.nombre}` : `Han entrado ${l.length} socios nuevos`,
+    a: admins(), asunto: l.length === 1 ? `Socio nuevo: ${l[0]}` : `Han entrado ${l.length} socios nuevos`,
     html: plantilla({ titulo: l.length === 1 ? 'Ha entrado un socio nuevo' : `Han entrado <b>${l.length} socios</b>`, parrafos: [l.map((x) => `<b>${esc(x)}</b>`).join('<br>'), 'Ya están dentro y han firmado las 10 normas. No tienes que hacer nada. Si alguno no te encaja, lo quitas desde tu panel.'],
       boton: { texto: 'Ver quién ha entrado', url: `${WEB_URL.value()}/#altas` }, pie: 'Te escribe tu asistente. Si entran más seguidos, te los cuento juntos.' }),
   });
@@ -102,7 +104,7 @@ async function guardarAlta(uid, email, { ficha, firma, firmadoEn, comunicaciones
       ],
     }),
     rol === 'admin' ? null : mira.entra ? avisarEntrada(ficha) : enviar({
-      a: admins(),
+      urgente: true, a: admins(),
       asunto: `Mira esta alta: ${ficha.nombre}`,
       html: plantilla({
         titulo: 'Esta alta te la dejo a ti',
@@ -172,7 +174,7 @@ export const miDecalogo = onCall(async (req) => {
 const DIAS = 7;
 const clave = (llave) => createHash('sha256').update(llave).digest('hex');
 const mandarYaTienes = (email) => enviar({
-  a: email, asunto: 'Ya tienes cuenta en El Club del Constructor',
+  urgente: true, a: email, asunto: 'Ya tienes cuenta en El Club del Constructor',
   html: plantilla({ titulo: 'Ya tienes cuenta', parrafos: ['Nos han pedido un alta con este correo, y ya tiene cuenta en el club. Entra con tu contraseña. Si no te acuerdas, pulsa «¿Olvidaste la contraseña?».', 'Si no has sido tú, ignora este correo: no ha cambiado nada.'], boton: { texto: 'Entrar', url: `${WEB_URL.value()}/#entrar` } }),
 });
 
@@ -201,7 +203,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
   await lote.commit();
   await marcarCharla(d.charla, { resultado: 'alta', quien: 'constructor', nombre: firma, empresa: ficha.nombre });
   const sale = await enviar({
-    a: email, asunto: 'Confirma tu alta · El Club del Constructor',
+    urgente: true, a: email, asunto: 'Confirma tu alta · El Club del Constructor',
     html: plantilla({
       titulo: 'Tu alta está <b>casi lista</b>',
       parrafos: [
@@ -212,7 +214,7 @@ export const pedirAlta = onCall(conCorreo, async (req) => {
       nota: `El enlace vale ${DIAS} días. Si no has pedido entrar en el club, ignora este correo: no se crea ninguna cuenta.`,
     }),
   });
-  if (!sale) throw new HttpsError('unavailable', NO_SALE);
+  if (!sale) throw new HttpsError('unavailable', (await sinCupo()) ? 'Hoy se ha apuntado mucha gente y este correo no puede salir. Apúntate desde «Únete gratis»: es igual de rápido.' : NO_SALE);
   return { ok: true };
 });
 

@@ -6,12 +6,15 @@ import { esfera } from './chat.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
 import { avisoFirma } from './miweb.js';
-import { nombreCorto, icon, esc, gremio, emblem, avatar, ago } from './ui.js';
+import { icon, esc, gremio, emblem, avatar, ago } from './ui.js';
 import { PLANS } from './data.js';
 import { modo } from './store.js';
 import { openReqs, author, authorAvatar, place, linkBtn, planName, conQuien } from './views.js';
 import { porFirmar, deTrabajo } from './contrato.js';
 import { cartaAlta, cartaObra, ENLACE_ALTA } from './admin.js';
+import { resumenClub } from './medidas.js';
+import { saludo } from './guia.js';
+import { paraMi } from './encaje.js';
 import { lista, nuevas } from './novedades.js';
 import { filaPildoras } from './pildoras.js';
 import { cartasInicio, cuantas, porDecidir, propuestas } from './peticiones.js';
@@ -37,6 +40,7 @@ function secciones() {
     ...(jefe() ? [['asistente', 'orbe', 'Asistente', ['asistente'], cuantas() + dudasNuevas().length]] : []),
     ['clientes', 'megaphone', 'Clientes', ['clientes'], nube.admin.solicitudes.length],
     ...(jefe() ? [['altas', 'user', 'Altas', ['altas']]] : []),
+    ...(jefe() ? [['medidas', 'medir', 'Cómo va', ['medidas']]] : []),
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
@@ -237,12 +241,12 @@ export function panel() {
   const comp = completeness(u);
   const mios = state.jobs.filter((j) => j.by === u.id).sort((a, b) => b.date.localeCompare(a.date));
   const apuntado = state.jobs.filter((j) => j.applicants.some((a) => a.by === u.id) && j.by !== u.id);
-  const libres = state.jobs.filter((j) => j.status === 'abierto' && j.by !== u.id && !apuntado.includes(j));
+  const libres = state.jobs.filter((j) => j.status === 'abierto' && j.by !== u.id && !apuntado.includes(j)).sort((a, b) => paraMi(u, b) - paraMi(u, a) || b.date.localeCompare(a.date)); // las de lo suyo, primero
   const jobs = [...mios, ...apuntado].sort((a, b) => (b.status === 'asignado') - (a.status === 'asignado') || b.date.localeCompare(a.date));
   const porCerrar = mios.filter((j) => (j.status === 'asignado' && !faltaContrato(j)) || (j.status === 'terminado' && !j.rated)).length;
   const socios = state.companies.filter((c) => c.id !== u.id).sort((a, b) => (rating(b.id).avg || 0) - (rating(a.id).avg || 0)).slice(0, 12);
   const oficios = [...new Set(socios.flatMap((c) => c.gremios))].slice(0, 3);
-  const nombre = nombreCorto(u.name);
+  const nombre = saludo(u);
   const reus = G.proximos().filter((e) => e.para !== 'yo').length;
   const publicado = state.posts.some((p) => p.by === u.id);
   const quedado = state.events.some((e) => e.van.includes(u.id) && e.para !== 'yo');
@@ -252,7 +256,7 @@ export function panel() {
     : R() && porFirmar() ? `<p class="st-nota">${icon('doc', 17)}<span><b>${porFirmar() === 1 ? 'Tienes un contrato' : `Tienes ${porFirmar()} contratos`} por hacer o firmar.</b> <a class="textlink" href="#obras">Abrir mis obras</a></span></p>`
     : porCerrar ? `<p class="st-nota">${icon('star', 17)}<span>Tienes <b>${porCerrar} ${porCerrar === 1 ? 'obra' : 'obras'}</b> por cerrar y valorar.</span></p>` : '';
 
-  const filaSocios = fila('st-socios', 'Socios', `<a class="cnt" href="#socios">Ver los ${state.companies.length}</a>`,
+  const filaSocios = fila('st-socios', 'Socios', `<a class="cnt" href="#socios">${state.companies.length > 1 ? `Ver los ${state.companies.length}` : 'Ver todos'}</a>`,
     socios.length > 4 ? `<button type="button" class="chipf on" data-st-g="">Todos</button>${oficios.map((g) => `<button type="button" class="chipf" data-st-g="${g}">${esc(gremio(g).name)}</button>`).join('')}` : '',
     socios.length ? `<div class="nrow" data-row="socios">${socios.map(notchSocio).join('')}</div>` : vacia('users', 'Eres de los primeros', 'Los socios nuevos aparecen aquí en cuanto entran.'));
   const filaTrabajos = jobs.length
@@ -288,7 +292,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=37" alt="" width="960" height="640"><video src="video/saludo.mp4?v=37" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=38" alt="" width="960" height="640"><video src="video/saludo.mp4?v=38" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -312,7 +316,7 @@ function control() {
   const altas = altasPend();
   const obras = nube.admin.todas.filter((s) => s.estado !== 'descartada');
   const nuevas = nube.admin.solicitudes.length;
-  const socios = state.companies.filter((c) => c.estado === 'activo').sort((a, b) => b.joined.localeCompare(a.joined));
+  const socios = state.companies.filter((c) => c.estado === 'activo' && nube.admin.usuarios.find((x) => x.id === c.id)?.rol !== 'admin').sort((a, b) => b.joined.localeCompare(a.joined));
   const recientes = socios.filter((c) => Date.now() - new Date(c.joined).getTime() < 7 * 864e5).length;
   const piden = us.filter((x) => x.planPedido && (PLANS.find((p) => p.id === x.planPedido.plan)?.level || 0) > (PLANS.find((p) => p.id === x.plan)?.level || 0)).length;
 
@@ -359,6 +363,7 @@ function control() {
           </div>
           <section class="st-dark" aria-label="Lo último del club">
             ${jefe() ? resumen() : ''}
+            ${jefe() ? `<a class="dk dk-pub" href="#medidas"><span><b>Cómo va el club</b><small>${resumenClub().dentro} dentro${resumenClub().medias ? ` y ${resumenClub().medias} a medias` : ''}. Mira qué hacen.</small></span>${icon('arrow', 18)}</a>` : ''}
             ${vacio || pocos ? '' : `<div class="dk"><p class="dk-h">Que entren más constructores</p><p class="dk-p">Manda el enlace de alta a tu grupo. Entrar es gratis.</p><div class="dk-row"><button type="button" data-act="copiar-alta">Copiar enlace</button><a href="https://wa.me/?text=${encodeURIComponent(`Entra gratis en El Club del Constructor: ${ENLACE_ALTA}`)}" target="_blank" rel="noopener">WhatsApp</a></div></div>`}
             ${mensajesDk(me())}
             ${comunidadDk()}

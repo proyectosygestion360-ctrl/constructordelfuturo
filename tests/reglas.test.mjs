@@ -257,3 +257,15 @@ test('los vídeos de Alex los ven los socios y solo los lleva quien administra',
   await assertFails(deleteDoc(doc(ana, 'pildoras/v1')));
   await assertSucceeds(deleteDoc(doc(jefe, 'pildoras/v1')));
 });
+
+test('las medidas del club solo las lee Alex y no las escribe nadie desde la web', async () => {
+  const jefe = persona('jefe', 'admin'), ana = persona('ana');
+  for (const r of ['metricas/2026-12-24', 'limites/correo']) {
+    await assertSucceeds(getDoc(doc(jefe, r)));
+    for (const db of [anonimo(), ana, persona('ayuda', 'moderador')]) await assertFails(getDoc(doc(db, r)));
+    for (const db of [anonimo(), ana, jefe]) await assertFails(setDoc(doc(db, r), { visitas: 9 }));
+  }
+  await assertFails(getDoc(doc(jefe, 'limites/otro')));
+  await assertFails(getDocs(collection(jefe, 'cola')));
+  await assertFails(updateDoc(doc(ana, 'socios/ana'), { verificado: true }));
+});

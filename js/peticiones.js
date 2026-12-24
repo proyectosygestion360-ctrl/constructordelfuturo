@@ -1,6 +1,7 @@
 // Lo que los socios mandan y pasa por el asistente de Alex.
 // Alex ve la bandeja y decide; cada socio ve lo suyo mientras espera.
-import { state, me, company } from './store.js';
+import { state, me, company, job } from './store.js';
+import { encajeHtml } from './encaje.js';
 import { icon, esc, avatar, ago } from './ui.js';
 import { nube } from './nube.js';
 import { esfera } from './chat.js';
@@ -90,6 +91,7 @@ function carta(p, corta) {
     ${v.texto ? `<p class="pt-t">${esc(v.texto)}</p>` : ''}
     ${v.fotos?.length && !corta ? `<div class="pt-f">${v.fotos.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener"><img src="${esc(f)}" alt="Foto ${i + 1} de lo que manda" loading="lazy"></a>`).join('')}</div>` : v.fotos?.length ? `<p class="pt-n">${icon('image', 14)}Lleva ${v.fotos.length} ${v.fotos.length === 1 ? 'foto' : 'fotos'}</p>` : ''}
     ${p.fallo ? `<p class="pt-fallo">${icon('clock', 15)}No se ha podido aprobar: ${esc(p.fallo)}</p>` : ''}
+    ${p.tipo === 'oferta' && job(p.datos?.trabajo) ? encajeHtml(c, job(p.datos.trabajo)) : ''}
     ${p.pacto ? comoVa(p) : dice(p)}
     ${p.tipo === 'oferta' ? `<p class="pt-n">${icon('chat', 15)}Dáselo ya, o deja que hablen antes, contigo dentro.</p>` : sabe(p).paso ? `<p class="pt-n">${icon('chat', 15)}Si dices que sí, se abre una conversación entre los dos, contigo dentro.</p>` : ''}
     <footer><button class="btn line sm" type="button" data-act="pt-no" data-id="${esc(p.id)}"><span>Rechazar</span></button>${botones(p)}</footer>

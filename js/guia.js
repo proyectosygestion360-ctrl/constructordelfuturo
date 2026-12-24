@@ -5,6 +5,12 @@ import { nube, acc } from './nube.js';
 import { nombreCorto, icon, esc, avatar } from './ui.js';
 import { enClub } from './tablero.js';
 
+/** Se saluda a la persona que firmó («Hola, Marc»), no a la empresa. */
+export function saludo(u) {
+  const p = String(nube.perfil?.decalogo?.firmadoPor || '').trim().split(/\s+/)[0];
+  return p.length > 1 ? p[0].toUpperCase() + p.slice(1).toLowerCase() : nombreCorto(u.name);
+}
+
 const movil = () => innerWidth < 861;
 let paso = -1, raiz = null, volver = null;
 
@@ -31,7 +37,7 @@ function todos() {
     ['.tabbar [data-act=mas]', 'Y aquí está todo lo demás', 'Socios, tus obras con su contrato, mensajes y los clientes que te pase el club.'],
     ficha,
   ] : [
-    ['.rail [href="#socios"]', 'Aquí encuentras a la gente', 'Busca por oficio o municipio, mira sus obras y escríbeles.'],
+    ['.rail [href="#socios"]', 'Aquí encuentras a la gente', 'Busca por oficio o municipio, mira sus obras y pide hablar con quien quieras.'],
     ['.rail [href="#trabajos"]', 'Aquí se pasan las obras', '¿Te sobra una? Mándasela a Alex y él elige quién la hace. ¿Te falta? Pide una de las que salen aquí.'],
     ['.rail [href="#obras"]', 'Aquí llevas tus obras', 'El contrato, las firmas y los pagos, todo en el mismo sitio.'],
     ['.rail [href="#comunidad"]', 'Aquí se pregunta y se enseña', 'Preséntate, enseña una obra o pregunta una duda. Lo lee todo el club.'],
@@ -121,7 +127,7 @@ function pinta(quieta = false) {
   const foto = donde === 'ficha', lista = foto && !!u.logo;
   carta.classList.toggle('foto', foto);
   carta.innerHTML = `<div class="g-in ${quieta ? 'ya' : ''}">
-    ${paso === 0 ? `<p class="g-hola">Hola, <b>${esc(nombreCorto(u.name))}</b>. Esto es un minuto.</p>` : ''}
+    ${paso === 0 ? `<p class="g-hola">Hola, <b>${esc(saludo(u))}</b>. Esto es un minuto.</p>` : ''}
     ${foto ? `<label class="g-foto" for="g-logo">${avatar(u, 'xl')}<i>${icon('camera', 18)}</i><span class="sr">Subir tu foto o tu logo</span><input id="g-logo" type="file" accept="image/*" data-upload="logo"></label>` : ''}
     <h2 id="g-t">${lista ? 'Así te ven los demás' : titulo}</h2><p id="g-p">${lista ? 'Ahora cuenta qué haces y sube fotos de tus obras.' : frase}</p>
     <footer>${lista ? '' : `<span class="g-puntos" role="img" aria-label="Paso ${paso + 1} de ${l.length}">${l.map((_, i) => `<i class="${i === paso ? 'on' : i < paso ? 'ya' : ''}"></i>`).join('')}</span>`}

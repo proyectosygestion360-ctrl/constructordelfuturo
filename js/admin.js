@@ -4,8 +4,9 @@ import { state, rating } from './store.js';
 import { llega } from './campos.js';
 import { icon, esc, gremio, ago, avatar } from './ui.js';
 import { nube } from './nube.js';
-import { altasEsperando, esperando } from './secretaria.js';
 import { lleva } from './peticiones.js';
+import { encajeHtml, enObra } from './encaje.js';
+import { mediasHtml } from './medidas.js';
 
 const planName = (id) => PLANS.find((p) => p.id === id)?.name || 'Gratis';
 const fecha = (iso) => (iso ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
@@ -18,7 +19,7 @@ export const filtro = { q: '', estado: '', gremio: '', zona: '', obra: '', cclas
 const lista = (l, sel, todos) => `<option value="">${todos}</option>${l.map((x) => { const [v, t] = typeof x === 'string' ? [x, x] : [x.id, x.name]; return `<option value="${esc(v)}" ${sel === v ? 'selected' : ''}>${esc(t)}</option>`; }).join('')}`;
 const elegir = (campo, l, todos) => `<select data-admfiltro="${campo}" aria-label="${todos}">${lista(l, filtro[campo], todos)}</select>`;
 
-export const ENLACE_ALTA = 'https://elclubdelconstructor.org/#alta';
+export const ENLACE_ALTA = 'https://elclubdelconstructor.org/?de=grupo#alta';
 
 /** Tarjeta de un alta que el asistente no ha dejado pasar sola. */
 export function cartaAlta(u) {
@@ -62,7 +63,8 @@ export function candidatos(r) {
   const o = r?.obra || {}, oficio = r?.filtro?.gremio || o.gremio, ya = r?.tomadaPor || [];
   const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
   const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
-  const puntos = (c) => (quiere(c) ? 4 : 0) + (r?.propuesto === c.id ? 3 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0);
+  const puntos = (c) => (quiere(c) ? 4 : 0) + (r?.propuesto === c.id ? 3 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0)
+    + (c.available ? 0.6 : -1.5) - 0.7 * enObra(c.id) + (c.verified ? 0.5 : 0) - (r?.autor === c.id ? 30 : 0);
   const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
   return { l, quiere, antes, esOficio };
 }
@@ -98,15 +100,22 @@ export function cartaObra(r, _, __, entera = false) {
     </article>`;
 }
 
-/** Todos los socios, el que mejor encaja primero, para elegir uno con un toque. Vale para un cliente y para un trabajo. */
+/** Todos los socios, el que mejor encaja primero, para elegir uno con un toque. Vale para un cliente y para un trabajo.
+    Los filtros se suman. Sale ya filtrado: si alguien lo quiere, los que lo quieren; si no, los del oficio que llegan y tienen hueco. */
 export function listaSocios(r, act, { zona, propuesto = '', vacio }) {
-  const { l, quiere, antes, esOficio } = candidatos(r);
-  const es = (c) => [quiere(c) && 'quiere', esOficio(c) && 'oficio', llega(c, zona) && 'zona'].filter(Boolean);
-  const cuantos = (k) => l.filter((c) => es(c).includes(k)).length;
-  const ver = [['', 'Todos', l.length], ['quiere', 'Les interesa', cuantos('quiere')], ['oficio', 'De este oficio', cuantos('oficio')], ['zona', `Llegan a ${zona}`, cuantos('zona')]].filter(([k, , n]) => !k || n);
-  return `${l.length > 1 && ver.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${!k}">${esc(t)}<em>${n}</em></button>`).join('')}</div>` : ''}
-    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}"><button type="button" data-act="${act}" data-id="${esc(r.id || '')}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small></span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : c.id === propuesto ? '<em>Lo propone el socio</em>' : quiere(c) ? '<em>Le interesa</em>' : esOficio(c) ? '<em>De este oficio</em>' : ''}</button></li>`).join('')}</ul>` : `<p>${vacio}</p>`}`;
+  const { l, quiere, antes, esOficio } = candidatos(r), o = { gremio: r?.filtro?.gremio || r?.obra?.gremio, zona };
+  const es = (c) => [(quiere(c) || c.id === propuesto) && 'quiere', esOficio(c) && 'oficio', llega(c, zona) && 'zona', c.available && 'hueco', c.verified && 'comprobado'].filter(Boolean);
+  const dan = (ks) => l.filter((c) => ks.every((k) => es(c).includes(k))).length;
+  const ver = [['quiere', 'Les interesa'], ['oficio', gremio(o.gremio).name], ['zona', `Llegan a ${zona}`], ['hueco', 'Con hueco'], ['comprobado', 'Comprobados por ti']].map(([k, t]) => [k, t, dan([k])]).filter(([, , n]) => n);
+  const on = l.length < 2 ? [] : [['quiere'], ['oficio', 'zona', 'hueco'], ['oficio', 'zona'], ['oficio']].find((ks) => l.some((c) => !antes(c) && ks.every((k) => es(c).includes(k)))) || [];
+  const sale = (c) => on.every((k) => es(c).includes(k));
+  return `${l.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${on.includes(k)}">${esc(t)}<em>${n}</em></button>`).join('')}</div>
+    ${l.length > 7 ? `<input class="rep-q" type="search" data-rep-q aria-label="Buscar un socio por su nombre" placeholder="Buscar por nombre" autocomplete="off">` : ''}
+    <p class="rep-n" aria-live="polite" data-de="${l.length}">${cuantosSalen(dan(on), l.length)}</p>` : ''}
+    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}" data-q="${esc(sinTildes(c.name))}" ${sale(c) ? '' : 'hidden'}><button type="button" data-act="${act}" data-id="${esc(r.id || '')}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small>${encajeHtml(c, o)}</span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : c.id === propuesto ? '<em>Lo propone el socio</em>' : quiere(c) ? '<em>Le interesa</em>' : ''}</button></li>`).join('')}</ul>` : `<p>${vacio}</p>`}`;
 }
+export const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const cuantosSalen = (n, de) => (n === de ? `Los ${de} socios, el que mejor encaja primero.` : n ? `${n === 1 ? 'Encaja 1' : `Encajan ${n}`} de ${de}. Quita un filtro para ver más.` : `Ninguno de los ${de} encaja con todo. Quita un filtro.`);
 
 /** Elegir la empresa de un cliente: primero a quien le interesa, luego oficio, zona y valoración. */
 export function repartirModal(id) {
@@ -124,13 +133,11 @@ const pagina = (t, sub, cuerpo, der = '') => `<section class="page gestion"><div
 export function altas() {
   const us = nube.admin.usuarios;
   const pend = us.filter((u) => u.estado === 'pendiente');
-  const medias = us.filter((u) => u.estado === 'sin-alta' && !u.rol);
   const nuevos = us.filter((u) => u.estado === 'activo' && u.rol !== 'admin' && ficha(u.id) && u.alta && Date.now() - new Date(u.alta) < 30 * 864e5).sort((a, b) => b.alta.localeCompare(a.alta));
   return pagina('Altas', lleva('alta') ? 'Quien se apunta entra solo. Yo te aviso y, si algo huele mal, te lo dejo aquí.' : 'Quien se apunta espera a que tú le dejes entrar.',
     `${pend.length ? `<div class="ngrid">${pend.map(cartaAlta).join('')}</div>` : ''}
-    ${nuevos.length ? `<article class="neo block"><h2>Han entrado este mes</h2><p class="hint">Ya están dentro. No tienes que hacer nada.</p><ul class="adm-list flat al-l">${nuevos.map(haEntrado).join('')}</ul></article>` : pend.length ? '' : nada('users', 'Aún no ha entrado nadie', 'Manda el enlace a tu grupo. En cuanto alguien entre, te llega un correo y sale aquí.')}
-    ${altasEsperando().length ? `<article class="neo block"><h2>Les falta abrir su correo</h2><p class="hint">El asistente les ha preparado el alta. Si alguna se atasca, escríbele tú.</p><ul class="adm-list flat">${altasEsperando().map(esperando).join('')}</ul></article>` : ''}
-    ${medias.length ? `<article class="neo block"><h2>Se quedaron a medias</h2><p class="hint">Crearon la cuenta, pero aún no han rellenado su ficha.</p><ul class="adm-list flat">${medias.map((u) => `<li><div class="adm-main"><b>${esc(u.email)}</b></div></li>`).join('')}</ul></article>` : ''}`,
+    ${mediasHtml()}
+    ${nuevos.length ? `<article class="neo block"><h2>Han entrado este mes <em class="as-c">${nuevos.length}</em></h2><p class="hint">Ya están dentro. No tienes que hacer nada.</p><ul class="adm-list flat al-l">${nuevos.slice(0, 8).map(haEntrado).join('')}</ul>${nuevos.length > 8 ? `<details class="al-mas"><summary>Ver ${nuevos.length === 9 ? 'el que falta' : `los otros ${nuevos.length - 8}`}</summary><ul class="adm-list flat al-l">${nuevos.slice(8).map(haEntrado).join('')}</ul></details>` : ''}</article>` : pend.length ? '' : nada('users', 'Aún no ha entrado nadie', 'Manda el enlace a tu grupo. En cuanto alguien entre, te llega un correo y sale aquí.')}`,
     `<button class="btn" type="button" data-act="copiar-alta"><span>Copiar el enlace de alta</span><i class="chip">${icon('user', 15)}</i></button>`);
 }
 

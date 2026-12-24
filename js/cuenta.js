@@ -79,7 +79,7 @@ export function alta() {
         ${nube.correoMal ? `<h2>El correo no ha salido</h2>
         <p>Tu cuenta ya está creada con <b>${esc(u.email)}</b>. Solo falta mandarte el enlace para confirmarla.</p>` : `<h2>Mira tu correo</h2>
         <p>Te hemos enviado un enlace a <b>${esc(u.email)}</b>. Ábrelo y sigues desde ahí.</p>
-        <p class="hint">¿No lo ves? Mira en «Promociones» o en «Spam».</p>`}
+        <p class="hint">${nube.porGoogle ? 'Hoy se está apuntando mucha gente y este correo lo manda Google por nosotros. ' : ''}¿No lo ves? Mira en «Promociones» o en «Spam».</p>`}
         <p class="err" id="vf-err" role="alert" ${nube.correoMal ? '' : 'hidden'}>${esc(nube.correoMal)}</p>
         <div class="actions">${nube.correoMal ? btn('Enviármelo otra vez', 'type="button" data-act="reenviar"', 'lg block') : btn('Ya lo he confirmado', 'type="button" data-act="comprobar"', 'lg block')}</div>
         <div class="row center">

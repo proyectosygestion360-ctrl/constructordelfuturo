@@ -8,8 +8,6 @@ import { cartaAlta } from './admin.js';
 export const ui = { abierta: '', ver: '' };
 
 export const dudasNuevas = () => nube.admin.dudas.filter((d) => d.estado === 'nueva');
-/** Altas que ha preparado y que esperan a que la persona abra su correo. */
-export const altasEsperando = () => nube.admin.altas.filter((a) => a.estado === 'esperando');
 const n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
 
 const FIN = { obra: ['si', 'Pidió presupuesto'], alta: ['si', 'Pidió el alta'], duda: ['ojo', 'Dejó una duda'] };
@@ -62,7 +60,7 @@ function charla(c) {
 }
 
 export function asistente() {
-  const d = dudasNuevas(), e = altasEsperando(), s = semana(), todas = nube.admin.charlas;
+  const d = dudasNuevas(), s = semana(), todas = nube.admin.charlas;
   const contestadas = nube.admin.dudas.filter((x) => x.estado !== 'nueva').slice(0, 10);
   const tipos = [['', 'Todas', () => true], ['cliente', 'Buscan reforma', (c) => c.quien === 'cliente'], ['constructor', 'Constructores', (c) => c.quien === 'constructor'], ['sin', 'A medias', aMedias]];
   const l = todas.filter(tipos.find(([k]) => k === ui.ver)[2]);
@@ -83,14 +81,12 @@ export function asistente() {
       [d.length, d.length === 1 ? 'pregunta que no supe contestar' : 'preguntas que no supe contestar', d.length ? 'Contéstalas aquí arriba' : 'Nada pendiente'],
     ].map(([k, t, que, a]) => `<li>${a ? `<a href="#${a}">` : '<div>'}<b>${k}</b><span>${t}</span><small>${que}${a ? icon('arrow', 15) : ''}</small>${a ? '</a>' : '</div>'}</li>`).join('')}</ul>
     ${d.length ? '' : dudas}
-    ${e.length ? `<article class="neo block"><h2>Altas a medio camino</h2><p class="hint">Las he preparado yo. A cada una le falta abrir su correo y elegir contraseña.</p><ul class="adm-list flat">${e.map(esperando).join('')}</ul></article>` : ''}
     <article class="neo block"><h2>Quién ha hablado conmigo</h2>
       ${todas.length ? `<p class="hint">Cada fila es una persona que ha escrito en el chat de tu web. Tócala para leer lo que hablaron.</p><div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
         ${l.length ? `<ul class="as-l">${l.map(charla).join('')}</ul>` : '<p class="vacio">Ninguna de este tipo.</p>'}
         <p class="hint">A los 30 días se borran solas.</p>` : '<p class="hint">Cuando alguien me escriba en la web, lo verás aquí.</p>'}</article>
   </div></section>`;
 }
-export const esperando = (a) => `<li><div class="adm-main"><b>${esc(a.ficha?.nombre)}</b><small>${(a.ficha?.gremios || []).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(a.ficha?.zona)} · <a class="textlink" href="mailto:${esc(a.email)}">${esc(a.email)}</a> · ${ago(a.creada)}</small></div></li>`;
 
 /** El resumen del inicio del panel. */
 export function resumen() {

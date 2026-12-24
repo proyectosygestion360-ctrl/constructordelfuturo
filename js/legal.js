@@ -66,6 +66,7 @@ const T = {
         <p><b>Por qué podemos:</b> por nuestro interés legítimo en que la comunidad sea segura y seria (artículo 6.1.f del RGPD). Puedes oponerte y pedir que lo lea solo una persona.</p>
         <p><b>Lo que no pasa por ahí:</b> lo que escribes en una conversación ya abierta, tus contratos y lo que apuntas en tu calendario solo para ti.</p>
         <p><b>Cuánto se guarda:</b> lo que mandaste y la decisión, 90 días. Lo que se publica sigue publicado hasta que lo borres.</p>`],
+      ['Para saber si el club funciona', '<p>Si tienes cuenta, guardamos cuándo entraste por última vez, cuántas veces has vuelto y desde dónde llegaste (un buscador, una red social o un enlace del club). El administrador ve si te has presentado, si tienes foto, si vas a reuniones y si pasas o pides trabajos, para saber a quién echar una mano. Si empiezas el alta y no la terminas, te mandamos un recordatorio. Nos basamos en nuestro interés legítimo en que el club sirva para algo (artículo 6.1.f del RGPD). Puedes oponerte escribiéndonos.</p>'],
       ['Si escribes a una empresa desde su página web', `<p>Cada empresa del club puede tener su página dentro de esta web. Si pides presupuesto ahí, <b>tus datos los recibe esa empresa y el equipo del club</b>, nadie más. Sirven para que te llame por tu obra (artículo 6.1.b del RGPD). Se borran solos a los 24 meses.</p>`],
       ['Si firmas un contrato en la plataforma', `<p><b>Qué datos:</b> los que la ley pide para un contrato: nombre o razón social, NIF, domicilio, correo y quién firma. También las condiciones de la obra, los pagos y la prueba de la firma: día, hora, dirección IP y navegador.</p>
         <p><b>Para qué:</b> escribir el contrato, que lo firméis las dos partes, mandaros la copia y poder demostrar quién firmó y qué firmó.</p>
@@ -105,8 +106,9 @@ const T = {
           <li><span>Sesión de tu cuenta</span><b>Recuerda que has entrado para no pedirte la contraseña cada vez. La guarda el sistema de cuentas de Firebase (Google) en el almacenamiento del navegador hasta que sales.</b></li>
         </ul>`],
       ['Lo que no usamos', '<p>Ni Google Analytics, ni píxeles de redes sociales, ni cookies de publicidad. Las tipografías están alojadas en la propia web, sin llamar a servidores externos.</p>'],
+      ['Cómo contamos las visitas', '<p>Sumamos uno cada vez que alguien abre la web o el formulario de alta, y apuntamos si venía de un buscador, de una red social o de un enlace nuestro. Solo guardamos el total de cada día. No guardamos nada en tu navegador, ni tu dirección IP, ni nada que diga quién eres.</p>'],
       ['Cómo borrarlo', '<p>Al pulsar <b>Salir</b> se borra la sesión. También puedes borrar los datos de esta web desde la configuración de tu navegador.</p>'],
-      ['Si esto cambia', '<p>Si algún día añadimos analítica o cualquier cookie que no sea imprescindible, te pediremos permiso antes con un aviso claro, con la opción de rechazarla igual de fácil que de aceptarla.</p>'],
+      ['Si esto cambia', '<p>Si algún día añadimos cualquier cookie que no sea imprescindible, te pediremos permiso antes con un aviso claro, con la opción de rechazarla igual de fácil que de aceptarla.</p>'],
     ],
   },
 

@@ -39,6 +39,7 @@ const P = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   chat: '<path d="M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.6A7.5 7.5 0 1 1 20 12Z"/>',
+  medir: '<path d="M4 20.5h16"/><rect x="5" y="12" width="3.400" height="5.500" rx="1.200"/><rect x="10.300" y="7.500" width="3.400" height="10" rx="1.200"/><rect x="15.600" y="3.500" width="3.400" height="14" rx="1.200"/>',
   user: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/>',
   users: '<circle cx="9" cy="8.5" r="3.3"/><path d="M2.5 20c.8-3.6 3.3-5 6.5-5s5.7 1.4 6.5 5"/><path d="M16 5.6a3.3 3.3 0 0 1 0 5.8M18.5 15.4c1.6.7 2.6 2.2 3 4.6"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/>',
@@ -134,7 +135,7 @@ export function planBadge(c) {
 export function trustBadges(c) {
   const out = [];
   if (underReview(c.id)) out.push(`<span class="badge warn">En revisión</span>`);
-  else if (c.verified && !modo.real) out.push(`<span class="badge ok">${icon('shield', 13)}Verificado</span>`);
+  else if (c.verified) out.push(`<span class="badge ok">${icon('shield', 13)}${modo.real ? 'Comprobado por Alex' : 'Verificado'}</span>`);
   return out.join('');
 }
 

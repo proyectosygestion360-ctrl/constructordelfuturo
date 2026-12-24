@@ -15,7 +15,8 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 | Bloque | Qué haces |
 |---|---|
 | **Asistente** | Es tu asistente personal. Arriba, **Te toca decidir**: los trabajos que te mandan para que elijas quién los hace, quién quiere el trabajo de otro, quién quiere hablar con otro socio, las reuniones, y lo que ve raro en la comunidad, con su consejo y por qué. **Quién hace cada trabajo y quién habla con quién lo decides siempre tú**: no se pueden dejar en automático. Las publicaciones y los comentarios normales salen solos. Pulsa **Aprobar** o **Rechazar** (con el motivo). Debajo, **Qué hago yo solo**: enciende o apaga lo que quieras dejar en sus manos. Lo que no vea claro te lo pasa siempre. También están las dudas de la web y todas las conversaciones. |
-| **Altas** | Entran solas. Aquí ves quién ha entrado y puedes quitarle. Las pocas que huelen mal se quedan esperando a que tú decidas. |
+| **Altas** | Entran solas. Arriba salen los que se han quedado a medias, con lo que les falta y un botón para recordárselo por correo. Debajo, quién ha entrado; puedes quitarle. Las pocas que huelen mal se quedan esperando a que tú decidas. |
+| **Cómo va** | El club en números: cuántos empiezan el alta y cuántos llegan a entrar, qué hacen dentro (toca una línea y ves quién falta), cómo van los trabajos, qué oficios tienes, cuánta gente abre la web y desde dónde, y los correos del día. |
 | **Clientes** | Los presupuestos que piden los clientes desde la web o el chat. Cada uno llega ya filtrado: **Listo para llamar**, **Le falta algo** (con lo que hay que preguntarle) o **Solo mira**. Debajo salen los tres socios que mejor encajan: pulsa **Elegir** en uno y recibe el teléfono del cliente. Si dudas, **Preguntar a socios**. Si es una broma, **Descartar**. |
 | **Obras** | Todos los contratos, en qué paso va cada uno y su PDF. |
 | **Peticiones de plan** | Socios que piden pasar a Premium o VIP. Cuando hayas cobrado, pulsa **Activar plan**. El cobro con tarjeta automático llega en la fase 2. |
@@ -38,6 +39,12 @@ Cuando un socio quiere pasar una obra, no se publica: te llega a ti. En **Asiste
 Si lo habéis hablado por teléfono, elige directamente: te pregunta si ya lo habéis hablado y sigue. Los porcentajes los paga quien hace el trabajo, sobre lo que cobra sin IVA. Si alguno no se lleva nada, pon 0.
 
 Cuando alguien pide un trabajo de la comunidad te llega a ti: puedes **Dárselo** o dejar antes **Que hablen**. Si te equivocas, abre el trabajo y pulsa **Cambiar empresa o porcentajes**. Se puede hasta que los dos firmen el contrato. En **Obras** ves lo que le toca al club de cada contrato.
+
+### Elegir a quién
+
+La lista de socios sale ya filtrada: los del oficio, que llegan al pueblo y tienen hueco. Si alguien ha dicho que lo quiere, sale primero. Los filtros se suman: toca uno para quitarlo o ponerlo. Debajo de cada nombre ves si es su oficio, si llega, si tiene hueco y cuántas obras del club lleva. Si ya sabes a quién quieres, búscalo por su nombre.
+
+En la ficha de cada socio puedes marcar **Comprobado por ti** cuando hayas visto sus papeles y su seguro. Lo ven todos, y ese socio sube en la lista.
 
 ## Tus cartas a los nuevos
 
@@ -67,6 +74,12 @@ En **Inicio**, pulsa «Subir vídeo», elígelo del móvil (grabado en horizonta
 - Cada **cliente nuevo** te avisa y te dice en el asunto si está listo para llamar.
 - Cada **duda del chat** que no sabe contestar el asistente. Contéstala en **Asistente**, o responde al correo y le llega a esa persona.
 - Cada **petición de plan** te avisa para que cobres y la actives.
+
+### Si un día entra mucha gente
+
+El servicio de correos es gratis hasta 100 al día. Los de entrar, cambiar la contraseña y firmar contratos salen siempre primero. La bienvenida y los avisos esperan su turno y salen solos. Si aun así se llena, el correo para confirmar la cuenta lo manda Google. En **Cómo va** ves cuántos han salido hoy.
+
+Cuando entran muchos seguidos no te llega un correo por cada uno: como mucho uno cada dos horas, con todos los nombres.
 
 ## Para tener en cuenta
 

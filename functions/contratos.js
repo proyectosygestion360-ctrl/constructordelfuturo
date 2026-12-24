@@ -100,7 +100,7 @@ export const proponerContrato = onCall(conCorreo, async (req) => {
     return v;
   });
   const enlace = llave ? `${WEB_URL.value()}/contrato/#${o.cid}.${llave}` : enlaceSocio(o.cid);
-  await enviar({
+  await enviar({ urgente: true,
     a: o.b.email,
     adjuntos: await enPdf({ modelo: o.modelo, titulo: o.titulo, a, b: o.b, texto: cuerpo, firmas: {} }),
     asunto: version > 1 ? `${a.nombre} ha corregido el contrato` : `${a.nombre} te manda el contrato de la obra`,
@@ -178,7 +178,7 @@ export const responderContrato = onCall(conCorreo, async (req) => {
       tx.update(ref, { estado: 'cambios', comentario, actualizado: ahora() });
       await marcarObra(tx, c, ref.id, 'cambios');
     });
-    await enviar({ a: c.a.email, asunto: `${c.b.nombre} pide un cambio en el contrato`, html: plantilla({ titulo: 'Te piden un cambio', parrafos: [`«${esc(comentario)}»`, 'Corrígelo y se lo mandas otra vez.'], boton: { texto: 'Corregir el contrato', url: enlaceSocio(ref.id) } }) });
+    await enviar({ urgente: true, a: c.a.email, asunto: `${c.b.nombre} pide un cambio en el contrato`, html: plantilla({ titulo: 'Te piden un cambio', parrafos: [`«${esc(comentario)}»`, 'Corrígelo y se lo mandas otra vez.'], boton: { texto: 'Corregir el contrato', url: enlaceSocio(ref.id) } }) });
     await auditar(quien, 'contrato-cambios', { id: ref.id });
     return { ok: true, estado: 'cambios' };
   }
@@ -197,7 +197,7 @@ export const responderContrato = onCall(conCorreo, async (req) => {
     await marcarObra(tx, v, ref.id, 'aceptado');
     return { nombre: b.nombre, huella: h };
   });
-  await enviar({ a: c.a.email, asunto: `${r.nombre} ha firmado. Faltas tú`, html: plantilla({ titulo: 'Falta tu firma', parrafos: [`<b>${esc(r.nombre)}</b> ha firmado el contrato. Míralo una última vez y firma tú. Hasta entonces no está cerrado.`], boton: { texto: 'Firmar el contrato', url: enlaceSocio(ref.id) } }) });
+  await enviar({ urgente: true, a: c.a.email, asunto: `${r.nombre} ha firmado. Faltas tú`, html: plantilla({ titulo: 'Falta tu firma', parrafos: [`<b>${esc(r.nombre)}</b> ha firmado el contrato. Míralo una última vez y firma tú. Hasta entonces no está cerrado.`], boton: { texto: 'Firmar el contrato', url: enlaceSocio(ref.id) } }) });
   await auditar(quien, 'contrato-firma-b', { id: ref.id, huella: r.huella });
   return { ok: true, estado: 'aceptado' };
 });
@@ -226,7 +226,7 @@ export const firmarContrato = onCall(conCorreo, async (req) => {
     nota: `Huella del texto: ${c.huella}`,
   });
   await Promise.all([[c.a, c.b, enlaceSocio(ref.id)], [c.b, c.a, c.b.uid ? enlaceSocio(ref.id) : '']]
-    .map(([a, otro, url]) => enviar({ a: a.email, asunto: `Contrato firmado: ${c.titulo}`, html: copia(otro.nombre, url), responderA: otro.email, adjuntos })));
+    .map(([a, otro, url]) => enviar({ urgente: true, a: a.email, asunto: `Contrato firmado: ${c.titulo}`, html: copia(otro.nombre, url), responderA: otro.email, adjuntos })));
   await auditar(quien, 'contrato-firmado', { id: ref.id, huella: c.huella });
   return { ok: true, estado: 'firmado' };
 });

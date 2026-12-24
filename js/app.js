@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=37';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=38';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -19,6 +19,7 @@ import { GREMIOS } from './data.js';
 import * as V from './views.js';
 import { leerCampos, alDia, llega } from './campos.js';
 import * as Pil from './pildoras.js';
+import * as M from './medidas.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
 import * as K from './contrato.js';
@@ -30,7 +31,7 @@ const view = $('#view');
 
 const fresh = () => ({
   socios: { q: '', gremio: '', zona: '', sistema: '', tipo: '', sort: 'reco', avail: false },
-  jobs: { q: '', kind: '', gremio: '', zona: '', mode: '' },
+  jobs: { q: '', kind: '', gremio: '', zona: '', mode: '', mios: false },
   posts: { cat: '' },
 });
 let filters = fresh();
@@ -45,7 +46,7 @@ let lastRoute = '';
 const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['confirmar', 'correo', 'cartas', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
-const EQUIPO = ['asistente', 'altas', 'registro', 'directorio'];
+const EQUIPO = ['asistente', 'altas', 'medidas', 'registro', 'directorio'];
 const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
@@ -85,7 +86,7 @@ function render() {
   if (EQUIPO.includes(route.name) && !staff()) return ir('panel');
   if (EQUIPO.includes(route.name)) T.tb.modo = 'club';
   // El asistente, las altas y el registro son solo de Alex.
-  if (['registro', 'asistente', 'altas'].includes(route.name) && nube.rol !== 'admin') return ir('panel');
+  if (['registro', 'asistente', 'altas', 'medidas'].includes(route.name) && nube.rol !== 'admin') return ir('panel');
   if (me()?.club && ['mi-ficha', 'mi-web', 'publicar'].includes(route.name)) return ir('panel');
   if (route.name === 'mi-web' && !R()) return ir('mi-ficha');
   if (me()?.club && route.name === 'socio' && route.id === state.me) return ir('panel');
@@ -141,6 +142,7 @@ function render() {
     obras: () => K.obras(),
     contrato: () => K.ver(route.id),
     clientes: () => (club ? A.clientes() : V.clientes()),
+    medidas: () => M.medidas(),
     altas: () => A.altas(),
     asistente: () => S.asistente(),
     confirmar: () => C.confirmar(),
@@ -326,6 +328,15 @@ function requireMe(backTo) {
  * Ejecuta una operación con el servidor: bloquea el botón mientras tanto
  * y, si falla, explica el motivo en el formulario o en un aviso.
  */
+/** La lista para elegir a quién dar un trabajo: los filtros se suman, y se puede buscar por el nombre. */
+function filtraReparto(h) {
+  const on = [...h.querySelectorAll('[data-ver][aria-pressed=true]')].map((b) => b.dataset.ver), q = A.sinTildes(h.querySelector('[data-rep-q]')?.value).trim(), l = [...h.querySelectorAll('li[data-es]')];
+  // Al buscar por el nombre no se aplican los filtros: si Alex sabe a quién quiere, tiene que salir.
+  l.forEach((x) => { x.hidden = q ? !x.dataset.q.includes(q) : !on.every((k) => x.dataset.es.split(' ').includes(k)); });
+  const n = l.filter((x) => !x.hidden).length;
+  h.querySelector('.rep-n').textContent = q && !n ? 'Nadie se llama así.' : A.cuantosSalen(n, l.length);
+}
+
 async function servidor(fn, { el, err } = {}) {
   const b = el?.tagName === 'FORM' ? el.querySelector('[type=submit]') : el;
   if (b?.disabled) return undefined;
@@ -523,10 +534,15 @@ const actions = {
   'barra-sig'() { G.barraUi.d += 1; G.barraUi.m = null; repintarBarra(1); },
   'ver-guia'() { cerrarPops(); closeModal(); if (location.hash !== '#panel') go('panel'); setTimeout(abrirGuia, 450); },
   'rep-ver'(el) {
-    el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el));
-    const v = el.dataset.ver;
-    el.closest('.reparto').querySelectorAll('li').forEach((l) => { l.hidden = !!v && !l.dataset.es.split(' ').includes(v); });
+    el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true');
+    filtraReparto(el.closest('.reparto'));
   },
+  async 'md-recordar'(el) {
+    const a = JSON.parse(el.dataset.a), r = await servidor(() => acc.recordar(a), { el });
+    if (r) toast(r.van ? (r.van === 1 ? 'Hecho. Le he mandado un correo de tu parte.' : `Hecho. Les he mandado un correo a los ${r.van}.`) : 'Ya se lo recordamos hoy. Mañana se puede otra vez.');
+  },
+  'md-ver'(el) { M.ui.abierto = M.ui.abierto === el.dataset.ver ? '' : el.dataset.ver; render(); },
+  'md-dias'(el) { M.ui.dias = Number(el.dataset.dias); render(); },
   'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
   async 'pt-si'(el) {
@@ -1394,6 +1410,11 @@ document.addEventListener('submit', (e) => {
 
 document.addEventListener('input', (e) => {
   const el = e.target;
+  if ('repQ' in el.dataset) return filtraReparto(el.closest('.reparto'));
+  if (el.dataset.comprobado) {
+    acc.comprobado(el.dataset.comprobado, el.checked).then(() => toast(el.checked ? 'Marcado. Ya sale en su ficha.' : 'Quitado de su ficha.'), (x) => { el.checked = !el.checked; toast(explicar(x)); });
+    return;
+  }
   if ('trato' in el.dataset) { TR.pintar(el.closest('.trato')); $('#tr-err').hidden = true; return; }
   if ('evbusca' in el.dataset) {
     const q = el.value.trim().toLowerCase();
@@ -1474,10 +1495,25 @@ function start(data) {
   render();
 }
 
+/** Cuántas veces se abre la web y cuántas el alta, y desde dónde. Una vez por visita, sin guardar nada en el navegador ni saber quién es. */
+function medirWeb() {
+  const hecho = {};
+  const mira = () => {
+    if (!nube.listo) return setTimeout(mira, 400);
+    if (nube.user) return undefined;
+    if (!hecho.visita) { hecho.visita = true; acc.apunta('visita'); }
+    if (!hecho.empezar && ['alta', 'confirmar'].includes(parse().name)) { hecho.empezar = true; acc.apunta('empezar'); }
+    return undefined;
+  };
+  mira();
+  addEventListener('hashchange', mira);
+}
+
 // Con base de datos real, arranca conectado; si no la hay, se queda la demo de siempre.
 arrancar(render).then((real) => {
   if (real) {
     render();
+    medirWeb();
     // En la web de fuera. Dentro de la plataforma no sale (lo esconde css/chat.css).
     montarChat({ pagina: 'inicio', llamar, origen: { pagina: 'inicio' }, nombres: { gremio: (id) => GREMIOS.find((g) => g.id === id)?.name || 'Obra' },
       titulo: 'Hola. ¿Qué necesitas?',

@@ -10,12 +10,13 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
-import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
+import { WEB_URL, enviar, plantilla, esc, NO_SALE, sinCupo } from './correo.js';
 import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
+import { sitio, alEntrar } from './medidas.js';
 import { HACER, pedir, socioActivo } from './aprobaciones.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
@@ -27,6 +28,7 @@ export { delegarTrabajo, negociarTrabajo } from './trabajos.js';
 export { mandarCartas, cartas } from './cartas.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 export { cambiarConversacion, avisarMensaje } from './conversaciones.js';
+export { apuntar, recordar, repartirCorreos } from './medidas.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -37,8 +39,10 @@ export const miSesion = onCall(async (req) => {
   const snap = await ref.get();
   const email = (a.token.email || '').toLowerCase();
   if (!snap.exists) {
-    await ref.set({ email, rol: null, plan: null, estado: 'sin-alta', creado: ahora(), avisos: { solicitudes: true, comunidad: true, reuniones: true } });
+    await ref.set({ email, rol: null, plan: null, estado: 'sin-alta', creado: ahora(), origen: sitio(req.data?.de), avisos: { solicitudes: true, comunidad: true, reuniones: true } });
   }
+  const entra = alEntrar(snap.data() || {}, a.token);
+  if (Object.keys(entra).length) await ref.update(entra);
   let data = (await ref.get()).data();
   if (a.token.email_verified && admins().includes(email) && data.rol !== 'admin') {
     await ref.update({ rol: 'admin', plan: data.plan || 'vip', estado: data.estado === 'sin-alta' ? 'activo' : data.estado });
@@ -69,7 +73,7 @@ export const enviarVerificacion = onCall(conCorreo, async (req) => {
   const codigo = new URL(await auth.generateEmailVerificationLink(a.token.email)).searchParams.get('oobCode');
   if (!codigo) throw new HttpsError('unavailable', NO_SALE);
   const sale = await enviar({
-    a: a.token.email,
+    urgente: true, a: a.token.email,
     asunto: 'Confirma tu correo · El Club del Constructor',
     html: plantilla({
       titulo: 'Confirma tu <b>correo</b>',
@@ -77,7 +81,8 @@ export const enviarVerificacion = onCall(conCorreo, async (req) => {
       boton: { texto: 'Confirmar mi correo', url: `${WEB_URL.value()}/#correo-${codigo}` },
     }),
   });
-  if (!sale) throw new HttpsError('unavailable', NO_SALE);
+  // Si hoy ya no caben más correos nuestros, la web se lo pide a Google, que tiene su propio buzón: nadie se queda fuera.
+  if (!sale) { if (await sinCupo()) return { porGoogle: true }; throw new HttpsError('unavailable', NO_SALE); }
   return { enviado: true };
 });
 
@@ -85,6 +90,7 @@ export const enviarVerificacion = onCall(conCorreo, async (req) => {
 export const recuperarClave = onCall(conCorreo, async (req) => {
   const email = String(req.data?.email || '').trim().toLowerCase();
   if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) throw new HttpsError('invalid-argument', 'Escribe un correo válido.');
+  if (await sinCupo()) return { porGoogle: true };
   // Como mucho un correo por minuto a la misma dirección.
   const freno = db.doc(`limites/clave-${createHash('sha256').update(email).digest('hex').slice(0, 32)}`);
   const ultimo = (await freno.get()).data()?.t?.toMillis?.() || 0;
@@ -94,7 +100,7 @@ export const recuperarClave = onCall(conCorreo, async (req) => {
   try { link = await auth.generatePasswordResetLink(email); } catch { return { ok: true }; }
   link = /[?&]lang=/.test(link) ? link.replace(/([?&])lang=[^&]*/, '$1lang=es') : `${link}&lang=es`;
   await enviar({
-    a: email,
+    urgente: true, a: email,
     asunto: 'Cambia tu contraseña · El Club del Constructor',
     html: plantilla({
       titulo: 'Elige una <b>contraseña nueva</b>',
@@ -231,7 +237,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
   await marcarCharla(d.charla, { resultado: 'obra', quien: 'cliente', nombre: contacto.nombre, solicitud: ref.id });
   // Al equipo le avisa filtrarCliente (asistente.js), que mira antes si está listo para llamar.
   await enviar({
-    a: contacto.email,
+    urgente: true, a: contacto.email,
     asunto: 'Hemos recibido tu obra · El Club del Constructor',
     html: plantilla({
       titulo: `Gracias, ${esc(contacto.nombre)}`,
@@ -249,7 +255,7 @@ export const nuevaSolicitud = onCall(conCorreo, async (req) => {
 /** El cliente ha escrito desde la web de esa empresa: se entera ella, y a él le queda copia de lo que ha pedido. */
 const avisarDirecta = async (e, obra, contacto) => Promise.all([
   correosDe([e.uid]).then(([to]) => enviar({
-    a: to, responderA: contacto.email,
+    urgente: true, a: to, responderA: contacto.email,
     asunto: `Te piden presupuesto desde tu web, en ${obra.zona}`,
     html: plantilla({
       titulo: 'Un cliente te escribe <b>desde tu web</b>',
@@ -258,7 +264,7 @@ const avisarDirecta = async (e, obra, contacto) => Promise.all([
     }),
   })),
   enviar({
-    a: contacto.email,
+    urgente: true, a: contacto.email,
     asunto: `${e.nombre} ha recibido tu obra`,
     html: plantilla({
       titulo: `Gracias, ${esc(contacto.nombre)}`,
@@ -362,7 +368,7 @@ export const interesaSolicitud = onCall(async (req) => {
 
 /** Al cliente se le dice siempre qué empresa le hemos elegido, y qué hacer si no va bien. */
 const avisarCliente = (contacto, nombre, uid, cambio) => enviar({
-  a: contacto.email,
+  urgente: true, a: contacto.email,
   asunto: cambio ? `Te hemos buscado otra empresa: ${nombre}` : `Ya tenemos empresa para tu obra: ${nombre}`,
   html: plantilla({
     titulo: cambio ? 'Te hemos buscado otra empresa' : 'Ya tenemos empresa para tu obra',
@@ -408,7 +414,7 @@ export const repartirSolicitud = onCall(conCorreo, async (req) => {
   await Promise.all([
     avisarCliente(contacto, nombre, para, antes.length > 0),
     ...nuevos.map((to) => enviar({
-      a: to,
+      urgente: true, a: to,
       asunto: `Tienes un cliente en ${obra.zona}`,
       html: plantilla({
         titulo: 'El club te ha elegido para un cliente',

@@ -7,17 +7,19 @@
 // Las pantallas no cambian: este archivo rellena el mismo `state` que usa la demo.
 import { state, modo } from './store.js';
 import { conLoMio } from './peticiones.js';
+import { deDonde } from './medidas.js';
 
 export const nube = {
   activa: false,     // hay base de datos real
   listo: false,      // ya sabemos si hay sesión
   user: null,        // cuenta de Firebase (correo, verificado)
   google: false,     // se puede entrar con Google (está encendido y este navegador lo permite)
+  porGoogle: false,  // el correo de confirmación lo ha mandado Google, no el club
   correoMal: '',     // por qué no salió el correo de confirmación, si no salió
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} },
+  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, metricas: [], correos: null },
   pildoras: [],      // los vídeos de Alex, en su orden
   peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
   pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
@@ -99,14 +101,14 @@ async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
-  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {} };
+  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, metricas: [], correos: null };
   nube.peticiones = []; nube.pildoras = [];
   nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
   if (u) {
     try {
-      const r = await llamar('miSesion');
+      const r = await llamar('miSesion', { de: deDonde() });
       if (r.refrescar) await u.getIdToken(true);
       const tok = await u.getIdTokenResult();
       nube.perfil = r; nube.rol = tok.claims.rol || ''; nube.plan = tok.claims.plan || 'gratis';
@@ -225,10 +227,12 @@ function escuchar() {
     const lista = (n, campo, max) => on(query(collection(db, n), orderBy(campo, 'desc'), limit(max)), (s) => {
       nube.admin[n] = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada), actualizada: iso(d.data().actualizada || d.data().creada) })); refrescar();
     });
-    lista('charlas', 'actualizada', 100); lista('dudas', 'creada', 60); lista('altas', 'creada', 40);
+    on(query(collection(db, 'metricas'), orderBy('dia', 'desc'), limit(400)), (s) => { nube.admin.metricas = s.docs.map((d) => d.data()); refrescar(); });
+    on(fb.doc(db, 'limites', 'correo'), (d) => { nube.admin.correos = d.data() || null; refrescar(); });
+    lista('charlas', 'actualizada', 100); lista('dudas', 'creada', 60); lista('altas', 'creada', 150);
     }
     on(collection(db, 'usuarios'), (s) => {
-      nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null }; });
+      nube.admin.usuarios = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, alta: x.alta ? iso(x.alta) : null, creado: x.creado ? iso(x.creado) : null }; });
       refrescar();
     });
     if (nube.rol === 'admin') {
@@ -381,6 +385,9 @@ async function subir(ruta, dataUrl) {
   return fb.getDownloadURL(ref);
 }
 
+/** El plan B de los correos: Google manda el suyo, con su enlace. */
+const googleManda = (d) => fetch(cuentas.replace(':update', ':sendOobCode'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Locale': 'es' }, body: JSON.stringify(d) }).then((r) => r.ok);
+
 const ts = () => fb.serverTimestamp();
 const uid = () => nube.user.uid;
 
@@ -402,9 +409,19 @@ export const acc = {
   },
   entrar: (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass),
   salir: () => fb.signOut(auth),
-  recuperar: (email) => llamar('recuperarClave', { email }),
+  // Si hoy ya no caben más correos del club, lo manda Google desde su propio buzón. Nadie se queda sin entrar.
+  async recuperar(email) {
+    const r = await llamar('recuperarClave', { email });
+    if (r?.porGoogle) await googleManda({ requestType: 'PASSWORD_RESET', email });
+    return r;
+  },
   async reenviar() {
-    try { await llamar('enviarVerificacion'); nube.correoMal = ''; } catch (e) { nube.correoMal = e?.code === 'functions/unavailable' ? explicar(e) : 'No hemos podido mandarte el correo. Espera un minuto y pulsa «Enviármelo otra vez».'; throw e; } finally { refrescar(); }
+    try {
+      const r = await llamar('enviarVerificacion');
+      nube.porGoogle = !!r?.porGoogle;
+      if (r?.porGoogle && !(await googleManda({ requestType: 'VERIFY_EMAIL', idToken: await auth.currentUser.getIdToken() }))) throw { code: 'google' };
+      nube.correoMal = '';
+    } catch (e) { nube.correoMal = e?.code === 'functions/unavailable' ? explicar(e) : 'No hemos podido mandarte el correo. Espera un minuto y pulsa «Enviármelo otra vez».'; throw e; } finally { refrescar(); }
   },
   /** Confirma el correo con el código del enlace. Dice si además hay sesión abierta en este navegador. */
   async confirmarCorreo(oobCode) {
@@ -528,6 +545,9 @@ export const acc = {
   comunidadVista: (t) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.comunidadVista': t }).catch((e) => console.warn('avisos', e.code)),
   guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
 
+  apunta: (que) => { if (!emulado || /probar-medidas/.test(location.search)) llamar('apuntar', { que, de: deDonde() }).catch(() => {}); },
+  recordar: (a) => llamar('recordar', { a }),
+  comprobado: (id, si) => fb.updateDoc(fb.doc(db, 'socios', id), { verificado: si }),
   cartas: () => llamar('cartas', { accion: 'ver' }),
   bajaCartas: (llave) => llamar('cartas', { accion: 'baja', llave }),
   quiereCartas: (si) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.cartas': si }),

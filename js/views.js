@@ -1,5 +1,6 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
 import { esperando } from './peticiones.js';
+import { encaje, paraMi } from './encaje.js';
 import { tratoHtml } from './trato.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
@@ -156,7 +157,7 @@ export function socioCard(c) {
 export function jobCard(j) {
   const c = company(j.by);
   return `<a class="card job" href="#trabajo-${j.id}">
-      <div class="top">${kindChip(j)}<span class="when">${j.status !== 'abierto' ? statusChip(j) : ago(j.date)}</span></div>
+      <div class="top">${j.status === 'abierto' && j.by !== state.me && paraMi(me(), j) ? '<span class="kind tuyo">De lo tuyo</span>' : kindChip(j)}<span class="when">${j.status !== 'abierto' ? statusChip(j) : ago(j.date)}</span></div>
       <h3>${esc(j.title)}</h3>
       <ul class="facts">
         <li>${icon('pin', 15)}${place(j)}</li>
@@ -587,6 +588,7 @@ export function socio(id) {
           <div class="p-actions">${actions}</div>
         </div>
       </div>
+      ${soyAlex() && !mine ? `<label class="neo comprob" for="p-comp"><input id="p-comp" type="checkbox" ${c.verified ? 'checked' : ''} data-comprobado="${c.id}"><i></i><span><b>Comprobado por ti</b><small>Márcalo cuando hayas visto sus papeles y su seguro. Lo ven todos en su ficha y sube cuando eliges a quién dar un trabajo.</small></span></label>` : ''}
       ${underReview(c.id) ? `<p class="alert">${icon('shield', 18)}Este socio está en revisión: su media no llega a 3 estrellas. El club revisa si cumple el decálogo.</p>` : ''}
       <div class="p-grid">
         <div class="p-main">
@@ -635,10 +637,11 @@ export function filterJobs(f) {
       if (f.gremio && j.gremio !== f.gremio) return false;
       if (f.zona && j.zona !== f.zona) return false;
       if (f.mode && j.mode !== f.mode) return false;
+      if (f.mios && !paraMi(me(), j)) return false;
       if (q && ![j.title, j.desc, j.zona, gremio(j.gremio).name].join(' ').toLowerCase().includes(q)) return false;
       return true;
     })
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => paraMi(me(), b) - paraMi(me(), a) || b.date.localeCompare(a.date));
 }
 
 export function jobsResults(f) {
@@ -663,6 +666,7 @@ export function trabajos(f) {
       </header>
       <div class="filters glass" role="search">
         <div class="seg" role="group" aria-label="Tipo de trabajo">${seg}</div>
+        ${me() && !me().club ? `<label class="switch" for="j-mios"><input id="j-mios" type="checkbox" ${f.mios ? 'checked' : ''} data-filter="jobs" data-key="mios"><i></i>Solo de lo mío</label>` : ''}
         <label class="field search" for="j-q">${icon('search', 18)}<input id="j-q" type="search" placeholder="Baño, chalet, oficiales…" value="${esc(f.q)}" data-filter="jobs" data-key="q" autocomplete="off"></label>
         <label class="sr" for="j-gremio">Oficio</label>
         <select id="j-gremio" data-filter="jobs" data-key="gremio">${opt(GREMIOS, f.gremio, 'Todos los oficios')}</select>
@@ -694,6 +698,11 @@ const aAlex = () => (R() && state.alex && state.alex !== state.me ? `<button cla
 /* =========================================================
    Detalle de un trabajo
    ========================================================= */
+/** Antes de pedirlo: si no es de lo suyo o no llega, se le dice. Puede pedirlo igual, pero que lo explique o arregle su ficha. */
+const noEncaja = (u, j) => {
+  const l = encaje(u, j).filter(([si, t]) => !si && /^No |^Sin hueco/.test(t)).map(([, t]) => (/^No tiene/.test(t) ? `no pone que hagas ${gremio(j.gremio).name.toLowerCase()}` : /^No llega/.test(t) ? `no pone que llegues a ${j.zona}` : 'pone que no tienes hueco'));
+  return l.length ? `<p class="hint ojo-f">${icon('eye', 16)}<span>En tu ficha ${l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l.at(-1)}` : l[0]}. Alex lo ve. Si no es así, <a class="textlink" href="#mi-ficha">cámbialo ahora</a>.</span></p>` : '';
+};
 export function trabajo(id) {
   const j = job(id);
   if (!j) return notFound('Ese trabajo ya no está', '#trabajos', 'Ver los trabajos');
@@ -748,6 +757,7 @@ export function trabajo(id) {
       ${hablarBtn(c)}`;
   } else {
     side = `<h2>${R() && j.invited === u?.id ? 'Han pensado en ti' : '¿Lo puedes hacer?'}</h2>
+      ${noEncaja(u, j)}
       <form data-form="apply" data-job="${j.id}" novalidate>
         <label for="ap-msg">${R() ? 'Dile a Alex por qué eres el adecuado' : 'Cuéntale por qué eres la empresa adecuada'}</label>
         <textarea id="ap-msg" name="msg" rows="4" placeholder="Cuándo puedes empezar, obras parecidas que has hecho…" required></textarea>

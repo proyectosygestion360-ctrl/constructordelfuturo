@@ -34,6 +34,7 @@
       "docs/**",
       "package*.json",
       "scripts/**",
+      "next/**",
       "config/**",
       ".github/**"
     ],

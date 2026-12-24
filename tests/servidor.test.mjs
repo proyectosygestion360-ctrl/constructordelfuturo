@@ -820,3 +820,61 @@ test('las cartas de Alex: una cada vez, solo si hacen falta, y se paran con un t
   await n.call('cartas', { accion: 'baja', llave: `${n.uid}.${(await u()).llaveCartas}` });
   assert.deepEqual([(await u()).avisos.cartas, await manda(14)], [false, []]);
 });
+
+test('si se acaban los correos del día nadie se queda fuera: lo urgente pasa y lo demás hace cola', async () => {
+  const cupo = D.doc('limites/correo'), hoy = new Date().toISOString().slice(0, 10), cola = async () => (await D.collection('cola').get()).size;
+  const lleva = (usados) => cupo.set({ dia: hoy, usados, tope: 100 }, { merge: true });
+  try {
+    await D.recursiveDelete(D.collection('cola'));
+    await lleva(80);
+    const n = await como('tope@x.test');
+    await n.call('miSesion', { de: 'whatsapp' });
+    await n.call('completarAlta', ficha('Obras con Cola'));
+    const esperan = await cola();
+    assert.ok(esperan > 0, 'la bienvenida hace cola');
+    assert.ok((await D.collection('cola').get()).docs.some((d) => d.data().a[0] === 'tope@x.test' && d.data().adjuntos.length === 1), 'con su PDF dentro');
+    assert.equal((await cupo.get()).data().esperan, esperan);
+    const sin = await como('tope2@x.test', { verified: false });
+    await sin.call('miSesion');
+    assert.deepEqual(await sin.call('enviarVerificacion'), { enviado: true }, 'lo que alguien espera sale antes');
+    assert.deepEqual([(await admin.call('recordar', { accion: 'reloj', hora: 12 })).van, await cola()], [0, esperan], 'de día no se gasta lo que hace falta para las altas');
+    await lleva(100);
+    const sin3 = await como('tope3@x.test', { verified: false });
+    await sin3.call('miSesion');
+    assert.deepEqual(await sin3.call('enviarVerificacion'), { porGoogle: true }, 'sin sitio, lo manda Google');
+    assert.deepEqual(await sin3.call('recuperarClave', { email: 'tope@x.test' }), { porGoogle: true });
+    await lleva(10);
+    assert.deepEqual([(await admin.call('recordar', { accion: 'reloj', hora: 12 })).quedan, await cola()], [0, 0], 'al día siguiente sale todo');
+  } finally { await cupo.delete(); await D.recursiveDelete(D.collection('cola')); }
+});
+
+test('lo que se mide: visitas sin nombre, cuántas veces vuelve cada socio y un empujón a quien se queda a medias', async () => {
+  const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }), met = D.doc(`metricas/${dia}`);
+  await met.delete();
+  const nadie = async (d) => (await fetch(`http://127.0.0.1:5001/${P}/europe-southwest1/apuntar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: d }) })).json();
+  await nadie({ que: 'visita', de: 'grupo' }); await nadie({ que: 'visita', de: 'cosa-rara' }); await nadie({ que: 'empezar', de: 'grupo' });
+  assert.ok((await nadie({ que: 'borrar' })).error);
+  assert.deepEqual((await met.get()).data(), { dia, visitas: 2, empiezan: 1, de: { grupo: 1, otra: 1 }, deAlta: { grupo: 1 } });
+
+  const m = await como('medias@x.test'), u = async () => (await D.doc(`usuarios/${m.uid}`).get()).data();
+  await m.call('miSesion', { de: 'instagram' });
+  assert.equal((await u()).origen, 'instagram');
+  await m.call('miSesion', { de: 'google' });
+  assert.deepEqual([(await u()).origen, (await u()).veces, (await u()).correoOk], ['instagram', 1, true], 'el origen no cambia y recargar no es volver');
+  await D.doc(`usuarios/${m.uid}`).update({ ultima: Timestamp.fromMillis(Date.now() - 36e5) });
+  await m.call('miSesion');
+  assert.equal((await u()).veces, 2);
+
+  await falla(m.call('recordar', { a: [{ tipo: 'cuenta', id: m.uid }] }), 'permission-denied');
+  const toca = { a: [{ tipo: 'cuenta', id: m.uid }] };
+  assert.deepEqual([(await admin.call('recordar', toca)).van, (await admin.call('recordar', toca)).van], [1, 0], 'como mucho uno al día');
+  await D.doc(`usuarios/${m.uid}`).update({ creado: Timestamp.fromMillis(Date.now() - 20 * 36e5) });
+  assert.equal((await admin.call('recordar', { accion: 'reloj', hora: 12 })).recordados, 0, 'a quien ya se lo recordó Alex no se le repite');
+
+  const pide = await (await fetch(`http://127.0.0.1:5001/${P}/europe-southwest1/pedirAlta`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: ficha('Chat a Medias', { email: 'chatmedias@x.test' }) }) })).json();
+  assert.ok(!pide.error, JSON.stringify(pide));
+  const de = async () => (await D.collection('altas').where('email', '==', 'chatmedias@x.test').get()).docs, [antes] = await de();
+  assert.equal((await admin.call('recordar', { a: [{ tipo: 'chat', id: antes.id }] })).van, 1);
+  const [luego, ...mas] = await de();
+  assert.ok(luego.id !== antes.id && !mas.length && luego.data().recordado, 'enlace nuevo y el de antes ya no vale');
+});
