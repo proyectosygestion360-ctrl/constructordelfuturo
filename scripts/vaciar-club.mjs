@@ -11,7 +11,7 @@ const { getStorage } = require('firebase-admin/storage');
 const P = process.env.PROJECT, CUBO = process.env.CUBO || `${P}.firebasestorage.app`;
 initializeApp({ projectId: P, storageBucket: CUBO });
 const db = getFirestore(), auth = getAuth(), cubo = getStorage().bucket();
-const di = (t, v) => console.log(`::notice title=${t}::${v}`);
+const di = (t, v) => console.log(`» ${t}: ${v}`);
 
 const cuentas = [];
 for (let pag; ;) { const r = await auth.listUsers(1000, pag); cuentas.push(...r.users); pag = r.pageToken; if (!pag) break; }
@@ -28,6 +28,13 @@ for (const c of cols) {
   const cuenta = (k) => Object.entries(s.docs.reduce((n, d) => { const v = d.data()[k]; if (typeof v === 'string' && v.length < 20) n[v] = (n[v] || 0) + 1; return n; }, {})).map(([v, n]) => `${v} ${n}`).join(', ');
   di(c.id, `${s.size} (${suyos} de administración)${['trabajos', 'contratos', 'solicitudes', 'usuarios', 'pildoras'].includes(c.id) ? ` · ${cuenta('estado')}` : ''}`);
 }
+// ¿Es de prueba? Se mira sin escribir ningún dato: si el correo es de una de las cuentas o si lo dice el texto.
+const correos = new Set(cuentas.map((u) => u.email));
+for (const d of (await db.collection('solicitudes').get()).docs) {
+  const c = (await d.ref.collection('privado').doc('contacto').get()).data() || {}, t = JSON.stringify([d.data(), c]).toLowerCase();
+  di('Petición de cliente', `correo de una cuenta del club: ${correos.has(c.email) ? 'sí' : 'no'} · pone prueba o test: ${/prueba|test|asdf/.test(t) ? 'sí' : 'no'} · días: ${Math.round((Date.now() - d.createTime.toMillis()) / 864e5)} · empresas que la han cogido: ${(d.data().tomadaPor || []).length}`);
+}
+for (const u of cuentas) if (u.uid !== JEFE) di('Otra cuenta', `creada hace ${Math.round((Date.now() - Date.parse(u.metadata.creationTime)) / 36e5)} h · última entrada hace ${Math.round((Date.now() - Date.parse(u.metadata.lastSignInTime)) / 36e5)} h`);
 const [arch] = await cubo.getFiles();
 const carpetas = arch.reduce((n, f) => { const [a, b] = f.name.split('/'); const k = b === JEFE ? `${a} de administración` : a; n[k] = (n[k] || 0) + 1; return n; }, {});
 di('Archivos', Object.entries(carpetas).map(([k, n]) => `${k} ${n}`).join(', ') || 'ninguno');
