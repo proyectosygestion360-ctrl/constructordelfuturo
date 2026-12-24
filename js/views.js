@@ -42,7 +42,7 @@ const kindChip = (j) =>
     : `<span class="kind pers">${icon('users', 14)}Busco personal</span>`;
 const statusChip = (j) =>
   ({ abierto: '<span class="st open">Abierto</span>', asignado: '<span class="st busy">Asignado</span>', terminado: '<span class="st done">Terminado</span>' }[j.status]);
-const planTag = (id) => (id === 'gratis' ? '<span class="ptag free">Gratis</span>' : `<span class="ptag paid">${icon('crown', 12)}${planName(id)}</span>`);
+const planTag = (id) => (id === 'gratis' ? '<span class="ptag free">Gratis</span>' : `<span class="ptag ${id}">${id === 'vip' ? icon('crown', 12) : ''}${planName(id)}</span>`);
 
 /** Solicitudes de clientes que el socio puede ver ahora mismo con su plan. */
 export const openReqs = () => state.clientReqs.filter((r) => r.takers.length < MAX_TAKERS);
@@ -397,7 +397,7 @@ export function landing() {
 }
 
 // Cada mención a BASIS enlaza a su web, por si alguien quiere ir a verlo.
-const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener">BASIS<i aria-hidden="true">↗</i></a>');
+const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener"><img src="img/web/basis-cabeza.webp" width="122" height="132" alt="">BASIS</a>');
 
 function plansSection(onLanding) {
   const u = me();
@@ -438,7 +438,7 @@ export function planes() {
     <div class="wrap">
       <header class="sec-h"><h2>Qué entra en <mark>cada plan</mark></h2></header>
       <div class="neo matrix-box"><table class="matrix">
-        <thead><tr><th scope="col">Lo que tienes</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
+        <thead><tr><th scope="col">Lo que tienes</th><th scope="col">${planTag('gratis')}</th><th scope="col">${planTag('premium')}</th><th scope="col">${planTag('vip')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </div>
@@ -857,7 +857,9 @@ export function publicidad(corta) {
   const linea = (t, e, c = '') => `<p class="${c}"><span>${t}</span><b>${e}</b></p>`;
   return `<section class="pub ancha" aria-labelledby="pub-h">
       <header class="pub-h"><div><p class="pub-t"><span class="v">${icon('crown', 13)}Plan VIP</span><span>Próximamente</span></p>
-        <h2 id="pub-h">Te pasamos clientes. <em>Te quitamos papeleo.</em></h2></div>${aviso}</header>
+        <h2 id="pub-h">Te pasamos clientes. <em>Te quitamos papeleo.</em></h2>${aviso}</div>
+        <figure class="pub-a"><img src="img/web/alex-avatar.webp" width="820" height="1190" alt="Alex Castells, fundador del club, dibujado como constructor">
+          <span class="ch a" aria-hidden="true"><i>${icon('users', 16)}</i>Cliente filtrado</span><span class="ch b" aria-hidden="true"><i>${icon('doc', 16)}</i>Presupuesto listo</span><span class="ch c" aria-hidden="true"><i>${icon('hammer', 16)}</i>Obra al día</span></figure></header>
       <ol>
         ${bloque('users', 'Clientes ya filtrados', 'Nuestra IA, ya entrenada, habla antes con ellos. No pierdes tiempo con quien solo mira.',
     linea('Qué obra quiere', icon('check', 15), 'si') + linea('Dónde y cuándo', icon('check', 15), 'si') + linea('Cuánto quiere gastar', icon('check', 15), 'si') + '<strong>Te lo pasamos a ti</strong>')}
@@ -1271,12 +1273,12 @@ export function clientes() {
   const list = [...state.clientReqs].sort((a, b) => b.date.localeCompare(a.date));
   const mine = list.filter((r) => r.takers.includes(u.id)).length;
   const gate = lvl < 1
-    ? `<div class="gate">
+    ? `<div class="gate premium">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <span class="ic">${icon('lock', 26)}</span>
-        <div><h2>Las solicitudes de clientes son del plan <em>Premium</em></h2>
+        <div><h2>Las solicitudes de clientes son del plan ${planTag('premium')}</h2>
           <p>El club elige una sola empresa para cada cliente. Si te toca, no compites con nadie.</p></div>
-        ${linkBtn('Ver planes', '#planes', 'lg')}
+        ${linkBtn('Ver planes', '#planes', 'lg negro')}
       </div>`
     : `<ul class="tiles three">
         <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>

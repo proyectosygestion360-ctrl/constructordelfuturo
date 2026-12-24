@@ -172,7 +172,7 @@ export const PLANS = [
   },
   {
     id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', lema: 'Clientes solo para ti', sub: 'Te llegan ya filtrados. Y te quitas papeleo.', pronto: true,
-    intro: 'Con BASIS, la IA para constructores:',
+    intro: 'Con la IA de BASIS:',
     caja: [
       ['users', 'Clientes ya filtrados', 'Nuestra IA habla antes con ellos.'],
       ['doc', 'Presupuestos con IA', 'Con tu propio libro de precios.'],
