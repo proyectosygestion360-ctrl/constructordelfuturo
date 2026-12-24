@@ -3,14 +3,30 @@ import Motor from './Motor';
 import { TIPOS, OTROS, FAQ } from '../datos/obras';
 import { WEB, CLUB } from '../datos/web';
 import { ZONAS } from '../club/data.js';
+import { SABER, F } from '../club/saber.js';
+
+const GUIAS = [['precio-reforma-mallorca', 'Cuánto cuesta una reforma'], ['permiso-obra-mallorca', 'Qué permiso necesitas'], ['iva-reforma-vivienda', 'IVA del 10 % o del 21 %'], ['elegir-empresa-reformas', 'Cómo elegir la empresa']];
+
+/** Lo que cambia de una obra a otra: precio que se publica (con su fuente), qué lo encarece y el permiso. */
+function Saber({ t }) {
+  const s = SABER[t.slug], [n, u] = F[s.fuente];
+  return (
+    <section className="s saber"><div className="w">
+      <h2>Lo que tienes que <b>saber</b></h2>
+      <div className="sb"><div className="sb-p"><h3>Cuánto cuesta</h3><b>{s.precio.replace(/ €/g, '\u00a0€')}</b><p>{s.nota}</p><small>Precio orientativo publicado por <a href={u} target="_blank" rel="noopener">{n}</a>. No es un presupuesto del club.</small></div>
+        <div><h3>Qué sube el precio</h3><ul>{s.sube.map((x) => <li key={x}>{x}</li>)}</ul><a className="lk" href="/guias/precio-reforma-mallorca/">Ver todos los precios <Icono n="flecha" t={17} /></a></div>
+        <div><h3>El permiso</h3><p>{s.permiso}</p><a className="lk" href="/guias/permiso-obra-mallorca/">Qué permiso necesitas <Icono n="flecha" t={17} /></a></div></div>
+    </div></section>
+  );
+}
 
 const foto = (f) => `/img/web/reformas/${f}.webp`;
 const direccion = (t) => `${WEB}/reformas/${t ? `${t.slug}/` : ''}`;
 const textos = (t) => ({
   h1: t ? t.h1 : 'Reformas y obras en Mallorca',
-  titulo: t ? `${t.h1} con una empresa de confianza` : 'Reformas en Mallorca con una empresa de confianza',
-  desc: t ? `${t.h1}. Cuéntanos ${t.de} en dos minutos. Elegimos por ti una empresa de la isla que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis.`
-    : 'Cuéntanos tu obra en dos minutos. Elegimos por ti una empresa de Mallorca que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis y sin compromiso.',
+  titulo: t ? `${t.h1} · Presupuesto gratis` : 'Reformas en Mallorca con empresas de confianza · Presupuesto gratis',
+  desc: t ? `${t.h1}. Cuéntanos ${t.de} y te elegimos una empresa de la isla que ha firmado 10 normas. Presupuesto gratis.`
+    : 'Cuéntanos tu obra en dos minutos y te elegimos una empresa de Mallorca que ha firmado 10 normas. Presupuesto gratis y sin compromiso.',
 });
 
 export function metadatos(t) {
@@ -68,7 +84,7 @@ export default function PaginaReformas({ t }) {
     <>
       <script dangerouslySetInnerHTML={{ __html: `document.body.dataset.tipo=${JSON.stringify(t ? t.slug : '')}` }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={json(datosBuscadores(t, faq))} />
-      <header className="rn"><Marca aria={`${CLUB}, inicio`} /><a className="rn-c" href="/#alta">Soy constructor</a><button className="rn-b" type="button" data-pedir="">Pedir presupuesto</button></header>
+      <header className="rn"><Marca aria={`${CLUB}, inicio`} /><a className="rn-c" href="/constructores/">Soy constructor</a><button className="rn-b" type="button" data-pedir="">Pedir presupuesto</button></header>
       <main>
         <section className="hero" aria-label="Pide presupuesto">
           <div className="diapos">{TIPOS.map((x) => (
@@ -103,6 +119,8 @@ export default function PaginaReformas({ t }) {
               <a className="lk" href="/#decalogo">Leer las 10 normas <Icono n="flecha" t={17} /></a></div></div>
         </div></section>
 
+        {t && <Saber t={t} />}
+
         <section className="s tipos"><div className="w">
           <h2>{t ? <>Otras <b>obras</b></> : <>¿Qué quieres <b>hacer</b>?</>}</h2>
           <div className="tg">{TIPOS.filter((x) => x !== t).map((x) => (
@@ -115,11 +133,14 @@ export default function PaginaReformas({ t }) {
           <div>{faq.map(([q, a]) => <details key={q}><summary>{q}<i><Icono n="mas" t={18} /></i></summary><p>{a}</p></details>)}</div>
         </div></section>
 
+        <section className="s guias"><div className="w"><h2>Antes de <b>empezar</b></h2>
+          <div className="gx">{GUIAS.map(([s, n]) => <a key={s} href={`/guias/${s}/`}><b>{n}</b><i><Icono n="flecha" t={18} /></i></a>)}</div></div></section>
+
         <section className="fin"><img src={foto(t ? t.foto : 'nueva')} alt="" loading="lazy" width="1360" height="768" /><div><h2>Cuéntanos {tuObra}.</h2><p>Dos minutos. Gratis. Sin compromiso.</p><button className="bt" type="button" data-pedir="">Pedir presupuesto <Icono n="flecha" /></button></div></section>
       </main>
       <footer className="pie"><div className="w"><Marca />
         <nav aria-label="Pie">{TIPOS.map((x) => <a key={x.slug} href={`/reformas/${x.slug}/`} data-ir="">{x.corto}</a>)}</nav>
-        <nav className="lg" aria-label="Legal"><a href="/#aviso-legal">Aviso legal</a><a href="/#privacidad">Privacidad</a><a href="/#cookies">Cookies</a><a href="/#alta">¿Eres constructor? Entra gratis</a></nav>
+        <nav className="lg" aria-label="Legal"><a href="/#aviso-legal">Aviso legal</a><a href="/#privacidad">Privacidad</a><a href="/#cookies">Cookies</a><a href="/guias/">Guías</a><a href="/constructores/">¿Eres constructor?</a></nav>
         <small>Las fotos son de ejemplo, para enseñar cada tipo de obra.</small></div></footer>
       <button className="fijo" type="button" data-pedir="">Pedir presupuesto gratis <Icono n="flecha" t={19} /></button>
       <dialog className="ficha" aria-label="Pide tu presupuesto" />

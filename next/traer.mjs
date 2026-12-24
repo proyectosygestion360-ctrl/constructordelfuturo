@@ -12,4 +12,8 @@ cpSync(join(raiz, 'js/vendor'), join(aqui, 'club/vendor'), { recursive: true });
 for (const f of readdirSync(join(raiz, 'css'))) if (f.endsWith('.css')) writeFileSync(join(aqui, 'estilos', f), readFileSync(join(raiz, 'css', f), 'utf8').replace(/url\("\.\.\//g, 'url("/'));
 for (const d of ['img', 'fonts', 'video']) { rmSync(join(aqui, 'public', d), { recursive: true, force: true }); cpSync(join(raiz, d), join(aqui, 'public', d), { recursive: true }); }
 for (const f of ['robots.txt', 'sitemap.xml', '404.html']) if (existsSync(join(raiz, f))) cpSync(join(raiz, f), join(aqui, 'public', f));
+// Guías y página de constructores: van tal cual, con sus estilos.
+for (const d of ['guias', 'constructores']) { rmSync(join(aqui, 'public', d), { recursive: true, force: true }); cpSync(join(raiz, d), join(aqui, 'public', d), { recursive: true }); }
+mkdirSync(join(aqui, 'public/css'), { recursive: true });
+for (const f of ['reformas.css', 'guias.css']) cpSync(join(raiz, 'css', f), join(aqui, 'public/css', f));
 console.log('Traído.');

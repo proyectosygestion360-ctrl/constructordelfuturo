@@ -1,0 +1,93 @@
+// Las guías de /guias: textos y fuentes. Todo dato lleva su enlace. Fecha: la de la última revisión.
+export const FECHA = '2026-12-24', FECHA_T = '24 de diciembre de 2026';
+const L = {
+  aeat: 'https://sede.agenciatributaria.gob.es/Sede/iva/iva-operaciones-inmobiliarias/que-tipo-se-aplica-obras-viviendas/obras-renovacion-reparacion.html',
+  aeatP: 'https://sede.agenciatributaria.gob.es/Sede/iva/iva-operaciones-inmobiliarias/preguntas-frecuentes-sobre-obras-reparaciones-inmuebles.html',
+  rdl: 'https://www.boe.es/buscar/act.php?id=BOE-A-2026-20823',
+  urb: 'https://www.boe.es/buscar/act.php?id=BOE-A-2018-806',
+  palma: 'https://urbanisme.palma.es/-/obras-preguntas-frecuentes-desplegable',
+  palmaS: 'https://seuelectronica.palma.es/portal/PALMA/sede/RecursosWeb/DOCUMENTOS/1/7_121145_2.pdf',
+  consumo: 'https://www.boe.es/buscar/doc.php?id=BOE-A-2014-8820',
+  consumoP: 'https://www.caib.es/sites/consumidor/es/preguntas_frecuentes-81188/',
+  loe: 'https://www.boe.es/buscar/act.php?id=BOE-A-1999-21567',
+  rea: 'https://expinterweb.mites.gob.es/rea/', reaP: 'https://expinterweb.mites.gob.es/rea/pub/preguntasdetalle.htm',
+  reaB: 'https://www.caib.es/seucaib/es/tramites/tramite/232355', rd: 'https://www.boe.es/buscar/act.php?id=BOE-A-2007-15766',
+};
+const pasos = (l) => `<ol class="gp">${l.map(([t, x], i) => `<li><i>${i + 1}</i><div><h3>${t}</h3><p>${x}</p></div></li>`).join('')}</ol>`;
+const dos = (a, b) => `<div class="gd">${[a, b].map(([t, s, l], i) => `<div class="${i ? 'os' : ''}"><h3>${t}</h3><p>${s}</p><ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`;
+
+export const GUIAS = [
+  { slug: 'precio-reforma-mallorca', para: 'cliente', foto: '/img/web/slide-cocina.webp', alt: 'Cocina a medio reformar en una casa de Mallorca',
+    corto: 'Cuánto cuesta una reforma', titulo: 'Cuánto cuesta una reforma en Mallorca en 2026', h1: 'Cuánto cuesta una reforma en <b>Mallorca</b>',
+    desc: 'Precios orientativos en Mallorca: reforma integral, baño, cocina, tejado, piscina y casa nueva. Qué sube el precio y cómo pedir un presupuesto claro.',
+    resumen: 'Reformar una vivienda entera en Mallorca con calidad media ronda los <b>900 a 1.200 € por metro cuadrado</b>. Un baño con buenos acabados, de 8.000 a 20.000 €. Una buena cocina, unos 15.000 €. Son precios orientativos: el tuyo sale cuando alguien ve tu casa.',
+    bloques: ({ tabla }) => [
+      ['Precios <b>por tipo de obra</b>', `<p>Ningún precio de esta tabla es del club. Son los que publican otras webs, y cada uno lleva su enlace para que lo compruebes.</p>${tabla}<p class="gn">Mira siempre si el precio lleva el IVA y si incluye permisos, arquitecto y muebles. Muchas veces van aparte.</p>`],
+      ['Un ejemplo: <b>piso de 90 m²</b>', '<p>Con calidad media, la cuenta es 90 × 900 € y 90 × 1.200 €. Sale <b>de 81.000 a 108.000 €</b>.</p><p>Si solo cambias el baño y la cocina, no hace falta contar por metros: suma los dos precios de la tabla.</p>'],
+      ['Lo que <b>más sube</b> el precio', pasos([['Lo que no se ve', 'Cambiar la electricidad y las tuberías cuesta dinero y no luce, pero hacerlo después sale mucho peor.'], ['Mover cosas de sitio', 'Cambiar de lugar la ducha, el váter o el fregadero obliga a abrir suelo y pared.'], ['Llegar hasta la obra', 'Un cuarto sin ascensor o una calle estrecha son más horas de trabajo.'], ['Cambiar de idea a mitad', 'Decide los materiales antes de empezar. Y si cambias algo, pide el precio por escrito antes de que lo hagan.']])],
+      ['Cómo pedir un <b>presupuesto claro</b>', '<ul class="gl"><li>Di los metros, el municipio y para cuándo lo quieres.</li><li>Haz fotos de cómo está ahora.</li><li>Pide el precio separado por partes: albañilería, agua, luz y materiales.</li><li>Pregunta qué <b>no</b> está incluido.</li><li>Pídelo por escrito y con fecha. <a href="' + L.consumo + '">Es tu derecho en Baleares</a>.</li></ul>'],
+    ],
+    faq: [['¿Se puede saber el precio sin que vengan a casa?', 'Solo de forma aproximada. Para un precio en firme alguien tiene que ver la obra y medir.'], ['¿Cuánto IVA se paga en una reforma?', 'El 10 % si cumples los requisitos de Hacienda y el 21 % si no. Lo explicamos en la guía del IVA.'], ['¿Pedir presupuesto en el club cuesta algo?', 'No. Es gratis y no te compromete a hacer la obra.']],
+    fuentes: [] },
+
+  { slug: 'permiso-obra-mallorca', para: 'cliente', foto: '/img/web/fase-4.webp', alt: 'Casa en obras en el campo de Mallorca',
+    corto: 'Qué permiso necesitas', titulo: 'Permiso de obra en Mallorca: cuál necesitas para tu reforma', h1: 'Qué <b>permiso</b> necesitas para tu obra en Mallorca',
+    desc: '¿Licencia o comunicación previa? Qué obras necesitan cada permiso en Mallorca, cuándo puedes empezar en Palma y qué preguntar en tu ayuntamiento.',
+    resumen: 'Para una obra pequeña suele bastar con una <b>comunicación previa</b>: avisas al ayuntamiento y esperas el plazo que toque. Si la obra toca la estructura, cambia el volumen de la casa o es nueva, necesitas <b>licencia</b> y no puedes empezar hasta que te la den.',
+    bloques: () => [
+      ['Las <b>dos opciones</b>', dos(['Comunicación previa', 'Avisas y, pasado el plazo, empiezas.', ['Cambiar azulejos o sanitarios', 'Cambiar una puerta o una ventana', 'Obras sencillas que no necesitan proyecto', 'Placas solares de hasta 10 kW sobre el tejado']], ['Licencia', 'La pides y esperas a que te digan que sí.', ['Construir una casa', 'Tocar cimientos o estructura', 'Hacer la casa más grande o más alta', 'Sacar más viviendas de una', 'Tirar un edificio']]) + `<p class="gn">Lo marca la <a href="${L.urb}">Ley de urbanismo de las Illes Balears</a>, en los artículos 146 y 148. En casas protegidas y en suelo rústico protegido hay más límites.</p>`],
+      ['En Palma, <b>cuándo puedes empezar</b>', `<div class="gn2"><div><b>1 día</b><span>Las obras más sencillas (tipo A) pueden empezar al día siguiente de presentar los papeles.</span></div><div><b>15 días</b><span>El resto de comunicaciones previas, y las del centro histórico, zonas protegidas o edificios catalogados.</span></div></div><p>Lo explica el <a href="${L.palma}">Ayuntamiento de Palma</a>. Ojo: si haces una obra distinta de la que has declarado, el permiso no vale. Y la reforma entera de una vivienda <a href="${L.palmaS}">no entra en el trámite más sencillo</a>.</p>`],
+      ['Qué hacer <b>antes de empezar</b>', pasos([['Llama a tu ayuntamiento', 'Cada municipio tiene sus normas, sus papeles y sus plazos. Cuenta la obra entera, no solo una parte.'], ['Pregunta por la tasa', 'El permiso se paga, y suele ir según lo que cuesta la obra. Que no te pille por sorpresa.'], ['Deja claro quién lo pide', 'Puedes hacerlo tú o la empresa en tu nombre. Que quede escrito en el presupuesto.'], ['Avisa a la comunidad', 'Si vives en un piso, habla con el presidente o el administrador antes de tocar nada común.']])],
+    ],
+    faq: [['¿Necesito permiso para reformar un baño?', 'Lo normal es presentar una comunicación previa. Palma pone el alicatado de un baño como ejemplo de obra sencilla.'], ['¿Y para hacer una piscina?', 'Sí, una piscina nueva necesita licencia. En suelo rústico, pregunta antes en el ayuntamiento.'], ['¿Puedo empezar mientras espero la licencia?', 'No. Con licencia hay que esperar a que te la den.']],
+    fuentes: [['Ley 12/2017 de urbanismo de las Illes Balears (BOE)', L.urb], ['Preguntas frecuentes de obras, Ayuntamiento de Palma', L.palma], ['Comunicación previa simple, Ayuntamiento de Palma', L.palmaS]] },
+
+  { slug: 'iva-reforma-vivienda', para: 'cliente', foto: '/img/web/reformas/casa.webp', alt: 'Salón y cocina de una vivienda reformada en Mallorca',
+    corto: 'IVA del 10 % o del 21 %', titulo: 'IVA en reformas de vivienda: cuándo pagas el 10 % y cuándo el 21 %', h1: 'IVA de tu reforma: <b>10 % o 21 %</b>',
+    desc: 'Los tres requisitos de Hacienda para pagar el 10 % de IVA en la reforma de tu casa, la regla del 40 % de materiales explicada fácil y un ejemplo.',
+    resumen: 'Pagas el <b>10 %</b> si la casa es para vivir tú, se terminó hace dos años o más, y los materiales que pone la empresa no pasan del 40 % del precio. Si falla una de las tres cosas, pagas el <b>21 %</b>.',
+    bloques: () => [
+      ['Las <b>tres condiciones</b>', pasos([['Es tu vivienda', 'Eres un particular y usas la casa para ti. También vale para las comunidades de vecinos.'], ['Tiene dos años o más', 'La casa se construyó o se rehabilitó al menos dos años antes de empezar la obra.'], ['Los materiales no pasan del 40 %', 'Cuentan los que pone la empresa y se quedan en la casa: azulejos, tuberías, ventanas. Las herramientas no cuentan.']]) + `<p class="gn">Está en la <a href="${L.aeat}">página de la Agencia Tributaria</a>.</p>`],
+      ['Un ejemplo con <b>10.000 €</b>', '<div class="gn2"><div><b>10 %</b><span>La empresa pone 3.000 € de materiales. Es el 30 %: pagas 1.000 € de IVA. Total, 11.000 €.</span></div><div><b>21 %</b><span>La empresa pone 5.000 € de materiales. Es el 50 %: pagas 2.100 € de IVA. Total, 12.100 €.</span></div></div>' + `<p>El 21 % se paga por toda la obra, no solo por los materiales. <a href="${L.aeatP}">Hacienda no deja separar</a> la mano de obra para pagar menos por esa parte.</p>`],
+      ['¿Y si la casa es <b>para alquilar</b>?', `<p>Las reglas han cambiado hace poco, con el <a href="${L.rdl}">Real Decreto-ley 29/2026</a>. Antes de firmar, pregunta a tu gestor cómo queda tu caso.</p>`],
+      ['Qué pedir <b>en la factura</b>', '<ul class="gl"><li>Que ponga cuánto cuestan los materiales, o que no pasan del 40 %.</li><li>El IVA en una línea aparte.</li><li>La dirección de la casa y qué se ha hecho.</li></ul><p>Guárdala. Sin factura es mucho más difícil reclamar.</p>'],
+    ],
+    faq: [['¿Un local paga el 10 %?', 'No. El 10 % es para viviendas. Un local paga el 21 %.'], ['¿Y si compro yo los azulejos?', 'Los pagas con el 21 % en la tienda, y no cuentan en el 40 % de la empresa, porque no los pone ella.'], ['¿«Sin IVA» es más barato?', 'Puede salir caro: sin factura es mucho más difícil demostrar qué pagaste y reclamar si algo falla.']],
+    fuentes: [['Obras de renovación o reparación (Agencia Tributaria)', L.aeat], ['Preguntas frecuentes sobre obras (Agencia Tributaria)', L.aeatP], ['Real Decreto-ley 29/2026 (BOE)', L.rdl]] },
+
+  { slug: 'elegir-empresa-reformas', para: 'cliente', foto: '/img/web/club-cuadrilla-2.webp', alt: 'Cuadrilla con chaleco y casco trabajando en una calle de pueblo de Mallorca',
+    corto: 'Cómo elegir la empresa', titulo: 'Cómo elegir una empresa de reformas en Mallorca: 7 cosas que mirar', h1: 'Cómo elegir <b>empresa de reformas</b> en Mallorca',
+    desc: 'Siete cosas que mirar antes de contratar una reforma en Mallorca: presupuesto por escrito, pagos, registro de empresas, seguro y garantía.',
+    resumen: 'No firmes sin un <b>presupuesto por escrito</b>, no pagues toda la obra por adelantado y pide ver trabajos terminados. Si algo cambia a mitad, que te den el precio nuevo por escrito antes de hacerlo.',
+    bloques: () => [
+      ['Las <b>7 cosas</b> que mirar', pasos([['Presupuesto por escrito', `En Baleares puedes exigirlo. Y <a href="${L.consumo}">solo te obliga si lo aceptas por escrito</a>.`], ['Qué incluye y qué no', 'Permisos, contenedor, limpieza y remates. Lo que no está escrito acaba siendo una discusión.'], ['Pagos por partes', 'Una parte al empezar, otras según avanza la obra y la última cuando esté terminada.'], ['Fechas', 'Cuándo empieza, cuándo acaba y qué pasa si se retrasa.'], ['Seguro', 'Pide el recibo del seguro de responsabilidad civil. Es el que paga si rompen algo, a ti o al vecino.'], ['Registro de empresas', `Las empresas de construcción con trabajadores se apuntan en el <a href="${L.rea}">REA</a>. Pide su número. Un autónomo que trabaja solo no está obligado.`], ['Trabajos terminados', 'Pide fotos y, si se puede, habla con un cliente anterior.']])],
+      ['Tres <b>señales de alarma</b>', '<ul class="gl no"><li>Te piden casi todo el dinero antes de empezar.</li><li>«Sin factura te sale más barato».</li><li>Un precio muy por debajo del resto y nadie te explica por qué.</li></ul>'],
+      ['La <b>garantía</b>', `<div class="gn2 tres"><div><b>1 año</b><span>Remates y acabados.</span></div><div><b>3 años</b><span>Fallos que no te dejan vivir bien en la casa.</span></div><div><b>10 años</b><span>Cimientos y estructura.</span></div></div><p>Son los plazos de la <a href="${L.loe}">Ley de Ordenación de la Edificación</a>, pensada para casas nuevas y obras grandes. En una reforma pequeña, pide la garantía por escrito en el presupuesto.</p>`],
+      ['Si algo <b>sale mal</b>', `<p>Primero, reclama a la empresa por escrito. Si no lo arregla, pide la hoja de reclamaciones: tienen que dártela gratis. Después puedes acudir a <a href="${L.consumoP}">Consumo del Govern</a>, con el presupuesto y las facturas.</p>`],
+    ],
+    faq: [['¿Cuántos presupuestos tengo que pedir?', 'Si buscas por tu cuenta, dos o tres para comparar. En el club te elegimos una empresa y, si no te convence, te buscamos otra.'], ['¿Cómo elige el club la empresa?', 'Por el tipo de obra y por la zona. Una persona del club mira su ficha antes de darle tu teléfono.'], ['¿Quién hace la obra?', 'La empresa que firma tu presupuesto. La obra y su garantía son suyas, y si hay un problema nos escribes y hablamos con ella.']],
+    fuentes: [['Ley 7/2014 de protección de las personas consumidoras de las Illes Balears (BOE)', L.consumo], ['Registro de Empresas Acreditadas (Ministerio de Trabajo)', L.rea], ['Ley 38/1999 de Ordenación de la Edificación (BOE)', L.loe], ['Portal de Consumo del Govern', L.consumoP]] },
+
+  { slug: 'conseguir-clientes-construccion', para: 'constructor', foto: '/img/web/slide-tejado-2.webp', alt: 'Tres trabajadores con casco y chaleco cambiando tejas en Palma',
+    corto: 'Cómo conseguir más clientes', titulo: 'Cómo conseguir clientes de reformas en Mallorca: 8 cosas para esta semana', h1: 'Cómo conseguir <b>más clientes</b> si trabajas en la construcción',
+    desc: 'Ocho cosas que puedes hacer esta semana para conseguir más obra en Mallorca, seas autónomo o empresa: Google, fotos, opiniones, web y compañeros.',
+    resumen: 'Casi todo empieza por tres cosas gratis: <b>contestar rápido</b>, tener tu <b>ficha en Google con fotos y opiniones</b>, y conocer a otros constructores que te pasen la obra que no les cabe.',
+    bloques: () => [
+      ['Ocho cosas para <b>esta semana</b>', pasos([['Contesta el mismo día', 'El que contesta primero lleva ventaja. Si estás en el andamio, un mensaje corto: «Lo he visto, te llamo a las 6».'], ['Abre tu ficha de Google', 'Es gratis. Es lo que sale en el mapa cuando alguien busca «reformas en Inca» o «albañil en Manacor».'], ['Haz la foto de antes', 'Todos tenemos la de después. La de antes es la que vende. Hazla el primer día.'], ['Pide la opinión al entregar', 'Cuando el cliente está contento, mándale el enlace en ese momento. En una semana ya no se acuerda.'], ['Presupuesto claro y por escrito', 'Por partes, con fechas y con lo que no incluye. Da confianza y te ahorra discusiones.'], ['Ten una web con tu nombre', 'Con tus trabajos, tu zona y un botón para pedirte precio. El cliente la mira antes de llamarte.'], ['Di que no, pero con un nombre', 'Si no te cabe la obra, pásala a un compañero. El cliente te lo agradece y el compañero te devolverá el favor.'], ['Vuelve a quien ya te conoce', 'Un mensaje a los clientes del año pasado: «¿Todo bien con el tejado?». De ahí salen trabajos.']])],
+      ['La obra <b>que se te escapa</b>', '<p>Cuando dices «no puedo», ese cliente se va con otro. Y otro día eres tú el que tiene un hueco. Si los constructores de la isla se pasan esa obra, ganan todos. Para eso está el club.</p>'],
+    ],
+    faq: [['¿El club me da clientes?', 'Hoy, gratis, puedes coger la obra que otro socio no puede hacer. Los planes para recibir clientes que piden presupuesto al club llegan pronto.'], ['¿Cuánto cuesta entrar?', 'Entrar es gratis. Son cuatro preguntas y firmar las 10 normas.'], ['¿La web también es gratis?', 'Sí. Se hace sola con los datos de tu ficha.']],
+    fuentes: [] },
+
+  { slug: 'registro-rea-construccion', para: 'constructor', foto: '/img/web/fase-3.webp', alt: 'Estructura de un edificio en construcción con una grúa en Mallorca',
+    corto: 'El REA, explicado fácil', titulo: 'REA en Baleares: quién tiene que apuntarse y cuándo se renueva', h1: 'El <b>REA</b>, explicado fácil',
+    desc: 'Qué es el Registro de Empresas Acreditadas, si un autónomo tiene que apuntarse, cada cuánto se renueva y dónde se hace en Baleares.',
+    resumen: 'El REA es la lista oficial de empresas que pueden trabajar en obras. Si tienes <b>trabajadores contratados</b>, tienes que estar. Si eres <b>autónomo y trabajas solo</b>, no estás obligado. Dura tres años.',
+    bloques: () => [
+      ['¿Tienes que <b>apuntarte</b>?', dos(['Sí', 'Si te contratan o subcontratan en una obra y además…', ['Eres una empresa', 'Eres autónomo con trabajadores contratados']], ['No', 'No es obligatorio si…', ['Eres autónomo y trabajas tú solo', 'No tienes a nadie contratado']]) + `<p class="gn">Lo dicen el <a href="${L.reaP}">propio registro</a> y el <a href="${L.reaB}">Govern de les Illes Balears</a>.</p>`],
+      ['Cada cuánto <b>se renueva</b>', `<div class="gn2"><div><b>3 años</b><span>Es lo que dura la inscripción.</span></div><div><b>6 meses</b><span>Es el plazo para renovar: los seis meses antes de que caduque.</span></div></div><p>Si se te pasa, <a href="${L.rd}">te dan de baja solos</a>. Tendrás que apuntarte de nuevo y te darán otro número.</p>`],
+      ['Cómo <b>se hace</b>', pasos([['Entra en el trámite de Baleares', `Está en la <a href="${L.reaB}">sede del Govern</a>. Se hace en la comunidad donde tiene la sede tu empresa.`], ['Ten a mano la prevención', 'La empresa declara que cumple con la prevención de riesgos y que su gente está formada.'], ['Apunta la fecha', 'Pon un aviso en el móvil para dentro de dos años y medio. Es cuando se abre el plazo para renovar.']])],
+    ],
+    faq: [['Soy autónomo y voy a contratar a mi primer trabajador. ¿Qué hago?', 'Desde que tienes trabajadores contratados y te contratan para una obra, tienes que estar inscrito. Háblalo con tu gestor antes de contratar.'], ['¿Pueden pedirme el número?', 'Sí. Es normal que el contratista te lo pida antes de dejarte entrar en la obra.'], ['¿El club pide el REA para entrar?', 'No. Entras con tus datos y firmando las 10 normas.']],
+    fuentes: [['Preguntas del Registro de Empresas Acreditadas', L.reaP], ['Trámite del REA en las Illes Balears', L.reaB], ['Real Decreto 1109/2007 (BOE)', L.rd]] },
+];

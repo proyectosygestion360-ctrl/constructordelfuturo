@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://elclubdelconstructor.org/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/integral/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/banos/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/cocinas/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/tejados/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/piscinas/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://elclubdelconstructor.org/reformas/obra-nueva/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://elclubdelconstructor.org/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/integral/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/banos/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/cocinas/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/tejados/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/piscinas/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/reformas/obra-nueva/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/constructores/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/precio-reforma-mallorca/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/permiso-obra-mallorca/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/iva-reforma-vivienda/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/elegir-empresa-reformas/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/conseguir-clientes-construccion/</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://elclubdelconstructor.org/guias/registro-rea-construccion/</loc><lastmod>2026-12-24</lastmod></url>
 </urlset>

@@ -67,12 +67,16 @@ for (const d of (await db.collection('paginas').where('activa', '==', true).get(
   const dir = `https://${TITULAR.web}/empresa/${d.id}`;
   const titulo = `${esc(e.nombre)} · Construcción y reformas en ${esc(e.zona)}, Mallorca`;
   const texto = esc(`${(e.servicios || []).slice(0, 4).join(', ') || 'Construcción y reformas'}. Pide presupuesto gratis a ${e.nombre}, empresa de El Club del Constructor.`);
+  // Para Google: quién es, qué hace y dónde. Solo lo que ya se ve en su página.
+  const datos = JSON.stringify({ '@context': 'https://schema.org', '@type': 'GeneralContractor', name: e.nombre, url: dir, image: `https://${TITULAR.web}/img/web/reformas/compartir.jpg`,
+    address: { '@type': 'PostalAddress', addressLocality: e.zona, addressRegion: 'Illes Balears', addressCountry: 'ES' }, areaServed: 'Mallorca',
+    ...(e.servicios?.length ? { knowsAbout: e.servicios } : {}), memberOf: { '@id': `https://${TITULAR.web}/#club` } }).replace(/</g, '\\u003c');
   writeFileSync(new URL(`empresa/${d.id}.html`, salida), base
     .replace(/<title>.*?<\/title>/, () => `<title>${titulo}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + texto)
     .replace(/(<meta property="og:title" content=")[^"]*/, (_, a) => a + titulo)
     .replace(/(<meta property="og:description" content=")[^"]*/, (_, a) => a + texto)
-    .replace('<meta name="robots" content="noindex">', `<link rel="canonical" href="${dir}">\n  <meta property="og:url" content="${dir}">`));
+    .replace('<meta name="robots" content="noindex">', `<link rel="canonical" href="${dir}">\n  <meta property="og:url" content="${dir}">\n  <script type="application/ld+json">${datos}</script>`));
   sitemap = sitemap.replace('</urlset>', `  <url><loc>${dir}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>\n</urlset>`);
   n++;
 }

@@ -115,8 +115,8 @@ const footer = (grande = false) => {
         </div>
         <nav class="pie-cols" aria-label="Pie">
           <div><h3>El club</h3><a href="#decalogo">Decálogo</a><a href="#razones">30 razones</a><a href="#planes">Planes</a></div>
-          <div><h3>Socios</h3><a href="${alta}">${u ? 'Mi plataforma' : 'Únete gratis'}</a>${R() && !u ? '<a href="#entrar">Entrar</a>' : ''}</div>
-          <div><h3>Clientes</h3><a href="/reformas/">Pedir presupuesto</a><a href="/reformas/banos/">Reformar un baño</a><a href="/reformas/cocinas/">Reformar una cocina</a><a href="/reformas/tejados/">Tejados y fachadas</a><a href="/reformas/piscinas/">Piscinas</a></div>
+          <div><h3>Socios</h3><a href="/constructores/">Para constructores</a><a href="${alta}">${u ? 'Mi plataforma' : 'Únete gratis'}</a>${R() && !u ? '<a href="#entrar">Entrar</a>' : ''}</div>
+          <div><h3>Clientes</h3><a href="/reformas/">Pedir presupuesto</a><a href="/reformas/banos/">Reformar un baño</a><a href="/reformas/cocinas/">Reformar una cocina</a><a href="/reformas/tejados/">Tejados y fachadas</a><a href="/reformas/piscinas/">Piscinas</a><a href="/guias/">Guías: precios y permisos</a></div>
           <div><h3>Legal</h3><a href="#aviso-legal">Aviso legal</a><a href="#privacidad">Privacidad</a><a href="#cookies">Cookies</a><a href="#condiciones">Condiciones de uso</a></div>
         </nav>
       </div>

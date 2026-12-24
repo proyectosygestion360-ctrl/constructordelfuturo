@@ -2,29 +2,12 @@
 //   node scripts/paginas-clientes.mjs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { GREMIOS, ZONAS } from '../js/data.js';
+import { SABER, F } from '../js/saber.js';
+import { TIPOS } from './tipos-obra.mjs';
+import { GUIAS, FECHA } from './datos-guias.mjs';
 
-const V = 42;
+const V = 43;
 const WEB = 'https://elclubdelconstructor.org';
-export const TIPOS = [
-  { slug: 'integral', foto: 'casa', gremio: 'reformas', corto: 'Reforma integral', h1: 'Reformas integrales en Mallorca', grande: ['Tu casa,', 'como nueva'], de: 'cómo quieres tu casa', sub: 'Pisos y casas enteras',
-    chips: ['Piso entero', 'Casa entera', 'Cocina y baño', 'Tirar tabiques', 'Cambiar suelos', 'Electricidad y agua'], ej: 'Piso de 90 m² en Palma. Queremos cambiar suelos, cocina y los dos baños.',
-    q: ['¿Puedo vivir en casa mientras tanto?', 'Depende de lo que se toque. Si se cambian cocina, baños o instalaciones, lo normal es salir unas semanas. Pregúntalo en la primera visita.'] },
-  { slug: 'banos', foto: 'bano', gremio: 'reformas', corto: 'Baño', h1: 'Reforma de baños en Mallorca', grande: ['Tu baño,', 'como nuevo'], de: 'cómo quieres tu baño', sub: 'De bañera a ducha, o entero',
-    chips: ['Baño completo', 'Cambiar bañera por ducha', 'Cambiar azulejos', 'Cambiar tuberías', 'Muebles y sanitarios', 'Arreglar humedades'], ej: 'Baño de 5 m². Quitar la bañera y poner plato de ducha y azulejo nuevo.',
-    q: ['¿Me quedo sin baño durante la obra?', 'Ese baño no se puede usar mientras dura. Si solo tienes uno, dilo al pedir presupuesto para que lo organicen contigo.'] },
-  { slug: 'cocinas', foto: 'cocina', gremio: 'reformas', corto: 'Cocina', h1: 'Reforma de cocinas en Mallorca', grande: ['Tu cocina,', 'como nueva'], de: 'cómo quieres tu cocina', sub: 'Muebles, encimera y agua',
-    chips: ['Cocina completa', 'Cambiar muebles', 'Cambiar encimera', 'Abrir la cocina al salón', 'Cambiar azulejos', 'Electricidad y agua'], ej: 'Cocina de 10 m². Queremos abrirla al salón y cambiar todos los muebles.',
-    q: ['¿Tengo que tener ya elegidos los muebles?', 'No. Con las medidas y una idea de lo que quieres basta para empezar a hablar.'] },
-  { slug: 'tejados', foto: 'tejado', gremio: 'cubiertas', corto: 'Tejado y fachada', h1: 'Tejados y fachadas en Mallorca', grande: ['Tu tejado,', 'sin goteras'], de: 'qué le pasa a tu tejado', sub: 'Teja, goteras y fachada',
-    chips: ['Tengo goteras', 'Cambiar las tejas', 'Aislar el tejado', 'Arreglar la fachada', 'Pintar la fachada', 'Terraza con filtraciones'], ej: 'Casa de pueblo con goteras en dos habitaciones. El tejado tiene unos 80 m².',
-    q: ['Tengo una gotera ahora mismo, ¿qué hago?', 'Ponlo al pedir presupuesto y deja tu teléfono. Así la empresa sabe que corre prisa y puede llamarte directamente.'] },
-  { slug: 'piscinas', foto: 'piscina', gremio: 'piscinas', corto: 'Piscina', h1: 'Piscinas en Mallorca', grande: ['Tu piscina,', 'en casa'], de: 'cómo quieres tu piscina', sub: 'Nueva o arreglar la tuya',
-    chips: ['Piscina nueva', 'Reformar la que tengo', 'Pierde agua', 'Cambiar el revestimiento', 'Cambiar la depuradora', 'Arreglar el borde y el suelo'], ej: 'Piscina nueva de 8 × 4 m en una casa con jardín en Santanyí.',
-    q: ['¿Hace falta permiso?', 'Sí, para una piscina nueva hace falta permiso del ayuntamiento. Cada municipio tiene sus normas: pregunta a la empresa cómo lo tramita.'] },
-  { slug: 'obra-nueva', foto: 'nueva', gremio: 'obra-nueva', corto: 'Casa nueva', h1: 'Construir una casa en Mallorca', grande: ['Tu casa,', 'desde cero'], de: 'cómo quieres tu casa', sub: 'Construir o ampliar',
-    chips: ['Ya tengo terreno', 'Busco terreno', 'Tengo proyecto', 'Necesito arquitecto', 'Ampliar mi casa', 'Casa de madera o modular'], ej: 'Tengo un terreno en Sineu y quiero construir una casa de unos 140 m².',
-    q: ['Todavía no tengo proyecto. ¿Puedo pedir presupuesto?', 'Sí, cuéntalo tal como está. Para un precio cerrado hará falta el proyecto de un arquitecto, pero ya puedes hablar con quien lo va a construir.'] },
-];
 const OTROS = [['pintura', 'Pintar'], ['solados', 'Suelos'], ['electricidad', 'Electricidad'], ['fontaneria', 'Fontanería'], ['cristaleria', 'Ventanas'], ['climatizacion', 'Aire acondicionado'], ['carpinteria', 'Puertas y armarios'], ['albanileria', 'Albañilería']];
 
 const e = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -43,14 +26,23 @@ const FAQ = [
   ['¿Y si no me convence la empresa?', 'Nos lo dices y te buscamos otra. Y si prefieres dejarlo, lo dejas. No pagas nada.'],
 ];
 
+// Lo que cambia de una obra a otra: precio que se publica (con su fuente), permiso y qué lo encarece.
+const saber = (t) => { const s = SABER[t.slug], [n, u] = F[s.fuente]; return `<section class="s saber"><div class="w">
+  <h2>Lo que tienes que <b>saber</b></h2>
+  <div class="sb"><div class="sb-p"><h3>Cuánto cuesta</h3><b>${s.precio.replace(/ €/g, '\u00a0€')}</b><p>${s.nota}</p><small>Precio orientativo publicado por <a href="${u}" target="_blank" rel="noopener">${n}</a>. No es un presupuesto del club.</small></div>
+    <div><h3>Qué sube el precio</h3><ul>${s.sube.map((x) => `<li>${x}</li>`).join('')}</ul><a class="lk" href="/guias/precio-reforma-mallorca/">Ver todos los precios ${i('flecha', 17)}</a></div>
+    <div><h3>El permiso</h3><p>${s.permiso}</p><a class="lk" href="/guias/permiso-obra-mallorca/">Qué permiso necesitas ${i('flecha', 17)}</a></div></div>
+</div></section>
+`; };
+
 function pagina(t) {
   const hub = !t;
   const ini = t || TIPOS[0];
   const url = `${WEB}/reformas/${hub ? "" : t.slug + "/"}`;
   const h1 = hub ? 'Reformas y obras en Mallorca' : t.h1;
-  const titulo = hub ? 'Reformas en Mallorca con una empresa de confianza' : `${t.h1} con una empresa de confianza`;
-  const desc = hub ? 'Cuéntanos tu obra en dos minutos. Elegimos por ti una empresa de Mallorca que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis y sin compromiso.'
-    : `${t.h1}. Cuéntanos ${t.de} en dos minutos. Elegimos por ti una empresa de la isla que ha firmado 10 normas y damos la cara por ella. Presupuesto gratis.`;
+  const titulo = hub ? 'Reformas en Mallorca con empresas de confianza · Presupuesto gratis' : `${t.h1} · Presupuesto gratis`;
+  const desc = hub ? 'Cuéntanos tu obra en dos minutos y te elegimos una empresa de Mallorca que ha firmado 10 normas. Presupuesto gratis y sin compromiso.'
+    : `${t.h1}. Cuéntanos ${t.de} y te elegimos una empresa de la isla que ha firmado 10 normas. Presupuesto gratis.`;
   const faq = hub ? FAQ : [...FAQ.slice(0, 4), t.q, FAQ[4]];
   const ld = { '@context': 'https://schema.org', '@graph': [
     { '@type': 'Service', name: h1, serviceType: hub ? 'Reformas y construcción' : t.corto, url, description: desc, image: `${WEB}/img/web/reformas/${ini.foto}.webp`, areaServed: { '@type': 'AdministrativeArea', name: 'Mallorca' }, provider: { '@id': `${WEB}/#club`, '@type': 'Organization', name: 'El Club del Constructor', url: `${WEB}/` } },
@@ -79,7 +71,7 @@ function pagina(t) {
 <body data-tipo="${hub ? '' : t.slug}">
 <header class="rn">
   <a class="rn-l" href="/" aria-label="El Club del Constructor, inicio"><img src="/img/emblema-128.png" alt="" width="34" height="34"><span>El Club del Constructor</span></a>
-  <a class="rn-c" href="/#alta">Soy constructor</a>
+  <a class="rn-c" href="/constructores/">Soy constructor</a>
   <button class="rn-b" type="button" data-pedir>Pedir presupuesto</button>
 </header>
 <main>
@@ -126,6 +118,7 @@ function pagina(t) {
     <a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div>
 </div></section>
 
+${hub ? '' : saber(t)}
 <section class="s tipos"><div class="w">
   <h2>${hub ? '¿Qué quieres <b>hacer</b>?' : 'Otras <b>obras</b>'}</h2>
   <div class="tg">${TIPOS.filter((x) => x !== t).map((x) => `<a class="tc" href="/reformas/${x.slug}/" data-ir><img src="/img/web/reformas/${x.foto}.webp" alt="${e(x.corto)}" loading="lazy" width="1360" height="768"><span class="tp">Presupuesto gratis</span><span class="tt"><b>${x.corto}</b><small>${x.sub}</small></span><i>${i('flecha', 18)}</i></a>`).join('')}</div>
@@ -136,11 +129,14 @@ function pagina(t) {
   <div>${faq.map(([q, a]) => `<details><summary>${q}<i>${i('mas', 18)}</i></summary><p>${a}</p></details>`).join('')}</div>
 </div></section>
 
+<section class="s guias"><div class="w"><h2>Antes de <b>empezar</b></h2>
+  <div class="gx">${GUIAS.filter((g) => g.para === 'cliente').map((g) => `<a href="/guias/${g.slug}/"><b>${g.corto}</b><i>${i('flecha', 18)}</i></a>`).join('')}</div></div></section>
+
 <section class="fin"><img src="/img/web/reformas/${hub ? 'nueva' : t.foto}.webp" alt="" loading="lazy" width="1360" height="768"><div><h2>Cuéntanos ${hub ? 'tu obra' : t.de}.</h2><p>Dos minutos. Gratis. Sin compromiso.</p><button class="bt" type="button" data-pedir>Pedir presupuesto ${i('flecha', 20)}</button></div></section>
 </main>
 <footer class="pie"><div class="w"><a class="rn-l" href="/"><img src="/img/emblema-128.png" alt="" width="34" height="34"><span>El Club del Constructor</span></a>
   <nav aria-label="Pie">${TIPOS.map((x) => `<a href="/reformas/${x.slug}/" data-ir>${x.corto}</a>`).join('')}</nav>
-  <nav class="lg" aria-label="Legal"><a href="/#aviso-legal">Aviso legal</a><a href="/#privacidad">Privacidad</a><a href="/#cookies">Cookies</a><a href="/#alta">¿Eres constructor? Entra gratis</a></nav><small>Las fotos son de ejemplo, para enseñar cada tipo de obra.</small></div></footer>
+  <nav class="lg" aria-label="Legal"><a href="/#aviso-legal">Aviso legal</a><a href="/#privacidad">Privacidad</a><a href="/#cookies">Cookies</a><a href="/guias/">Guías</a><a href="/constructores/">¿Eres constructor?</a></nav><small>Las fotos son de ejemplo, para enseñar cada tipo de obra.</small></div></footer>
 <button class="fijo" type="button" data-pedir>Pedir presupuesto gratis ${i('flecha', 19)}</button>
 <dialog class="ficha" aria-label="Pide tu presupuesto"></dialog>
 <script type="application/json" id="tipos">${JSON.stringify({ tipos: TIPOS.map(({ slug, foto, gremio, corto, h1, de, chips, ej }) => ({ slug, foto, gremio, corto, h1, de, chips, ej })), otros: OTROS })}</script>
@@ -153,11 +149,10 @@ for (const [g] of OTROS) if (!GREMIOS.some((x) => x.id === g)) throw new Error(g
 mkdirSync('reformas', { recursive: true });
 writeFileSync('reformas/index.html', pagina(null));
 for (const t of TIPOS) { mkdirSync(`reformas/${t.slug}`, { recursive: true }); writeFileSync(`reformas/${t.slug}/index.html`, pagina(t)); }
+const mapa = ['/', '/reformas/', ...TIPOS.map((t) => `/reformas/${t.slug}/`), '/constructores/', '/guias/', ...GUIAS.map((g) => `/guias/${g.slug}/`)];
 writeFileSync('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${WEB}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>${WEB}/reformas/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-${TIPOS.map((t) => `  <url><loc>${WEB}/reformas/${t.slug}/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`).join('\n')}
+${mapa.map((r) => `  <url><loc>${WEB}${r}</loc><lastmod>${FECHA}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 console.log('Páginas de clientes:', TIPOS.length + 1);
