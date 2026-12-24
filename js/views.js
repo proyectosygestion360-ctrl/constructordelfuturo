@@ -640,9 +640,13 @@ export function filterJobs(f) {
 
 export function jobsResults(f) {
   const list = filterJobs(f);
+  // Alex puede borrar cualquiera desde la lista, y abajo tiene también los que ya no están abiertos.
+  const tarjeta = (j) => (soyAlex() ? `<div class="job-b">${jobCard(j)}<button type="button" class="p-x" data-act="borrar-trabajo" data-id="${j.id}" aria-label="Borrar ${esc(j.title)}">${icon('trash', 17)}</button></div>` : jobCard(j));
+  const cerrados = soyAlex() ? state.jobs.filter((j) => j.status !== 'abierto').sort((a, b) => b.date.localeCompare(a.date)) : [];
+  const resto = cerrados.length ? `<h2 class="job-t">En obra y terminados</h2><div class="grid jobs">${cerrados.map(tarjeta).join('')}</div>` : '';
   if (!list.length)
-    return `<div class="empty neo">${icon('briefcase', 28)}<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro o publica tú el primero.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button></div>`;
-  return `<p class="count"><b>${list.length}</b> ${list.length === 1 ? 'trabajo abierto' : 'trabajos abiertos'}</p><div class="grid jobs">${list.map(jobCard).join('')}</div>`;
+    return `<div class="empty neo">${icon('briefcase', 28)}<h3>No hay trabajos abiertos con esos filtros</h3><p>Quita algún filtro o publica tú el primero.</p><button class="btn line" type="button" data-act="clear-filters" data-scope="jobs"><span>Quitar filtros</span></button></div>${resto}`;
+  return `<p class="count"><b>${list.length}</b> ${list.length === 1 ? 'trabajo abierto' : 'trabajos abiertos'}</p><div class="grid jobs">${list.map(tarjeta).join('')}</div>${resto}`;
 }
 
 export function trabajos(f) {
@@ -760,10 +764,19 @@ export function trabajo(id) {
           </div>
           <a class="poster" href="#socio-${c.id}">${avatar(c, 'md')}<span><small>Lo publica</small><b>${esc(c.name)}</b>${ratingLine(c.id)}</span><i>${icon('arrow', 16)}</i></a>
         </article>
-        <aside class="neo block j-side">${side}</aside>
+        <aside class="neo block j-side">${side}${soyAlex() ? `<button type="button" class="job-x" data-act="borrar-trabajo" data-id="${j.id}">${icon('trash', 16)}Borrar este trabajo</button>` : ''}</aside>
       </div>
     </div>
   </section>`;
+}
+
+/** Solo le sale a Alex. Dice qué pasa de verdad según cómo esté el trabajo. */
+export function borrarTrabajoModal(j) {
+  const k = deTrabajo(j.id)?.estado, n = j.assignedTo && company(j.assignedTo)?.name;
+  const mas = ['firmado', 'terminado'].includes(k) ? 'El contrato firmado se guarda, pero ya no podrán terminar la obra ni valorarse desde aquí.'
+    : k && k !== 'anulado' ? 'El contrato que tenían a medias deja de valer.' : 'También se borra lo que mandaron los interesados.';
+  return `<div class="hoja"><h2>¿Borrar este trabajo?</h2><p>«${esc(j.title)}», de ${esc(company(j.by)?.name || 'un socio')}${n && j.status !== 'abierto' ? `, lo hace ${esc(n)}` : ''}. Deja de verse para todos y no se puede recuperar. ${mas}</p>
+    <div class="actions"><button type="button" class="btn line" data-act="close-modal"><span>Dejarlo</span></button><button type="button" class="btn dark" data-act="borrar-trabajo-si" data-id="${j.id}"><span>Borrar trabajo</span></button></div></div>`;
 }
 
 /* =========================================================

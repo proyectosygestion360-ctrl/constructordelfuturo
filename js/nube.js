@@ -480,6 +480,7 @@ export const acc = {
   ofertar: (trabajo, mensaje) => proponer('oferta', { trabajo, mensaje }),
   asignar: (id, para) => llamar('asignarTrabajo', { id, para }),
   cerrar: (id) => llamar('cerrarTrabajo', { id }),
+  borrarTrabajo: (id) => llamar('borrarTrabajo', { id }),
   valorar: (trabajo, estrellas, texto) => llamar('valorar', { trabajo, estrellas, texto }),
 
   // Contratos

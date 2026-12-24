@@ -101,6 +101,7 @@ test('nadie publica, ofrece ni pide trabajos saltándose a Alex, tampoco quien a
   await assertFails(addDoc(collection(persona('ana'), 'foro/p1/comentarios'), { autor: 'ana', post: 'p1', texto: 'Bien', creado: serverTimestamp() }));
   await assertFails(addDoc(collection(persona('ana'), 'trabajos'), { autor: 'ana', estado: 'abierto', titulo: 'Pintar piso', detalle: 'x', creado: serverTimestamp() }));
   await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { titulo: 'Pintar piso grande' }));
+  for (const p of [persona('ana'), persona('ayuda', 'moderador')]) await assertFails(deleteDoc(doc(p, 'trabajos/t1'))); // ni su autor: solo Alex
   await assertFails(updateDoc(doc(persona('ana'), 'trabajos/t1'), { estado: 'cerrado', asignadoA: 'ana' }));
   await assertFails(setDoc(doc(persona('luis'), 'trabajos/t1/ofertas/luis'), { de: 'luis', autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago', cuando: '', creado: serverTimestamp() }));
   await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'trabajos/t1/ofertas/luis'), { de: 'luis', autorTrabajo: 'ana', trabajo: 't1', mensaje: 'Lo hago' }));

@@ -10,7 +10,7 @@ import * as S from './secretaria.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=33';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=34';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -646,6 +646,13 @@ const actions = {
   'pil-ordenar'() { openModal(Pil.ordenarModal(), { mid: true }); },
   'pil-editar'(el) { openModal(Pil.editarModal(el.dataset.id), { mid: true }); },
   'pil-borrar'(el) { openModal(Pil.borrarModal(el.dataset.id), { mid: true }); },
+  'borrar-trabajo'(el) { const j = job(el.dataset.id); if (j) openModal(V.borrarTrabajoModal(j)); },
+  async 'borrar-trabajo-si'(el) {
+    if (!(await servidor(() => acc.borrarTrabajo(el.dataset.id), { el }))) return;
+    closeModal();
+    if (parse().name === 'trabajo') go('trabajos');
+    toast('Trabajo borrado.');
+  },
   async 'pil-borrar-si'(el) { if (await servidor(async () => { await acc.borrarPildora(el.dataset.id); return true; }, { el })) { closeModal(); toast('Vídeo borrado.'); } },
   async 'pil-mover'(el) { if (await servidor(async () => { await acc.moverPildora(el.dataset.id, Number(el.dataset.d)); return true; }, { el })) pintarOrden(); },
   async 'pil-primero'(el) { if (await servidor(async () => { await acc.pildoraPrimero(el.dataset.id); return true; }, { el })) pintarOrden(); },

@@ -520,6 +520,11 @@ legend { margin-bottom: 9px; }
 .send:hover { transform: translateY(-2px) rotate(-8deg); }
 .thread > .choose { display: grid; place-content: center; justify-items: center; gap: 10px; color: var(--mute); grid-row: 1 / -1; }
 
+/* borrar trabajos: solo Alex */
+.job-b { position: relative; display: grid; } .job-b .top { padding-right: 44px; } .job-b .p-x { position: absolute; top: 16px; right: 14px; width: 42px; height: 42px; margin: 0; border-radius: 50%; background: #EFF0F2; color: var(--ink); cursor: pointer; } .job-b .p-x:hover { background: var(--ink); color: #fff; }
+.job-t { margin: 40px 0 16px; font-size: 24px; font-weight: 600; letter-spacing: -.025em; }
+.job-x { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 580; color: var(--mute); cursor: pointer; } .job-x:hover { color: var(--ink); }
+
 /* conversaciones con Alex dentro */
 .msgs li > b { padding: 0 6px; font-size: 13px; font-weight: 620; color: var(--mute); }
 .msgs .aviso { align-self: center; max-width: 44ch; margin: 6px 0; padding: 9px 16px; border-radius: 18px; background: #FFF1C9; color: #5B3B00; font-size: 14px; line-height: 1.4; text-align: center; }

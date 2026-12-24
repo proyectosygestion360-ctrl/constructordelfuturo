@@ -102,8 +102,7 @@ service cloud.firestore {
     // ── Bolsa de trabajo entre socios ───────────────────────────────────
     match /trabajos/{id} {
       allow read: if isSocio() || isStaff();
-      allow create, update: if false;
-      allow delete: if (isSocio() && resource.data.autor == request.auth.uid && resource.data.estado == 'abierto') || isStaff();
+      allow write: if false; // borrar un trabajo es solo cosa de Alex, y lo hace el servidor
 
       // Ofertas: la ven el autor del trabajo y quien la hace.
       match /ofertas/{uid} {

@@ -13,7 +13,7 @@ import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, t
 import { WEB_URL, enviar, plantilla, esc, NO_SALE } from './correo.js';
 import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
 import { marcarCharla } from './charlas.js';
-import { anularContrato, contratoDeTrabajo, contratosDe } from './contratos.js';
+import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
 import { HACER, pedir, socioActivo } from './aprobaciones.js';
@@ -468,6 +468,26 @@ export const cerrarTrabajo = onCall(async (req) => {
   const lote = db.batch().update(ref, { estado: 'cerrado', cerradoEn: ahora(), ...(contrato ? { contrato: { id: contrato.id, estado: 'terminado' } } : {}) });
   if (contrato) lote.update(contrato, { estado: 'terminado', terminadoEn: ahora() });
   await lote.commit();
+  return { ok: true };
+});
+
+/** Alex, y solo él, borra un trabajo esté como esté. Lo que ya firmaron los dos se guarda: es suyo y la ley obliga a conservarlo. */
+export const borrarTrabajo = onCall(conCorreo, async (req) => {
+  const a = admin(req);
+  const id = texto(req.data?.id, 'trabajo', { max: 64 }).replace(/[^\w-]/g, '');
+  const ref = db.doc(`trabajos/${id || '-'}`), t = (await ref.get()).data();
+  if (!t) throw new HttpsError('not-found', 'Ese trabajo ya no está.');
+  await anularSiEstaAMedias(`t_${id}`);
+  await db.recursiveDelete(ref); // con lo que mandó cada interesado
+  // Lo que esperaba su visto bueno sobre este trabajo ya no tiene sentido.
+  const esperan = (await db.collection('aprobaciones').where('estado', '==', 'pendiente').get()).docs
+    .filter((d) => ['oferta', 'asignacion', 'valoracion'].includes(d.data().tipo) && [d.data().datos?.trabajo, d.data().datos?.id].includes(id));
+  await Promise.all(esperan.map((d) => d.ref.update({ estado: 'rechazada', por: a.uid, motivo: 'Este trabajo ya no está en el club.', decidida: ahora(), caduca: Timestamp.fromMillis(Date.now() + 90 * 864e5) })));
+  await auditar(a.uid, 'trabajo-borrado', { id, titulo: t.titulo, uid: t.autor });
+  // El club explica por correo lo que retira (condiciones de uso). A quien lo hacía, también.
+  const avisa = [t.autor, t.asignadoA].filter((u) => u && u !== a.uid);
+  await Promise.all((await correosDe(avisa)).map((email) => enviar({ a: email, asunto: `Alex ha quitado un trabajo: ${t.titulo}`, html: plantilla({
+    titulo: 'Este trabajo ya no está en el club', parrafos: [`Alex ha quitado <b>${esc(t.titulo)}</b>.`, 'Si quieres saber por qué, responde a este correo o escríbele en Mensajes.'], boton: { texto: 'Ver los trabajos', url: `${WEB_URL.value()}/#trabajos` } }) })));
   return { ok: true };
 });
 

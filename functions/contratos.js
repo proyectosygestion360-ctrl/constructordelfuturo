@@ -267,13 +267,13 @@ export async function contratoDeTrabajo(id, d) {
 
 /** Si el club cambia la empresa de un cliente, el contrato a medias de la anterior deja de valer. El firmado no se toca. */
 export async function anularContrato(solicitud, uids) {
-  await Promise.all(uids.map(async (uid) => {
-    const ref = db.doc(`contratos/c_${solicitud}_${uid}`);
-    const c = (await ref.get()).data();
-    if (c && ['propuesto', 'cambios', 'aceptado'].includes(c.estado)) {
-      await ref.update({ estado: 'anulado', actualizado: ahora() });
-      await pruebas(ref).set({ llave: null }, { merge: true });
-    }
-  }));
+  await Promise.all(uids.map((uid) => anularSiEstaAMedias(`c_${solicitud}_${uid}`)));
+}
+/** El contrato a medias deja de valer; el firmado por los dos no se toca. */
+export async function anularSiEstaAMedias(id) {
+  const ref = db.doc(`contratos/${id}`), c = (await ref.get()).data();
+  if (!c || !['propuesto', 'cambios', 'aceptado'].includes(c.estado)) return;
+  await ref.update({ estado: 'anulado', actualizado: ahora() });
+  await pruebas(ref).set({ llave: null }, { merge: true });
 }
 export const contratosDe = (uid) => db.collection('contratos').where('uids', 'array-contains', uid).get();

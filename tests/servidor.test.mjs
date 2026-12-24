@@ -653,6 +653,14 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await falla(admin.call('decidirPeticion', { ids: [of2.id], decision: 'aprobar' }), 'failed-precondition');
   assert.deepEqual([(await pet(of2.id)).estado, /ya no está abierto/.test((await pet(of2.id)).fallo)], ['pendiente', true], 'si algo ha cambiado, vuelve a la bandeja y dice por qué');
 
+  // Borrar un trabajo: solo Alex, y se lleva lo que colgaba de él.
+  await D.doc(`contratos/t_${job}`).set({ estado: 'propuesto', uids: [vip1.uid, vip2.uid] });
+  for (const p of [vip1, vip2]) await falla(p.call('borrarTrabajo', { id: job }), 'permission-denied');
+  await admin.call('borrarTrabajo', { id: job });
+  assert.deepEqual([(await D.doc(`trabajos/${job}`).get()).exists, (await D.collection(`trabajos/${job}/ofertas`).get()).size, (await D.doc(`contratos/t_${job}`).get()).data().estado, (await pet(of2.id)).estado], [false, 0, 'anulado', 'rechazada']);
+  await D.doc(`contratos/t_${job}`).delete();
+  await falla(admin.call('borrarTrabajo', { id: job }), 'not-found');
+
   // La ficha la lleva solo el asistente: lo normal sale, lo raro lo decide Alex.
   const campos = { nombre: 'Empresa vip1', tipo: 'empresa', gremios: ['reformas'], zona: 'Palma', sobre: 'Reformas de baños y cocinas.', plan: 'premium', estado: 'x' };
   const f1 = await pide(vip1, 'ficha', { campos, disponible: false });

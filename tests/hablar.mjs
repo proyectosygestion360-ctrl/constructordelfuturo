@@ -82,6 +82,23 @@ try {
   await va(pAlex, '#mensajes');
   await pAlex.locator('.threads a', { hasText: 'la puedes abrir' }).waitFor();
   ok(true, 'con Alex se puede hablar siempre');
+  // Borrar trabajos: solo Alex.
+  const pon = (autor, titulo, mas = {}) => D.collection('trabajos').add({ autor, tipo: 'paso', titulo, detalle: 'Alicatar y cambiar el plato de ducha.', gremio: 'reformas', zona: 'Inca', modalidad: 'comision', porcentaje: 10, estado: 'abierto', importe: '3.000 €', fecha: 'Marzo', creado: FieldValue.serverTimestamp(), ...mas });
+  const [t1, t2] = await Promise.all([pon(ana.uid, 'Baño en Inca'), pon(ana.uid, 'Cocina en Sineu', { estado: 'asignado', asignadoA: biel.uid })]);
+  await va(pAna, `#trabajo-${t1.id}`); await texto(pAna, 'Baño en Inca');
+  await va(pAlex, '#trabajos'); await texto(pAlex, 'Cocina en Sineu');
+  ok(await pAna.locator('[data-act=borrar-trabajo]').count() === 0, 'quien publicó el trabajo no lo puede borrar');
+  await foto(pAlex, '9-trabajos-alex');
+  await pAlex.locator('.job-b', { hasText: 'Baño en Inca' }).locator('[data-act=borrar-trabajo]').click();
+  await pAlex.waitForTimeout(500); await foto(pAlex, '10-borrar');
+  await pAlex.click('[data-act=borrar-trabajo-si]');
+  await pAlex.locator('.job-b', { hasText: 'Baño en Inca' }).waitFor({ state: 'detached' });
+  await texto(pAna, 'Ese trabajo ya no está');
+  ok(!(await t1.get()).exists, 'Alex lo borra y desaparece para todos en el momento');
+  await va(pAlex, `#trabajo-${t2.id}`); await pAlex.locator('.job-x').scrollIntoViewIfNeeded(); await foto(pAlex, '11-ficha-trabajo');
+  await pAlex.click('.job-x'); await pAlex.click('[data-act=borrar-trabajo-si]');
+  await pAlex.waitForFunction(() => location.hash === '#trabajos');
+  ok(!(await t2.get()).exists, 'también puede con uno que ya está en obra');
 } catch (e) { fallos++; console.error(e.message.slice(0, 600)); }
 await nav.close();
 console.log(fallos ? `✗ ${fallos} fallos` : '✓ Todo bien');

@@ -232,7 +232,7 @@ function lado(c) {
   let fin = '';
   if (c.estado === 'firmado') {
     fin = j ? `<button class="btn block" type="button" data-act="finish" data-job="${j.id}"><span>Obra terminada, valorar</span><i class="chip">${icon('star', 15)}</i></button>`
-      : k === 'a' ? `<button class="btn block" type="button" data-act="ct-terminar" data-id="${c.id}"><span>La obra está terminada</span><i class="chip">${icon('check', 15)}</i></button>` : '';
+      : c.origen !== 'trabajo' && k === 'a' ? `<button class="btn block" type="button" data-act="ct-terminar" data-id="${c.id}"><span>La obra está terminada</span><i class="chip">${icon('check', 15)}</i></button>` : '';
   } else if (j && !j.rated) fin = `<button class="btn block" type="button" data-act="rate" data-job="${j.id}"><span>Valorar a ${esc(company(j.by === state.me ? j.assignedTo : j.by)?.name || 'tu compañero')}</span><i class="chip">${icon('star', 15)}</i></button>`;
   return `<div class="ct-caja oscura"><h2>${c.estado === 'terminado' ? 'Obra terminada' : 'Firmado por los dos'}</h2><p>${c.estado === 'terminado' ? 'Queda guardado aquí por si lo necesitáis.' : `Desde el ${cuando(c.firmadoEn)}. Tenéis una copia en el correo.`}</p></div>
     ${pagos(c, k)}${fin}`;

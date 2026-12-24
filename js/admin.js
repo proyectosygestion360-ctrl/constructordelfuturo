@@ -205,7 +205,7 @@ function registro() {
   const texto = (a) => ({
     'socio-activo': 'aprobó o reactivó a', 'socio-rechazado': 'rechazó a', 'socio-suspendido': 'suspendió a',
     'cambiar-plan': 'cambió el plan de', 'cambiar-rol': 'cambió el rol de', 'publicar-solicitud': 'publicó una solicitud',
-    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'peticion-rechazada': 'rechazó lo que mandó',
+    'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'trabajo-borrado': 'borró un trabajo de', 'conversacion-abierta': 'volvió a abrir una conversación', 'conversacion-cerrada': 'cerró una conversación', 'peticion-rechazada': 'rechazó lo que mandó',
     'pagina-encendida': 'publicó su página web', 'pagina-apagada': 'apagó su página web',
   }[a.accion] || a.accion);
   const objeto = (a) => {

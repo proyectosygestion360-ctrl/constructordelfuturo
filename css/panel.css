@@ -44,6 +44,7 @@
 .tabbar button.main .i { width: 44px; height: 44px; padding: 11px; margin-top: -22px; border-radius: 16px; background: var(--red-grad); color: var(--red-ink); box-shadow: var(--red-glow), 0 10px 20px -8px rgba(150, 95, 0, .7); stroke-width: 2.4; }
 .tabbar .pt { position: absolute; top: 6px; right: calc(50% - 16px); width: 9px; height: 9px; border-radius: 50%; background: var(--gold); }
 .hoja h2 { font-size: 26px; font-weight: 560; letter-spacing: -.03em; margin-bottom: 18px; }
+.hoja p + .actions { margin-top: 24px; }
 .hoja ul { display: grid; gap: 8px; }
 .hoja li > * { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border-radius: 18px; text-align: left; background: #fff; box-shadow: 0 0 0 1px var(--hair), 0 10px 22px -18px rgba(16, 24, 40, .4); transition: transform .3s var(--ease), box-shadow .3s; }
 .hoja li > *:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(243, 177, 17, .8), 0 16px 26px -18px rgba(16, 24, 40, .5); }

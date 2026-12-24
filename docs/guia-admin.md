@@ -28,6 +28,10 @@ Si el enlace caduca (dura una hora), pulsa **Entrar** y después **He olvidado l
 - Cuando a alguien le interesa un trabajo o quiere hablar con otro, te sale en **Asistente** y te llega un correo. Pulsa **Que hablen** y se abre una conversación entre los tres: ellos dos y tú. A los dos les llega un correo.
 - En **Mensajes** tienes esas conversaciones en «Entre socios, contigo dentro». Puedes leer, escribir y **Cerrar** la conversación cuando quieras. Se puede volver a abrir y no se borra nada.
 
+## Borrar un trabajo
+
+Solo puedes tú. En **Trabajos**, toca la papelera de su tarjeta, o ábrelo y pulsa **Borrar este trabajo**. Debajo de los abiertos tienes también los que están en obra y los terminados. Se avisa por correo a quien lo publicó y a quien lo hacía. Si ya hay un contrato firmado, el contrato se guarda.
+
 ## Tus vídeos (píldoras)
 
 En **Inicio**, pulsa «Subir vídeo», elígelo del móvil (grabado en horizontal, hasta 5 minutos) y ponle un título. Se prepara solo y en unos minutos lo ven todos los socios en su inicio, con aviso en la campana. El último que subes sale el primero; en «Ordenar y editar» puedes poner otro el primero, cambiar el título o borrarlo. Solo se pueden subir con la cuenta de administración.
