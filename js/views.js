@@ -1291,6 +1291,8 @@ export function clientes() {
         <p class="sub">Llegan al club por la web. Apúntate a los que te interesen: el club elige una empresa para cada uno.</p></div>
         ${mine && lvl < 1 ? '' : planTag(lvl === 2 ? 'vip' : 'premium')}</header>
       ${mine && lvl < 1 ? '' : gate}
+      ${R() && !list.length && nube.solicitudes.cargando ? '<p class="note" role="status">Mirando si hay clientes para ti…</p>' : ''}
+      ${R() && nube.solicitudes.fallo ? `<div class="aviso-red" role="alert"><p><b>No hemos podido traer tus clientes.</b> Parece la conexión. No se ha perdido nada.</p>${btn('Volver a probar', 'data-act="recargar-clientes"', 'sm')}</div>` : ''}
       <div class="grid reqs">${list.map(reqCard).join('')}</div>
       ${mine && lvl < 1 ? `<div class="tras">${gate}</div>` : ''}
       <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. El club elige una empresa para cada cliente.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>

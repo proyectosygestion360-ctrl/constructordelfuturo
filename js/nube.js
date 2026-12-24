@@ -23,7 +23,7 @@ export const nube = {
   pildoras: [],      // los vídeos de Alex, en su orden
   peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
   pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
-  solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false },
+  solicitudes: { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false, fallo: false },
 };
 
 let fb, auth, db, fns, st, REGION, cuentas = '', clave = '', emulado = false, preguntado = false;
@@ -52,7 +52,7 @@ const refrescar = () => { clearTimeout(timer); espera ||= Date.now(); timer = se
 export async function arrancar(render) {
   pintar = render;
   let cfg;
-  try { ({ FIREBASE: cfg, REGION } = await import('./firebase-config.js')); } catch { return false; }
+  try { ({ FIREBASE: cfg, REGION } = await import('./firebase-config.js')); } catch (e) { if (/clubdelconstructor/.test(location.hostname)) throw e; return false; }
   if (!cfg?.apiKey) return false;
   fb = await import('./vendor/firebase.js');
   // Pruebas en local (localhost con ?emu): base de datos de mentira, nunca la real.
@@ -103,6 +103,7 @@ async function sesion(u) {
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
   nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, metricas: [], correos: null };
   nube.peticiones = []; nube.pildoras = [];
+  nube.solicitudes = { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false, fallo: false }; pedida++;
   nube.listo = false; nube.contratosListos = false;
   vaciar();
   pintar();
@@ -365,16 +366,25 @@ export function explicar(e) {
   return m[e?.code] || e?.message?.replace(/^FirebaseError: /, '').replace(/\s*\[\d{3}\]$/, '') || 'Algo no ha ido bien. Vuelve a probar.';
 }
 
+/** Los clientes de este socio. Con mala cobertura la respuesta se puede perder: se pide otra vez sola, y si no hay manera se dice. */
+let pedida = 0;
 export async function cargarSolicitudes() {
   if (!nube.user?.emailVerified || !state.me || !['socio', 'moderador', 'admin'].includes(nube.rol)) return;
-  nube.solicitudes.cargando = true;
-  try {
-    const r = await llamar('verSolicitudes');
-    nube.solicitudes = { ...r, cargando: false };
-  } catch (e) {
-    nube.solicitudes.cargando = false;
-    console.warn('solicitudes', e);
+  const esta = ++pedida;
+  Object.assign(nube.solicitudes, { cargando: true, fallo: false });
+  for (const timeout of [6000, 12000, 30000]) {
+    try {
+      const { data } = await fb.httpsCallable(fns, 'verSolicitudes', { timeout })();
+      if (esta !== pedida) return; // ya hay otra petición más nueva
+      nube.solicitudes = { ...data, cargando: false, fallo: false };
+      return refrescar();
+    } catch (e) {
+      if (esta !== pedida) return;
+      console.warn('solicitudes', e);
+      if (!/deadline-exceeded|unavailable|internal/.test(e?.code)) break;
+    }
   }
+  Object.assign(nube.solicitudes, { cargando: false, fallo: true });
   refrescar();
 }
 

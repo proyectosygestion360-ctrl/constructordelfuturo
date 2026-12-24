@@ -134,6 +134,8 @@ h1, h2, h3, h4 { text-wrap: balance; letter-spacing: -.028em; line-height: 1.08;
 mark { color: var(--gold-ink); background: none; font-style: normal; }
 em { font-style: normal; }
 h1 em, h2 em { color: var(--gold-ink); font-style: normal; }
+.aviso-red { display: flex; align-items: center; justify-content: space-between; gap: 14px 22px; flex-wrap: wrap; margin: 18px 0; padding: 18px 20px 18px 24px; border-radius: var(--r-lg); color: #111; background: #fff; box-shadow: 0 14px 34px rgba(17,19,24,.1), inset 0 0 0 1.5px rgba(243,177,17,.75); }
+.aviso-red p { flex: 1 1 260px; margin: 0; line-height: 1.45; }
 .note { margin-top: 18px; font-size: 13.5px; color: var(--mute); }
 .hint { font-size: 14px; color: var(--mute); }
 .hint.ok { color: var(--ok); display: inline-flex; align-items: center; gap: 6px; font-weight: 560; }

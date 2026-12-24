@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=45';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=46';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -70,8 +70,10 @@ function persist() {
 }
 
 /* ---------- pintar ---------- */
+let arrancada = false; // hasta que carga la conexión no se sabe quién es: no se le manda a ninguna pantalla
 function render() {
   const route = parse();
+  if (!arrancada && !R()) return route.name === 'inicio' ? undefined : pintar(route, C.cargando(), 'acceso');
   if (R() && !nube.listo) return pintar(route, C.cargando(), PUBLIC.includes(route.name) && route.name !== 'entrar' ? 'web' : 'acceso');
 
   // Quién puede ver qué.
@@ -543,6 +545,8 @@ const actions = {
   'cambiar-panel'() { T.tb.modo = T.tb.modo === 'club' ? 'empresa' : 'club'; closeModal(); go('panel'); },
   'barra-hoy'() { const v = G.barraUi.d; G.barraUi.d = 0; G.barraUi.m = null; repintarBarra(v ? -1 : 0); },
   'barra-sig'() { G.barraUi.d += 1; G.barraUi.m = null; repintarBarra(1); },
+  'recargar-web'() { location.reload(); },
+  'recargar-clientes'() { cargarSolicitudes(); render(); },
   'ver-guia'() { cerrarPops(); closeModal(); if (location.hash !== '#panel') go('panel'); setTimeout(abrirGuia, 450); },
   'rep-ver'(el) {
     el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true');
@@ -1525,6 +1529,7 @@ function medirWeb() {
 
 // Con base de datos real, arranca conectado; si no la hay, se queda la demo de siempre.
 arrancar(render).then((real) => {
+  arrancada = true;
   if (real) {
     render();
     medirWeb();
@@ -1538,4 +1543,8 @@ arrancar(render).then((real) => {
   hot?.snapshot?.(() => ({ state, drafts, filters }));
   if (hot?.ready) hot.ready(start);
   else start(hot?.data ?? {});
-}).catch((e) => { console.error(e); start({}); });
+}).catch((e) => {
+  console.error(e);
+  arrancada = true;
+  pintar(parse(), C.sinRed(), 'acceso');
+});
