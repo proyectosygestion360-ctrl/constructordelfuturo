@@ -411,7 +411,7 @@ function plansSection(onLanding) {
     else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? 'negro' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
     else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'premium' ? 'negro' : 'dark'}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
     return `<article class="plan ${p.id} ${p.id === 'gratis' ? 'neo' : ''}${p.pronto ? ' pronto' : ''}">
-        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><h3>${p.lema}</h3><p class="pl-s">${p.sub}</p></header>
+        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><h3>${p.lema}</h3>${p.sub ? `<p class="pl-s">${p.sub}</p>` : ''}${p.id === 'vip' ? '<img class="pl-a" src="img/web/alex-senala.webp" width="640" height="831" alt="" loading="lazy">' : ''}</header>
         <div class="pl-b"><p>${conBasis(p.intro)}</p>
           <ul>${p.caja.map(([i, t, x]) => `<li><i>${typeof i === 'number' ? i : icon(i, 20)}</i><span><b>${t}</b>${x}</span></li>`).join('')}</ul></div>
         <div class="pl-l"><p>${p.base}</p><ul>${p.perks.map(([t, x]) => `<li>${icon('check', 16)}<span><b>${t}</b> ${x}</span></li>`).join('')}</ul></div>
@@ -852,7 +852,7 @@ export function publicidad(corta) {
     ? `<button class="btn sm" type="button" data-act="pedir-plan" data-plan="vip"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`
     : `<button class="btn sm" type="button" data-act="avisar-pub"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`;
   if (corta) return `<section class="pub" aria-labelledby="pub-h"><p class="pub-t"><span>Próximamente</span><span class="v">${icon('crown', 12)}VIP</span></p>
-      <h2 id="pub-h">Te pasamos clientes ya filtrados</h2><p>Nuestra IA, ya entrenada, habla antes con ellos. Y te ayuda con los presupuestos, con tus precios, y con la gestión de obra.</p>${aviso}</section>`;
+      <h2 id="pub-h">Te pasamos clientes ya filtrados</h2><p>Nuestra IA, ya entrenada, habla antes con ellos. Y te ayuda con los presupuestos, con tus precios, y con la gestión de obra con IA.</p>${aviso}</section>`;
   const bloque = (ic, t, x, dibujo) => `<li><header><i>${icon(ic, 22)}</i><h3>${t}</h3></header><p>${x}</p><div class="vmini" aria-hidden="true">${dibujo}</div></li>`;
   const linea = (t, e, c = '') => `<p class="${c}"><span>${t}</span><b>${e}</b></p>`;
   return `<section class="pub ancha" aria-labelledby="pub-h">
@@ -865,7 +865,7 @@ export function publicidad(corta) {
     linea('Qué obra quiere', icon('check', 15), 'si') + linea('Dónde y cuándo', icon('check', 15), 'si') + linea('Cuánto quiere gastar', icon('check', 15), 'si') + '<strong>Te lo pasamos a ti</strong>')}
         ${bloque('doc', 'Presupuestos con IA', 'Con <b>tu propio libro de precios</b>. Le cuentas la obra y te lo prepara con lo que cobras tú.',
     linea('Quitar la bañera', 'Tu precio') + linea('Poner plato de ducha', 'Tu precio') + linea('Alicatar', 'Tu precio') + '<strong>Presupuesto listo</strong>')}
-        ${bloque('hammer', 'Gestión de obra', 'Cada obra en su sitio: qué está hecho, qué falta y cuánto llevas gastado.',
+        ${bloque('hammer', 'Gestión de obra con IA', 'Cada obra en su sitio: qué está hecho, qué falta y cuánto llevas gastado.',
     linea('Demolición', 'Hecho', 'si') + linea('Fontanería', 'En marcha', 'va') + linea('Alicatado', 'Falta') + '<strong>Costes al día</strong>')}
       </ol>
       <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Y además: ves los clientes 48 horas antes, pagas menos comisión y sales el primero de la lista.</p></section>`;

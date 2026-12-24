@@ -292,7 +292,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=44" alt="" width="960" height="640"><video src="video/saludo.mp4?v=44" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=45" alt="" width="960" height="640"><video src="video/saludo.mp4?v=45" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -301,7 +301,7 @@ export function panel() {
             ${G.proximaDk()}
             ${mensajesDk(u)}
             ${comunidadDk()}
-            <a class="dk dk-pub" href="#clientes"><span><b>Clientes ya filtrados</b><small>Y presupuestos con IA y gestión de obra.</small></span><em>Próximamente</em></a>
+            <a class="dk dk-pub" href="#clientes"><span><b>Clientes ya filtrados</b><small>Y presupuestos y gestión de obra con IA.</small></span><em>Próximamente</em></a>
           </section>
           ${R() ? '' : '<div class="row center muted-actions"><button type="button" class="textlink out" data-act="reset">Reiniciar la demo</button></div>'}
         </aside>
