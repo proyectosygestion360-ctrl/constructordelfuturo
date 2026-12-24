@@ -83,7 +83,7 @@ function avisos() {
 
 const cuenta = (u) => `<header>${avatar(u, 'md')}<span><b>${esc(u.name)}</b><small>${enClub() ? (nube.rol === 'admin' ? 'Administrador' : 'Ayudante') : `Plan ${planName(u.plan)}`}</small></span></header>
   ${esStaff() && !u.club ? `<button type="button" data-act="cambiar-panel">${icon('swap', 18)}${enClub() ? 'Ir al panel de mi empresa' : 'Ir al control del club'}</button>` : ''}
-  ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a>${R() ? `<a href="#mi-web">${icon('web', 18)}Mi página web</a>` : ''}<a href="#planes">${icon('crown', 18)}Mi plan</a>`}
+  ${u.club ? `<a href="#alta">${icon('briefcase', 18)}Añadir mi empresa</a>` : `<a href="#mi-ficha">${icon('user', 18)}Mi ficha</a>${R() ? `<a href="#mi-web">${icon('web', 18)}Mi web gratis</a>` : ''}<a href="#planes">${icon('crown', 18)}Mi plan</a>`}
   ${R() ? `<a href="#mis-datos">${icon('lock', 18)}Mis datos y mi cuenta</a>` : ''}
   <button type="button" data-act="ver-guia">${icon('eye', 18)}Ver la guía otra vez</button>
   <a href="#decalogo">${icon('shield', 18)}Las 10 normas</a>
@@ -292,7 +292,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=42" alt="" width="960" height="640"><video src="video/saludo.mp4?v=42" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=43" alt="" width="960" height="640"><video src="video/saludo.mp4?v=43" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>
@@ -301,7 +301,7 @@ export function panel() {
             ${G.proximaDk()}
             ${mensajesDk(u)}
             ${comunidadDk()}
-            <a class="dk dk-pub" href="#clientes"><span><b>Clientes por publicidad</b><small>Haremos anuncios para traerte obra.</small></span><em>Próximamente</em></a>
+            <a class="dk dk-pub" href="#clientes"><span><b>Clientes ya filtrados</b><small>Y presupuestos con IA y gestión de obra.</small></span><em>Próximamente</em></a>
           </section>
           ${R() ? '' : '<div class="row center muted-actions"><button type="button" class="textlink out" data-act="reset">Reiniciar la demo</button></div>'}
         </aside>

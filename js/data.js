@@ -137,30 +137,67 @@ export const RAZONES = [
   },
 ];
 
-// Las seis fases de la hoja de ruta. `plan` es la propuesta de acceso por fase.
-export const FASES = [
-  { n: 1, title: 'Reunir a los primeros socios', sub: 'Inscripción y firma del decálogo', points: ['Directorio por oficio y sistema constructivo', 'Lista de profesionales disponibles', 'Compromiso común de calidad y buen hacer'], plan: 'gratis', now: true },
-  { n: 2, title: 'Compartir trabajo', sub: 'Primeras obras entre compañeros', points: ['Derivaciones de obras y avisos de fechas libres', 'Colaboración entre sistemas constructivos', 'Equipos para proyectos de mayor tamaño'], plan: 'gratis' },
-  { n: 3, title: 'Comprar juntos', sub: 'Primer pedido conjunto en Mallorca', points: ['Negociación con proveedores y pedidos agrupados', 'Comparación de ofertas locales y del exterior', 'Acuerdos de alquiler de maquinaria'], plan: 'premium' },
-  { n: 4, title: 'Dar apoyo a las empresas', sub: 'Asesoramiento y tecnología de obra', points: ['Orientación fiscal, laboral y jurídica', 'Presupuestos por voz y control de costes con BASIS (VIP)', 'Formación comercial, tecnología y bienestar'], plan: 'premium' },
-  { n: 5, title: 'Atraer nuevos proyectos', sub: 'Obras visibles y captación opcional', points: ['Ayuda para conseguir clientes con BASIS (VIP)', 'Web, redes y promociones de los socios', 'Contacto con arquitectos, técnicos e inmobiliarias', 'Solicitudes de clientes del club'], plan: 'premium' },
-  { n: 6, title: 'Formar y representar al sector', sub: 'Nuevos profesionales y voz propia', points: ['Prácticas con FP, universidades y academias', 'Escuela de oficios y formación', 'Representación institucional'], plan: 'gratis' },
-];
-
 // Premium y VIP aún no están abiertos: sin precios hasta que el club los anuncie.
+// Los tres se cuentan igual: «lema» es lo que ganas, en grande, y «sub», cómo; «caja» son las tres cosas importantes
+// y «perks», lo demás (lo primero, en negrita). Un número en la caja es un paso.
 export const PLANS = [
   {
-    id: 'gratis', level: 0, name: 'Gratis', tag: 'Para entrar hoy', price: '0 €', per: '', year: 'Sin permanencia',
-    perks: ['Tu ficha, con tus fotos y tus oficios', 'Tu propia página web, si la quieres', 'La lista de socios, para saber a quién llamar', 'Trabajos que se pasan los socios', 'Foro para preguntar y enseñar tus obras', 'Estrellas de quien ha trabajado contigo'],
+    id: 'gratis', level: 0, name: 'Gratis', estado: '0 €', lema: 'Te pasan obra', sub: 'El socio que no da abasto te la puede pasar a ti.',
+    intro: 'Hoy ya puedes:',
+    caja: [
+      ['briefcase', 'Coger obra', 'La que a otro no le cabe.'],
+      ['swap', 'Pasar obra', 'La que no te cabe a ti.'],
+      ['web', 'Tu web gratis', 'Se hace sola, al instante.'],
+    ],
+    base: 'También tienes:',
+    perks: [
+      ['Lista de socios', 'de todos los oficios.'],
+      ['Comunidad y reuniones', 'para preguntar y conoceros.'],
+      ['Opiniones', 'de quien ha trabajado contigo.'],
+    ],
   },
   {
-    id: 'premium', level: 1, name: 'Premium', tag: 'Para que te lleguen clientes del club', price: 'Próximamente', per: '', year: 'Precio por anunciar', pronto: true,
-    perks: ['Todo lo del plan Gratis', 'Clientes que piden presupuesto al club', 'Sales destacado en la lista de socios', 'Compras de material en grupo', 'El club solo cobra comisión si firmas la obra'],
+    id: 'premium', level: 1, name: 'Premium', estado: 'Próximamente', lema: 'Te entran clientes', sub: 'El club te los pasa: gente que quiere hacer obra.', pronto: true,
+    intro: 'Así te llega un cliente:',
+    caja: [
+      [1, 'Pide presupuesto al club', 'Nos cuenta qué obra quiere.'],
+      [2, 'El club elige una empresa', 'Una sola: no hay subasta.'],
+      [3, 'Le llamas y firmas', 'Sin obra, no hay comisión.'],
+    ],
+    base: 'Todo lo de Gratis, y además:',
+    perks: [
+      ['Más visible:', 'sales destacado en la lista de socios.'],
+      ['Compras en grupo', 'para negociar mejor el material.'],
+    ],
   },
   {
-    id: 'vip', level: 2, name: 'VIP', tag: 'Para conseguir tus propios clientes', price: 'Próximamente', per: '', year: 'Precio por anunciar', pronto: true,
-    perks: ['Todo lo del plan Premium', 'Te ayudamos a conseguir clientes para tu empresa', 'BASIS, la IA para constructores', 'Ves a cada cliente nuevo 48 horas antes', 'Sales el primero en la lista de socios', 'Una promoción de tu empresa cada tres meses', 'Pagas menos comisión al club'],
+    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', lema: 'Clientes solo para ti', sub: 'Te llegan ya filtrados. Y te quitas papeleo.', pronto: true,
+    intro: 'Con BASIS, la IA para constructores:',
+    caja: [
+      ['users', 'Clientes ya filtrados', 'Nuestra IA habla antes con ellos.'],
+      ['doc', 'Presupuestos con IA', 'Con tu propio libro de precios.'],
+      ['hammer', 'Gestión de obra', 'Lo hecho, lo que falta y los costes.'],
+    ],
+    base: 'Todo lo de Premium, y además:',
+    perks: [
+      ['Llegas primero:', 'ves los clientes del club 48 horas antes.'],
+      ['Menos comisión', 'por cada obra que firmes.'],
+      ['Máxima visibilidad:', 'el primero de la lista y una promoción cada tres meses.'],
+    ],
   },
+];
+
+// La tabla de «Planes»: qué entra en cada uno. El número es el plan desde el que se tiene.
+export const COMPARA = [
+  ['Lista de socios, comunidad y reuniones', 0],
+  ['Trabajos que se pasan los socios', 0],
+  ['Tu web gratis, hecha al instante', 0],
+  ['Clientes que piden presupuesto al club', 1],
+  ['Compras de material en grupo', 1],
+  ['Clientes ya filtrados, solo para tu empresa', 2, 'BASIS'],
+  ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
+  ['Gestión de tus obras', 2, 'BASIS'],
+  ['Ver los clientes 48 horas antes', 2],
 ];
 
 export const CATS = [

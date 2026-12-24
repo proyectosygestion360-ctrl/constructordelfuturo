@@ -264,20 +264,10 @@ h1 em, h2 em { color: var(--gold-ink); font-style: normal; }
 
 .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
 .plan { border-radius: var(--r-lg); padding: 28px; display: flex; flex-direction: column; gap: 18px; }
-.plan header h3 { font-size: 24px; display: flex; align-items: center; gap: 8px; }
-.plan header p { color: var(--mute); font-size: 14.5px; margin-top: 4px; }
-.price { display: grid; gap: 2px; }
-.price b { font-size: 34px; font-weight: 680; letter-spacing: -.04em; line-height: 1.1; }
-.price span { font-size: 14px; color: var(--mute); }
-.plan ul { display: grid; gap: 10px; flex: 1; align-content: start; }
-.plan li { display: flex; gap: 10px; font-size: 15px; align-items: flex-start; }
-.plan li .i { margin-top: 4px; color: var(--ok); }
 .plan.premium { box-shadow: var(--neo), 0 0 0 2px var(--amber); }
 .plan.vip { background: var(--bg); color: #fff; box-shadow: 0 30px 60px -30px rgba(14, 14, 16, .9), inset 0 1px 0 rgba(255, 255, 255, .14); position: relative; overflow: hidden; }
 .plan.vip::before { content: ""; position: absolute; width: 260px; height: 260px; right: -90px; top: -110px; border-radius: 50%; background: rgba(243, 177, 17, .3); filter: blur(60px); }
 .plan.vip > * { position: relative; }
-.plan.vip header p, .plan.vip .price span { color: rgba(255, 255, 255, .7); }
-.plan.vip header .i, .plan.vip li .i { color: var(--sand); }
 .plan.vip .btn.dark { background: var(--red-grad); color: var(--red-ink); box-shadow: var(--red-glow), 0 14px 28px -14px rgba(150, 95, 0, .75); }
 .plan.vip .btn.dark .chip { background: rgba(0, 0, 0, .22); color: var(--red-ink); }
 .current { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border-radius: 999px; font-weight: 620; font-size: 15px; background: rgba(14, 14, 16, .12); color: var(--ok); }
@@ -804,10 +794,6 @@ legend { margin-bottom: 9px; }
 
 .plan { position: relative; }
 .reco { position: absolute; top: -13px; left: 28px; display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--red-grad); color: var(--red-ink); box-shadow: var(--red-glow), 0 8px 16px -8px rgba(150, 95, 0, .7); }
-.price .amount { display: flex; align-items: baseline; gap: 8px; color: var(--ink); }
-.plan.vip .price .amount { color: #fff; }
-.price .amount i { font-style: normal; font-size: 15px; font-weight: 540; color: var(--mute); }
-.plan.vip .price .amount i { color: rgba(255, 255, 255, .7); }
 .plans + .note { max-width: 78ch; }
 .matrix-box { position: relative; padding: 6px 24px; overflow: auto hidden; }
 .matrix { width: 100%; min-width: 560px; border-collapse: collapse; }
@@ -1706,11 +1692,6 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
 .aviso-admin { margin: 0 0 22px; padding: 16px 18px; border-radius: 18px; font-size: 15px; line-height: 1.5; color: #1D1D1F; background: linear-gradient(180deg, #FFF7DD, #FFF1C4); box-shadow: inset 0 0 0 1px rgba(243, 177, 17, .45); }
 .aviso-admin a { font-weight: 600; text-decoration: underline; text-decoration-color: #F3B111; text-underline-offset: 3px; }
 
-/* Planes que aún no han abierto: sin precio, con «Próximamente» */
-.plan.pronto .price .amount b { font-size: clamp(27px, 2.5vw, 33px); letter-spacing: -.035em; font-weight: 560;
-  background: linear-gradient(100deg, #8A5A00, #F3B111 55%, #B67C00); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.plan.vip.pronto .price .amount b { background-image: linear-gradient(100deg, #FFE6A0, #F3B111 60%, #FFD35A); }
-
 /* Enlace a la web de BASIS allí donde se le nombra */
 .basis-link { color: inherit; font-weight: 640; text-decoration: none; white-space: nowrap;
   background: linear-gradient(#F3B111, #F3B111) 0 100% / 100% 2px no-repeat; padding-bottom: 1px; transition: background-size .25s ease; }
@@ -1757,3 +1738,46 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
 .aq-a { flex: none; min-height: 64px; padding: 0 24px; border: 0; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1.5px #B9BAC2; font: inherit; font-size: 17px; font-weight: 600; color: #17171A; cursor: pointer; }
 @media (max-width: 900px) { .alta.solo .why { display: none; } }
 @media (max-width: 640px) { .alta .aq { padding: 22px 18px 0; } .aq-n { margin: 0 -18px; padding: 12px 18px calc(16px + env(safe-area-inset-bottom)); } .aq-a { padding: 0 20px; } }
+
+/* Planes: una frase con lo que ganas, y debajo lo que incluye */
+.plan { gap: 22px; padding: 30px; }
+.plan ul { display: grid; gap: 13px; }
+.pl-n { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pl-n b { display: inline-flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 680; letter-spacing: -.02em; }
+.pl-n b .i { color: var(--gold); }
+.pl-n span { display: inline-flex; align-items: center; height: 34px; padding: 0 15px; border-radius: 99px; font-size: 14.5px; font-weight: 640; color: #4A3200; background: #FFE9B0; }
+.plan.gratis .pl-n span { color: #fff; background: #17171A; }
+.plan.vip .pl-n span { color: #17171A; background: linear-gradient(180deg, #FFD766, #F3B111); }
+.plan header h3 { margin-top: 20px; font-size: clamp(38px, 3vw, 46px); font-weight: 700; line-height: 1; letter-spacing: -.042em; text-wrap: balance; }
+.pl-s { margin-top: 12px; font-size: 16.5px; line-height: 1.4; color: #3A3B42; text-wrap: balance; }
+.plan.vip .pl-s { color: #DCDDE2; }
+.pl-l { flex: 1; display: grid; gap: 14px; align-content: start; }
+.pl-l > p { font-size: 15px; font-weight: 600; color: #55565E; }
+.pl-l li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 16px; line-height: 1.4; color: #3A3B42; }
+.pl-l li b { font-weight: 660; color: #17171A; }
+.pl-l li .i { margin-top: 3px; color: #9A6500; }
+.plan.vip .pl-l > p, .plan.vip .pl-l li { color: #D5D6DC; }
+.plan.vip .pl-l li b { color: #fff; }
+.plan.vip .pl-l li .i { color: var(--gold); }
+.pl-b { padding: 20px; border-radius: 26px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(23, 23, 26, .08), 0 14px 26px -20px rgba(23, 23, 26, .35); }
+.pl-b > p { margin-bottom: 16px; font-size: 15.5px; font-weight: 600; line-height: 1.4; color: #17171A; }
+.pl-b li { display: grid; grid-template-columns: 44px 1fr; gap: 13px; align-items: center; font-size: 15px; line-height: 1.35; color: #4A4B53; }
+.pl-b li > i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; font-style: normal; font-size: 18px; font-weight: 680; color: #17171A; background: #ECECF1; }
+.pl-b li b { display: block; font-size: 16.5px; font-weight: 660; color: #17171A; }
+.plan.premium .pl-b { background: linear-gradient(165deg, #FFF3CF, #FFFBF0); box-shadow: inset 0 0 0 1px rgba(243, 177, 17, .4); }
+.plan.premium .pl-b li > i, .plan.vip .pl-b li > i { background: linear-gradient(180deg, #FFD766, #F3B111); }
+.plan.vip .pl-b { background: linear-gradient(165deg, rgba(255, 215, 102, .2), rgba(255, 255, 255, .06)); box-shadow: inset 0 0 0 1px rgba(255, 215, 102, .38); }
+.plan.vip .pl-b > p, .plan.vip .pl-b li b { color: #fff; }
+.plan.vip .pl-b li { color: #DCDDE2; }
+#planes-club .sec-h mark { display: block; }
+@media (min-width: 1101px) { .plans { grid-template-columns: 1fr 1.04fr 1.12fr; } .plan header h3 { min-height: 2em; max-width: 5.5em; } .pl-s { min-height: 2.8em; } }
+#planes-club .sec-h .lead { margin-top: 14px; color: #55565E; }
+.plan.premium { background: linear-gradient(170deg, #FFD459, #F3B111 70%); box-shadow: 0 30px 60px -30px rgba(150, 95, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.plan.premium .pl-n b .i, .plan.premium .pl-l li .i { color: #17171A; }
+.plan.premium .pl-n span { color: #fff; background: #17171A; }
+.plan.premium :is(.pl-s, .pl-l > p, .pl-l li) { color: #2B2108; }
+.plan.premium .pl-b { background: #FFFBF0; box-shadow: 0 16px 28px -22px rgba(90, 55, 0, .8); }
+.plan.premium .pl-b li > i { color: #FFD35A; background: #17171A; }
+.plan.premium .current { color: #17171A; background: rgba(255, 255, 255, .5); }
+.btn.negro { color: #fff; background: linear-gradient(180deg, #33343A, #17171A); box-shadow: 0 14px 26px -14px rgba(23, 23, 26, .8); }
+.btn.negro .chip { color: #17171A; background: #FFD35A; }

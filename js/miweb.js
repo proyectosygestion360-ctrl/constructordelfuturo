@@ -17,22 +17,25 @@ export function miWeb() {
   const u = me();
   const p = nube.pagina || { slug: direccion(u.name), activa: false, frase: '', fondo: 'claro', color: 'ambar' };
   const puede = u.estado === 'activo';
+  // Ya la ha mandado y el club aún no ha contestado
+  const pend = !p.activa && (p.enviada || nube.peticiones.some((x) => x.tipo === 'web' && ['pendiente', 'haciendo'].includes(x.estado)));
+  const sale = puede && (p.activa || pend || !nube.pagina), club = nube.rol === 'admin';
   const falta = [!u.about && 'cuéntanos quién eres', !u.services.length && 'pon tus servicios', !u.gallery.length && 'sube fotos de tus obras'].filter(Boolean);
   return `<section class="page mw" data-mw>
     <div class="wrap">
       <a class="backlink" href="#mi-ficha">${icon('back', 16)}Mi ficha</a>
-      <header class="page-h"><div><h1>Tu página web</h1><p class="sub">Es gratis y opcional. Se hace sola con los datos de tu ficha, y los clientes te escriben directamente a ti.</p></div></header>
+      <header class="mw-h"><p>Tu web gratis, hecha al instante</p><h1>Los clientes <em>te escriben a ti</em></h1><span>Ven tus fotos, te piden presupuesto y te llega a tu correo. No pagas nada.</span></header>
       <div class="mw-g">
         <form class="neo block form" data-form="miweb" novalidate>
-          <label class="mw-on" for="mw-on"><span><b>${p.activa ? 'Tu página está publicada' : 'Publicar mi página'}</b><small>${puede ? 'La puedes apagar cuando quieras.' : 'Podrás publicarla en cuanto el club vea tu ficha. Mientras, déjala guardada.'}</small></span>
-            <span class="switch"><input id="mw-on" name="activa" type="checkbox" ${p.activa ? 'checked' : ''} ${puede ? '' : 'disabled'}><i></i></span></label>
-          ${p.activa ? `<div class="mw-ir"><a class="btn" href="/empresa/${p.slug}" target="_blank" rel="noopener" data-mw-link><span>Abrir mi página</span><i class="chip">${icon('arrow', 15)}</i></a><button class="btn line" type="button" data-act="copiar-web"><span>Copiar el enlace</span></button></div>` : ''}
+          <label class="mw-on" for="mw-on"><span><b>${p.activa ? 'Tu web está publicada' : pend ? 'Enviada. El club la está mirando' : 'Que la vea todo el mundo'}</b><small>${!puede ? 'Podrás publicarla en cuanto el club vea tu ficha. Mientras, déjala guardada.' : pend ? 'Te avisamos en cuanto salga. No tienes que hacer nada más.' : p.activa ? 'La puedes apagar cuando quieras.' : club ? 'Sale en cuanto la publiques. La apagas cuando quieras.' : 'El club le da el visto bueno y sale. La apagas cuando quieras.'}</small></span>
+            <span class="switch"><input id="mw-on" name="activa" type="checkbox" ${sale ? 'checked' : ''} ${puede ? '' : 'disabled'}><i></i></span></label>
+          ${p.activa ? `<div class="mw-ir"><a class="btn" href="/empresa/${p.slug}" target="_blank" rel="noopener" data-mw-link><span>Abrir mi web</span><i class="chip">${icon('arrow', 15)}</i></a><button class="btn line" type="button" data-act="copiar-web"><span>Copiar el enlace</span></button></div>` : ''}
           <div class="f"><label for="mw-frase">Tu frase <small>es lo primero que se lee</small></label><textarea id="mw-frase" name="frase" rows="2" maxlength="90" placeholder="Tu obra, bien hecha">${esc(p.frase || FRASE)}</textarea><p class="hint">Lo que pongas entre *asteriscos* sale en tu color.</p></div>
           <div class="f"><label for="mw-dir">Tu dirección</label><div class="mw-dir"><span>…/empresa/</span><input id="mw-dir" name="direccion" type="text" maxlength="40" value="${esc(p.slug)}" autocapitalize="none" autocomplete="off" spellcheck="false" required></div></div>
           <fieldset class="segf small"><legend>Fondo</legend>${[['claro', 'Claro'], ['oscuro', 'Oscuro']].map(([v, t]) => `<label for="mw-f-${v}"><input type="radio" id="mw-f-${v}" name="fondo" value="${v}" ${p.fondo === v ? 'checked' : ''}><span><b>${t}</b></span></label>`).join('')}</fieldset>
           <fieldset class="mw-c"><legend>Tu color</legend>${COLORES.map(([v, t, h]) => `<label for="mw-c-${v}"><input type="radio" id="mw-c-${v}" name="color" value="${v}" ${p.color === v ? 'checked' : ''}><i style="--c:${h}"></i><span>${t}</span></label>`).join('')}</fieldset>
           <p class="err" id="mw-err" role="alert" hidden></p>
-          <div class="actions"><button class="btn lg block" type="submit"><span>Guardar</span><i class="chip">${icon('check', 16)}</i></button></div>
+          <div class="actions"><button class="btn lg block" type="submit"><span class="mw-si">${p.activa || pend ? 'Guardar cambios' : 'Publicar mi web gratis'}</span><span class="mw-no">${p.activa ? 'Apagar mi web' : 'Guardar sin publicar'}</span><i class="chip">${icon('check', 16)}</i></button></div>
           <p class="mw-fi">${falta.length ? `Para que quede mejor: ${falta.join(', ')}. ` : 'Las fotos, los servicios y el texto salen de tu ficha. '}<a class="textlink" href="#mi-ficha">Abrir mi ficha</a></p>
         </form>
         <div class="mw-m" aria-label="Así se ve en un móvil"><iframe title="Cómo queda tu página" src="/empresa/?previa" data-previa></iframe></div>
@@ -58,7 +61,7 @@ document.addEventListener('input', (e) => { if (e.target.closest('[data-form=miw
 /** En «Mi ficha»: la invitación a encenderla, o el enlace si ya está. */
 export function tarjetaWeb() {
   const u = me();
-  return `<a class="mw-t" href="#mi-web"><span class="mw-i" aria-hidden="true"><i></i><i></i></span><span><b>${u.page ? 'Tu página web está publicada' : 'Ten tu propia página web'}</b><small>${u.page ? esc(DOMINIO + u.page) : 'Gratis y opcional. Se hace sola con esta ficha.'}</small></span><em>${u.page ? 'Cambiarla' : 'Verla'}</em></a>`;
+  return `<a class="mw-t" href="#mi-web"><span class="mw-i" aria-hidden="true"><i></i><i></i></span><span><b>${u.page ? 'Tu web está publicada' : 'Tu web gratis ya está hecha'}</b><small>${u.page ? esc(DOMINIO + u.page) : 'Se ha hecho sola con esta ficha. Mírala y publícala.'}</small></span><em>${u.page ? 'Cambiarla' : 'Verla'}</em></a>`;
 }
 
 /* ---------- firma del decálogo de quien ya tiene ficha ---------- */

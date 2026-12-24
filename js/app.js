@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=42';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=43';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -1041,7 +1041,7 @@ const forms = {
     const datos = { activa, direccion, frase: d.get('frase').trim(), fondo: d.get('fondo'), color: d.get('color') };
     const r = await servidor(() => acc.pagina(datos), { el: form, err: 'mw-err' });
     if (!r) return;
-    nube.pagina = { slug: r.slug, activa: r.activa, frase: datos.frase, fondo: datos.fondo, color: datos.color };
+    nube.pagina = { slug: r.slug, activa: r.activa, frase: datos.frase, fondo: datos.fondo, color: datos.color, enviada: !!r.pendiente };
     clearDrafts(form);
     repinta = true;
     render();

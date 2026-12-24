@@ -3,7 +3,7 @@ import { esperando } from './peticiones.js';
 import { encaje, paraMi } from './encaje.js';
 import { tratoHtml } from './trato.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
-import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, FASES, CATS, HERO_WORDS } from './data.js';
+import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, COMPARA, CATS, HERO_WORDS } from './data.js';
 import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
@@ -360,14 +360,14 @@ export function landing() {
           <div class="ox-cards">
             <article class="ox-card light"><span class="ox-n">01</span><div><h3>Tienes demasiada obra</h3><p>La que no te cabe se la pasas a un compañero. El cliente queda atendido y tú quedas bien.</p></div></article>
             <article class="ox-card line"><span class="ox-n">02</span><div><h3>Te piden algo que no haces</h3><p>¿Te piden una casa de acero y tú solo haces hormigón? Buscas en el club a quien sabe y la hacéis juntos.</p></div></article>
-            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Te faltan clientes</h3><p>Próximamente, en el plan VIP: te ayudamos a conseguirlos con ${conBasis('BASIS')}, la IA para constructores.</p></div></article>
+            <article class="ox-card amber"><span class="ox-n">03</span><div><h3>Te faltan clientes</h3><p>Próximamente, el club te los pasa ya filtrados. Y con ${conBasis('BASIS')}, la IA para constructores, te quitas también el papeleo.</p></div></article>
           </div>
 
           <h2 class="ox-h2 c">Entrar es gratis. <em>Son 3 pasos.</em></h2>
           <ol class="ox-steps">
             <li><i>1</i><h3>Crea tu cuenta</h3><p>Con tu correo y una contraseña.</p></li>
             <li><i>2</i><h3>Firma las 10 normas</h3><p>Trabajar bien, hablar claro y dar la cara.</p></li>
-            <li><i>3</i><h3>Ya estás dentro</h3><p>Conoces a los demás socios y os pasáis obra.</p></li>
+            <li><i>3</i><h3>Ya estás dentro</h3><p>Os pasáis obra y tienes tu web gratis, hecha al instante.</p></li>
           </ol>
           <div class="ox-cta">
             <h2 class="ox-h2">¿Construyes en<br><em>Mallorca</em>?</h2>
@@ -406,42 +406,41 @@ function plansSection(onLanding) {
     let cta;
     if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
     else if (u && R()) cta = p.level > level(u)
-      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : ''}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Avísame cuando abra</span><i class="chip">${icon('arrow', 15)}</i></button>`
+      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : 'negro'}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Avísame cuando abra</span><i class="chip">${icon('arrow', 15)}</i></button>`
       : `<span class="current muted">Incluido en tu plan</span>`;
-    else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? '' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
-    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'vip' ? 'dark' : 'line'}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
-    return `<article class="plan ${p.id} ${p.id === 'vip' ? '' : 'neo'}${p.pronto ? ' pronto' : ''}">
-        
-        <header><h3>${p.name}${p.id === 'vip' ? icon('crown', 20) : ''}</h3><p>${p.tag}</p></header>
-        <p class="price"><span class="amount"><b>${p.price}</b>${p.per ? `<i>${p.per}</i>` : ''}</span><span>${p.year}</span></p>
-        <ul>${p.perks.map((x) => `<li>${icon('check', 16)}<span>${conBasis(x)}</span></li>`).join('')}</ul>
+    else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? 'negro' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
+    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'premium' ? 'negro' : 'dark'}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
+    return `<article class="plan ${p.id} ${p.id === 'gratis' ? 'neo' : ''}${p.pronto ? ' pronto' : ''}">
+        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><h3>${p.lema}</h3><p class="pl-s">${p.sub}</p></header>
+        <div class="pl-b"><p>${conBasis(p.intro)}</p>
+          <ul>${p.caja.map(([i, t, x]) => `<li><i>${typeof i === 'number' ? i : icon(i, 20)}</i><span><b>${t}</b>${x}</span></li>`).join('')}</ul></div>
+        <div class="pl-l"><p>${p.base}</p><ul>${p.perks.map(([t, x]) => `<li>${icon('check', 16)}<span><b>${t}</b> ${x}</span></li>`).join('')}</ul></div>
         ${cta}
       </article>`;
   }).join('');
   return `<section class="sec ${onLanding ? '' : 'first'}" id="planes-club">
     <div class="wrap">
       <header class="sec-h">
-        <p class="kicker">Planes del club</p>
-        <h2>Entrar es <mark>gratis</mark>. Premium y VIP, <mark>próximamente</mark>.</h2>
+        <h2>El club te busca clientes. <mark>Tú haces la obra.</mark></h2>
+        <p class="lead">Hoy entras gratis. Premium y VIP llegan pronto, y te avisamos cuando abran.</p>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Hoy puedes entrar gratis. Premium y VIP llegarán más adelante: todavía no tienen precio y te avisaremos cuando abran.${u ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Premium y VIP todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
 
 export function planes() {
   const cell = (ok, plan) => (ok ? `<td class="yes">${icon('check', 17)}<em aria-hidden="true">${plan}</em><span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<em aria-hidden="true">${plan}</em><span class="sr">No incluido</span></td>`);
-  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${conBasis(f.points.join(' · '))}</small></span></th>${cell(f.plan === 'gratis', 'Gratis')}${cell(true, 'Premium')}${cell(true, 'VIP')}</tr>`).join('');
+  const rows = COMPARA.map(([t, l, nota]) => `<tr><th scope="row"><span>${t}${nota ? `<small>Con ${conBasis(nota)}</small>` : ''}</span></th>${cell(l < 1, 'Gratis')}${cell(l < 2, 'Premium')}${cell(true, 'VIP')}</tr>`).join('');
   return `${plansSection(false)}
   <section class="sec tight">
     <div class="wrap">
-      <header class="sec-h"><p class="kicker">Plan por plan</p><h2>Qué entra en <mark>cada plan</mark></h2></header>
+      <header class="sec-h"><h2>Qué entra en <mark>cada plan</mark></h2></header>
       <div class="neo matrix-box"><table class="matrix">
-        <thead><tr><th scope="col">Lo que haremos juntos</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
+        <thead><tr><th scope="col">Lo que tienes</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
-      <p class="note">Los VIP ven además cada solicitud de cliente 48 horas antes.</p>
     </div>
   </section>${foot()}`;
 }
@@ -847,18 +846,27 @@ export function publicar(inviteId) {
   </section>`;
 }
 
-/** Clientes que llegarán por anuncios: aún no está abierto, así que se dice y no se enseñan datos. */
+/** Clientes que llegarán ya filtrados por la IA: aún no está abierto, así que se dice y no se enseñan datos. */
 export function publicidad(corta) {
   const aviso = R()
     ? `<button class="btn sm" type="button" data-act="pedir-plan" data-plan="vip"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`
     : `<button class="btn sm" type="button" data-act="avisar-pub"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`;
   if (corta) return `<section class="pub" aria-labelledby="pub-h"><p class="pub-t"><span>Próximamente</span><span class="v">${icon('crown', 12)}VIP</span></p>
-      <h2 id="pub-h">Clientes por publicidad</h2><p>Haremos anuncios para encontrar gente que quiere hacer obra. Sus datos te llegarán aquí.</p>${aviso}</section>`;
-  return `<section class="pub ancha" aria-labelledby="pub-h"><div><p class="pub-t"><span>Próximamente</span><span class="v">${icon('crown', 12)}VIP</span></p>
-      <h2 id="pub-h">Clientes que te llegan por publicidad</h2><p>Hoy los clientes llegan por la web del club. Dentro de poco, también por anuncios. Será para los socios VIP.</p>${aviso}</div>
-      <ol><li><b>Hacemos el anuncio</b><small>Para gente de Mallorca que quiere hacer obra.</small></li>
-        <li><b>El cliente deja sus datos</b><small>Qué obra quiere, dónde y su teléfono.</small></li>
-        <li><b>Te llega a ti</b><small>Lo ves en esta pantalla y le llamas.</small></li></ol></section>`;
+      <h2 id="pub-h">Te pasamos clientes ya filtrados</h2><p>Nuestra IA, ya entrenada, habla antes con ellos. Y te ayuda con los presupuestos, con tus precios, y con la gestión de obra.</p>${aviso}</section>`;
+  const bloque = (ic, t, x, dibujo) => `<li><header><i>${icon(ic, 22)}</i><h3>${t}</h3></header><p>${x}</p><div class="vmini" aria-hidden="true">${dibujo}</div></li>`;
+  const linea = (t, e, c = '') => `<p class="${c}"><span>${t}</span><b>${e}</b></p>`;
+  return `<section class="pub ancha" aria-labelledby="pub-h">
+      <header class="pub-h"><div><p class="pub-t"><span class="v">${icon('crown', 13)}Plan VIP</span><span>Próximamente</span></p>
+        <h2 id="pub-h">Te pasamos clientes. <em>Te quitamos papeleo.</em></h2></div>${aviso}</header>
+      <ol>
+        ${bloque('users', 'Clientes ya filtrados', 'Nuestra IA, ya entrenada, habla antes con ellos. No pierdes tiempo con quien solo mira.',
+    linea('Qué obra quiere', icon('check', 15), 'si') + linea('Dónde y cuándo', icon('check', 15), 'si') + linea('Cuánto quiere gastar', icon('check', 15), 'si') + '<strong>Te lo pasamos a ti</strong>')}
+        ${bloque('doc', 'Presupuestos con IA', 'Con <b>tu propio libro de precios</b>. Le cuentas la obra y te lo prepara con lo que cobras tú.',
+    linea('Quitar la bañera', 'Tu precio') + linea('Poner plato de ducha', 'Tu precio') + linea('Alicatar', 'Tu precio') + '<strong>Presupuesto listo</strong>')}
+        ${bloque('hammer', 'Gestión de obra', 'Cada obra en su sitio: qué está hecho, qué falta y cuánto llevas gastado.',
+    linea('Demolición', 'Hecho', 'si') + linea('Fontanería', 'En marcha', 'va') + linea('Alicatado', 'Falta') + '<strong>Costes al día</strong>')}
+      </ol>
+      <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Y además: ves los clientes 48 horas antes, pagas menos comisión y sales el primero de la lista.</p></section>`;
 }
 
 /* =========================================================
