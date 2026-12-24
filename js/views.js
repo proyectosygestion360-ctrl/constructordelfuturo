@@ -431,14 +431,14 @@ function plansSection(onLanding) {
 }
 
 export function planes() {
-  const cell = (ok) => (ok ? `<td class="yes">${icon('check', 17)}<span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<span class="sr">No incluido</span></td>`);
-  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${conBasis(f.points.join(' · '))}</small></span></th>${cell(true && f.plan === 'gratis')}${cell(true)}${cell(true)}</tr>`).join('');
+  const cell = (ok, plan) => (ok ? `<td class="yes">${icon('check', 17)}<em aria-hidden="true">${plan}</em><span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<em aria-hidden="true">${plan}</em><span class="sr">No incluido</span></td>`);
+  const rows = FASES.map((f) => `<tr><th scope="row"><b>${f.n}</b><span>${f.title}<small>${conBasis(f.points.join(' · '))}</small></span></th>${cell(f.plan === 'gratis', 'Gratis')}${cell(true, 'Premium')}${cell(true, 'VIP')}</tr>`).join('');
   return `${plansSection(false)}
   <section class="sec tight">
     <div class="wrap">
-      <header class="sec-h"><p class="kicker">Qué abre cada plan</p><h2>Las seis fases, <mark>plan por plan</mark></h2></header>
+      <header class="sec-h"><p class="kicker">Plan por plan</p><h2>Qué entra en <mark>cada plan</mark></h2></header>
       <div class="neo matrix-box"><table class="matrix">
-        <thead><tr><th scope="col">Fase de la hoja de ruta</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
+        <thead><tr><th scope="col">Lo que haremos juntos</th><th scope="col">Gratis</th><th scope="col">Premium</th><th scope="col">VIP</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <p class="note">Los VIP ven además cada solicitud de cliente 48 horas antes.</p>

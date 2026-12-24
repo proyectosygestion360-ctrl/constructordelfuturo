@@ -821,6 +821,7 @@ legend { margin-bottom: 9px; }
 .matrix .yes { color: var(--ok); }
 .matrix .no { color: #A2A4AB; }
 .matrix td .i { display: inline-block; }
+.matrix td em { display: none; font-style: normal; }
 
 .doc-h { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 30px; flex-wrap: wrap; padding: 38px; margin-bottom: 22px; border-radius: var(--r-xl); color: #fff; background: var(--bg); }
 .doc-h > div:not(.glow) { flex: 1 1 320px; }
@@ -1033,7 +1034,17 @@ body[data-shell="app"] .chat { height: min(680px, calc(100vh - 190px)); }
   .deca .n { font-size: 26px; }
   .deca-box { padding: 2px 20px; }
   .seal.md { --d: 140px; }
-  .matrix-box { padding: 4px 14px; }
+  .matrix-box { padding: 4px 20px; }
+  /* En el móvil, cada fila es una ficha: el texto entero y debajo en qué planes entra. */
+  .matrix { display: block; min-width: 0; }
+  .matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .matrix tbody { display: block; }
+  .matrix tbody tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 18px 0; }
+  .matrix tbody tr + tr { border-top: 1px solid var(--line); }
+  .matrix tbody th { flex: 1 0 100%; padding: 0 0 8px; border: 0; }
+  .matrix tbody td { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: #E9EAEF; color: #66676D; font-size: 13px; }
+  .matrix tbody td.yes { background: #FBE3A1; color: #1D1D1F; font-weight: 620; }
+  .matrix td em { display: inline; }
   .c-bar .btn { width: 100%; justify-content: space-between; }
   .post, .creq, .composer { padding: 18px; }
   .pledge { padding: 28px 18px; }

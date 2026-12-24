@@ -11,7 +11,7 @@ import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=39';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=40';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';

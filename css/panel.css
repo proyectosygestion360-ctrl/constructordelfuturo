@@ -384,7 +384,7 @@ body[data-shell="app"] .page-h h1 { font-weight: 560; letter-spacing: -.045em; }
   .reu-hero { grid-template-columns: 1fr; gap: 16px; padding: 22px; }
   .rh-f { display: flex; align-items: baseline; gap: 10px; padding: 0 0 14px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .16); }
   .rh-f b { font-size: 34px; }
-  .ag-tabs { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin: 0 -16px 14px; padding: 2px 16px; }
+  .ag-tabs { flex-wrap: nowrap; overflow: auto hidden; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 16px; }
   .ag-tabs button { flex: none; }
   .reu { grid-template-columns: 62px 1fr; gap: 14px; padding: 12px; align-items: start; }
   .reu-a { grid-column: 1 / -1; }
