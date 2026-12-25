@@ -1,0 +1,3 @@
+// node carr.cjs [nombre] : pinta las páginas a 1080×1350
+const {chromium}=require('playwright'),fs=require('fs'),P=require('./plan.js');(async()=>{fs.mkdirSync('out',{recursive:true});const b=await chromium.launch({args:['--allow-file-access-from-files']});
+for(const n of process.argv[2]?process.argv[2].split(','):Object.keys(P)){const c=P[n];await Promise.all(c.pag.map(async(d,i)=>{if(!fs.existsSync(`r/${d.f}.png`))return console.log('falta',d.f);const p=await b.newPage({viewport:{width:1080,height:1350}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/carr.html');await p.evaluate(([c,d])=>pinta(c,d),[c,d]);await p.screenshot({path:`out/${n}_${i+2}.png`});await p.close()}));console.log(n,'ok')}await b.close()})()
