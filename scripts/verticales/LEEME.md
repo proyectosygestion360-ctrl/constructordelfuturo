@@ -8,14 +8,15 @@
 | El fantasma | **La señal** ✔ | Dos días | Por una bañera no me muevo |
 | La lupa | El piso recién comprado | **Vuelve a estar negro** ✔ | El muro que saltas cada mañana |
 | El móvil | Te llama una, no cinco | Visto, visto, visto | «Mamá: no ha sido nada» |
-| La maqueta | Tu casa, pieza a pieza | Despega el baño viejo | Fuera bañera, clic, ducha |
+| La maqueta | Tu casa, pieza a pieza | **Despega tu baño viejo** ✔ | Fuera bañera, clic, ducha |
 
 ## Cómo se hace uno
 1. `plan.py` es la única fuente: textos, cortes, voces, efectos y música salen de ahí (el segundo de cada palabra viene de `palabras.json`).
 2. `base9.py anuncio.json` corta los clips a 1080×1920; `foto.py anuncio.json` da vida a las imágenes fijas (cámara, vapor, agua, luz).
-3. `node lupa.cjs lupa_negro.json b_negro` pinta la lente de cristal.
-4. `node ad.cjs anuncio f_anuncio 0 N` pone el texto, las filas de cristal, el deslizador y el cierre.
-5. `mezcla.py anuncio` y `acaba.sh anuncio nombre` dejan el vídeo a −14 LUFS.
+3. Pegatina: `tonos.py` prepara el baño y sus colores, `pega_plan.py` marca los tiempos y `node pega.cjs b_despega 0 569` la pinta.
+4. `node lupa.cjs lupa_negro.json b_negro` pinta la lente de cristal.
+5. `node ad.cjs anuncio f_anuncio 0 N` pone el texto, las filas de cristal, el deslizador y el cierre.
+6. `mezcla.py anuncio` y `acaba.sh anuncio nombre` dejan el vídeo a −14 LUFS.
 
 `materiales.json` guarda la referencia de cada imagen, clip, voz, efecto y música en las cuentas de Higgsfield y ElevenLabs (allí siguen guardados).
 
