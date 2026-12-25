@@ -1,0 +1,21 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><style>
+@font-face{font-family:IT;src:url(REPO/fonts/inter-tight-latin-wght.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:IT;-webkit-font-smoothing:antialiased}
+#b{position:absolute;inset:0;width:1920px;height:1080px}
+.cap{position:absolute;inset:0;opacity:0}
+.lock{position:absolute;display:flex;align-items:center;gap:18px;font-weight:680;font-size:36px;letter-spacing:-.022em;color:#fff}.lock img{height:62px}
+.t{position:absolute;color:#fff;letter-spacing:-.05em;font-weight:500}.t span{display:inline-block;will-change:transform}.k{color:#FFC42E;font-weight:860}
+.d{position:absolute;font-weight:540;font-size:35px;line-height:1.24;letter-spacing:-.018em;color:rgba(255,255,255,.88)}
+.btn{position:absolute;overflow:hidden;height:118px;border-radius:59px;background:linear-gradient(180deg,#FFD257,#F3B111 60%,#E8A200);color:#15120B;display:flex;align-items:center;justify-content:center;gap:20px;font-weight:780;font-size:48px;letter-spacing:-.028em;box-shadow:0 20px 50px rgba(0,0,0,.42),0 10px 36px rgba(243,177,17,.28),inset 0 2px 0 rgba(255,255,255,.65),inset 0 -3px 0 rgba(140,86,0,.30)}.btn svg{width:42px;height:42px;fill:none;stroke:#15120B;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.bri{position:absolute;left:0;top:0;bottom:0;width:90px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.u{position:absolute;font-weight:620;font-size:34px;letter-spacing:-.012em;color:#fff}
+#neg{position:absolute;inset:0;background:#000;opacity:0}
+/* Es para ti: mitad izquierda, ya vacía en la imagen */
+#tel .lock{left:108px;top:104px}#tel .t{left:100px;top:262px;font-size:168px;line-height:.98}#tel .t .k{font-size:330px;line-height:.86;margin-left:-8px}#tel .d{left:110px;top:716px;width:560px}#tel .btn{left:104px;top:838px;width:470px}#tel .u{left:104px;width:470px;text-align:center;top:976px}
+/* Nos faltas tú: título en el cielo, botón sobre la mesa */
+#nft .som{position:absolute;inset:0;background:radial-gradient(1250px 620px at 100% 0,rgba(38,17,6,.78),rgba(38,17,6,.44) 46%,rgba(38,17,6,0) 76%),radial-gradient(1000px 430px at 100% 100%,rgba(20,9,3,.88),rgba(20,9,3,.46) 50%,rgba(20,9,3,0) 78%)}
+#nft .lock{right:96px;top:58px}#nft .t{right:92px;top:138px;text-align:right;font-size:128px;line-height:1;white-space:nowrap;text-shadow:0 4px 30px rgba(20,8,0,.45)}#nft .t br{display:none}#nft .t .k{font-size:176px;line-height:.8;margin-left:.12em}#nft .btn{right:92px;top:826px;width:470px}#nft .u{right:92px;width:470px;text-align:center;top:966px}
+</style><body><img id="b">
+<div class="cap" id="tel"><div class="lock"><img src="REPO/img/emblema.png"><span>El Club del Constructor</span></div><div class="t"><span>Es</span> <span>para</span><br><span class="k">ti.</span></div><div class="d">El club donde los constructores<br>se pasan trabajo.</div><div class="btn"><i class="bri"></i><span>Entra gratis</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="u">elclubdelconstructor.org</div></div>
+<div class="cap" id="nft"><div class="som"></div><div class="lock"><img src="REPO/img/emblema.png"><span>El Club del Constructor</span></div><div class="t"><span>Nos</span> <span>faltas</span> <span class="k">tú.</span></div><div class="btn"><i class="bri"></i><span>Entra gratis</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><div class="u">elclubdelconstructor.org</div></div>
+<div id="neg"></div><script src="film.js"></script></body></html>
