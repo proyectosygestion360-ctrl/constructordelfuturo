@@ -869,23 +869,23 @@ export function publicidad(corta) {
     ? `<button class="btn sm" type="button" data-act="pedir-plan" data-plan="vip"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`
     : `<button class="btn sm" type="button" data-act="avisar-pub"><span>Avísame cuando abra</span><i class="chip">${icon('bell', 14)}</i></button>`;
   if (corta) return `<section class="pub" aria-labelledby="pub-h"><p class="pub-t"><span>Próximamente</span><span class="v">${icon('crown', 12)}VIP</span></p>
-      <h2 id="pub-h">Te pasamos clientes ya filtrados</h2><p>Nuestra IA, ya entrenada, habla antes con ellos. Y te ayuda con los presupuestos, con tus precios, y con la gestión de obra con IA.</p>${aviso}</section>`;
+      <h2 id="pub-h">Te pasamos clientes a tu medida</h2><p>Nuestra IA, ya entrenada, habla antes con ellos. Y te ayuda con los presupuestos, con tus precios, y con la gestión de obra con IA.</p>${aviso}</section>`;
   const bloque = (ic, t, x, dibujo) => `<li><header><i>${icon(ic, 22)}</i><h3>${t}</h3></header><p>${x}</p><div class="vmini" aria-hidden="true">${dibujo}</div></li>`;
   const linea = (t, e, c = '') => `<p class="${c}"><span>${t}</span><b>${e}</b></p>`;
   return `<section class="pub ancha" aria-labelledby="pub-h">
       <header class="pub-h"><div><p class="pub-t"><span class="v">${icon('crown', 13)}Plan VIP</span><span>Próximamente</span></p>
         <h2 id="pub-h">Te pasamos clientes. <em>Te quitamos papeleo.</em></h2>${aviso}</div>
         <figure class="pub-a"><img src="img/web/alex-avatar.webp" width="820" height="1190" alt="Alex Castells, fundador del club, dibujado como constructor">
-          <span class="ch a" aria-hidden="true"><i>${icon('users', 16)}</i>Cliente filtrado</span><span class="ch b" aria-hidden="true"><i>${icon('doc', 16)}</i>Presupuesto listo</span><span class="ch c" aria-hidden="true"><i>${icon('hammer', 16)}</i>Obra al día</span></figure></header>
+          <span class="ch a" aria-hidden="true"><i>${icon('users', 16)}</i>Cliente a tu medida</span><span class="ch b" aria-hidden="true"><i>${icon('doc', 16)}</i>Presupuesto listo</span><span class="ch c" aria-hidden="true"><i>${icon('hammer', 16)}</i>Obra al día</span></figure></header>
       <ol>
-        ${bloque('users', 'Clientes ya filtrados', 'Nuestra IA, ya entrenada, habla antes con ellos. No pierdes tiempo con quien solo mira.',
+        ${bloque('users', 'Clientes a tu medida', 'Nos dices qué obra buscas y te pasamos clientes así. Nuestra IA, ya entrenada, habla antes con ellos.',
     linea('Qué obra quiere', icon('check', 15), 'si') + linea('Dónde y cuándo', icon('check', 15), 'si') + linea('Cuánto quiere gastar', icon('check', 15), 'si') + '<strong>Te lo pasamos a ti</strong>')}
         ${bloque('doc', 'Presupuestos con IA', 'Con <b>tu propio libro de precios</b>. Le cuentas la obra y te lo prepara con lo que cobras tú.',
     linea('Quitar la bañera', 'Tu precio') + linea('Poner plato de ducha', 'Tu precio') + linea('Alicatar', 'Tu precio') + '<strong>Presupuesto listo</strong>')}
         ${bloque('hammer', 'Gestión de obra con IA', 'Cada obra en su sitio: qué está hecho, qué falta y cuánto llevas gastado.',
     linea('Demolición', 'Hecho', 'si') + linea('Fontanería', 'En marcha', 'va') + linea('Alicatado', 'Falta') + '<strong>Costes al día</strong>')}
       </ol>
-      <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Los clientes llegan ya filtrados y la IA te quita el papeleo.</p></section>`;
+      <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Los clientes son como los que buscas y la IA te quita el papeleo.</p></section>`;
 }
 
 /* =========================================================
@@ -1281,7 +1281,7 @@ const tresVias = () => {
   return `<div class="tres">
       ${via('gratis', false, 'Gánate uno', '<span class="v3-g">Ayuda a otros socios.</span> Con 100 trofeos te ganas un cliente.', ['Te presentas: <b>+10</b>', 'Pasas una obra: <b>+20</b>'], `${haciaCliente()}<a class="btn" href="#ranking"><span>Cómo se ganan</span><i class="chip">${icon('arrow', 15)}</i></a>`)}
       ${via('premium', true, 'Recíbelos siempre', 'El club te pasa todos los que te toquen.', ['<b>Ya filtrados:</b> sabes qué quieren', '<b>Solo tuyos:</b> de nadie más', '<b>Sin trofeos:</b> te entran solos', '<b>Se paga cada mes,</b> como el móvil'], cuando('premium'))}
-      ${via('vip', true, 'Olvida el papeleo', `Los mismos clientes, y ${conBasis('BASIS')} te lleva los papeles.`, ['<b>Presupuestos</b> con IA', '<b>Gestión de obra</b> con IA'], cuando('vip'))}
+      ${via('vip', true, 'Los que tú buscas', `Clientes a tu medida, y ${conBasis('BASIS')} te quita el papeleo.`, ['<b>Nos dices</b> qué obra quieres', '<b>Presupuestos</b> con IA', '<b>Gestión de obra</b> con IA'], cuando('vip'))}
       <article class="v3 total"><p class="v3-t">${planTag('total')}<em>Próximamente</em></p><h2>Toda tu empresa<span class="v3-g">, con ${conBasis('BASIS')}</span></h2><p class="v3-m">Todo lo del VIP, y además certificaciones, equipo y facturas.</p>${cuando('total')}</article>
     </div>`;
 };

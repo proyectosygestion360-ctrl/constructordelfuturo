@@ -174,10 +174,10 @@ export const PLANS = [
     ],
   },
   {
-    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', mejor: 'ganar tiempo', lema: 'Más obra,<br>menos papeleo', sub: 'Clientes ya filtrados, y la IA te lleva los papeles.', pronto: true,
+    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', mejor: 'ganar tiempo', lema: 'Más obra,<br>menos papeleo', sub: 'Clientes como los que buscas, y la IA te lleva los papeles.', pronto: true,
     intro: 'Con la IA de BASIS:',
     caja: [
-      ['users', 'Clientes ya filtrados', 'Sabes qué quieren antes de llamar.'],
+      ['users', 'Clientes a tu medida', 'Nos dices qué obra buscas y te pasamos clientes así.'],
       ['doc', 'Presupuestos con IA', 'Con tus precios, sin perder el domingo.'],
       ['hammer', 'Gestión de obra con IA', 'Qué está hecho, qué falta y cuánto llevas gastado.'],
     ],
@@ -217,6 +217,7 @@ export const COMPARA = [
   ['Todos los clientes que te toquen, sin trofeos', 1],
   ['Clientes ya filtrados', 1],
   ['Compras de material en grupo', 1],
+  ['Clientes a tu medida: la obra que tú buscas', 2],
   ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
   ['Gestión de tus obras con IA', 2, 'BASIS'],
   ['Certificaciones, control de equipo y facturación con IA', 3, 'BASIS'],
