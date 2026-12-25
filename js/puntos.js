@@ -42,21 +42,27 @@ function clasificacion(siempre) {
   const l = Object.entries(nube.ranking?.l || {}).map(([id, x]) => ({ c: company(id), t: x.t || 0, n: siempre ? x.t || 0 : x.m === m ? x.n || 0 : 0, k: x.d === d ? x.k || 0 : 0 }))
     .filter((x) => x.c && !x.c.club && !['suspendido', 'rechazado'].includes(x.c.estado) && x.n > 0);
   const orden = (v) => (a, b) => v(b) - v(a) || b.t - a.t || a.c.name.localeCompare(b.c.name);
-  const ayer = [...l].sort(orden((x) => x.n - x.k));
-  return l.sort(orden((x) => x.n)).map((x, i) => ({ ...x, pos: i + 1, sube: x.k ? ayer.indexOf(x) - i : 0 }));
+  // Con los mismos trofeos se comparte puesto: nadie queda por debajo de otro por su nombre.
+  const puesto = (v, x) => 1 + l.filter((y) => v(y) > v(x)).length;
+  const ahora = (x) => x.n, ayer = (x) => x.n - x.k;
+  return l.sort(orden(ahora)).map((x) => ({ ...x, pos: puesto(ahora, x), junto: l.some((y) => y !== x && y.n === x.n), sube: x.k ? puesto(ayer, x) - puesto(ahora, x) : 0 }));
 }
 const sube = (x) => (x.sube > 0 ? `<em class="rk-s" title="Hoy ha subido ${x.sube} ${x.sube === 1 ? 'puesto' : 'puestos'}">${icon('arrow', 13)}${x.sube}</em>` : '');
-const cuantos = (n) => `<strong>${n}${mini}<span class="sr"> trofeos</span></strong>`;
-const fila = (x) => `<li ${x.c.id === state.me ? 'class="yo"' : ''}><a href="#socio-${x.c.id}"><i>${x.pos}</i>${avatar(x.c, 'sm')}<span><b>${x.c.id === state.me ? 'Tú' : esc(x.c.name)}</b><small>${NIVELES[nivelDe(x.t)][1]}</small></span>${sube(x)}${cuantos(x.n)}</a></li>`;
-const podio = (l) => `<ol class="podio">${[1, 0, 2].map((i) => { const x = l[i];
-  return `<li class="p${i + 1}">${x ? `<a href="#socio-${x.c.id}">${i ? '' : copa()}${avatar(x.c, 'md')}<b>${x.c.id === state.me ? 'Tú' : esc(x.c.name)}</b>${cuantos(x.n)}</a>` : `<span class="libre"><i>${icon('plus', 20)}</i><b>Libre</b></span>`}<div><span class="sr">Puesto </span>${i + 1}</div></li>`; }).join('')}</ol>`;
-/** Qué le falta para adelantar al de delante. */
+const quien = (x) => (x.c.id === state.me ? 'Tú' : esc(x.c.name));
+const cuantos = (n) => `<strong>${n}<small> ${n === 1 ? 'trofeo' : 'trofeos'}</small></strong>`;
+const fila = (x) => `<li ${x.c.id === state.me ? 'class="yo"' : ''}><a href="#socio-${x.c.id}"><i>${x.pos}.º</i>${avatar(x.c, 'sm')}<span><b>${quien(x)}</b><small>${NIVELES[nivelDe(x.t)][1]}</small></span>${sube(x)}${cuantos(x.n)}</a></li>`;
+/** Una torre de ladrillos por socio, más alta cuantos más trofeos; con los mismos, la misma altura. La amarilla es siempre la tuya. */
+const podio = (l) => `<ol class="podio${me() && !me().club ? '' : ' equipo'}">${[1, 0, 2].map((i) => { const x = l[i];
+  return x ? `<li class="p${x.pos}${x.c.id === state.me ? ' yo' : ''}" style="--p:${(0.5 + 0.5 * (x.n / l[0].n)).toFixed(3)}"><a href="#socio-${x.c.id}"><span class="po-a">${avatar(x.c, 'md')}<i>${x.pos}.º</i></span><b>${quien(x)}</b>${cuantos(x.n)}</a></li>`
+    : `<li class="hueco-p" style="--p:${l.length ? 0.36 : 0.85}"><div><span class="po-a"><i>${icon('plus', 20)}</i></span><b>Sitio libre</b><strong></strong></div></li>`; }).join('')}</ol>`;
+/** En qué puesto va y qué le falta para subir. */
 function reto(l) {
   const u = me(); if (!u || u.club) return '';
-  const i = l.findIndex((x) => x.c.id === u.id);
-  if (i === 0) return l[1] ? `Vas primero. Le sacas ${trofeos(l[0].n - l[1].n)} al segundo.` : 'Vas primero.';
-  if (i > 0) return `Vas el ${i + 1}.º. Te faltan ${trofeos(l[i - 1].n - l[i].n + 1)} para pasar a ${esc(l[i - 1].c.name)}.`;
-  return l.length ? 'Todavía no estás. Contesta a alguien y entras.' : 'Contesta a alguien y te pones el primero.';
+  const x = l.find((y) => y.c.id === u.id);
+  if (!x) return l.length ? 'Todavía no estás. Contesta a otro socio y entras.' : 'Contesta a otro socio y sales el primero.';
+  const con = x.junto ? ', con empate' : '', antes = l.filter((y) => y.n > x.n).pop();
+  if (antes) return `Vas el ${x.pos}.º${con}. Con ${trofeos(antes.n - x.n)} más ${l.some((y) => y !== antes && y.n === antes.n) ? 'alcanzas a los de delante' : `alcanzas a ${esc(antes.c.name)}`}.`;
+  return x.junto ? 'Vas el 1.º, con empate. Contesta a otro socio y te adelantas.' : 'Vas el 1.º. Gracias por ayudar tanto.';
 }
 
 /** En la comunidad: los tres primeros, los que siguen y tu puesto. */
@@ -71,17 +77,19 @@ export function tarjetaRanking() {
 let siempre = false;
 export const verRanking = (v) => { siempre = v; };
 export function ranking() {
-  const l = clasificacion(siempre), t = reto(l), total = nube.puntos?.total || 0, k = nivelDe(total), u = me();
+  const l = clasificacion(siempre), t = reto(l), u = me(), mio = u && !u.club, total = nube.puntos?.total || 0, k = nivelDe(total), x = proximo();
+  const boton = (v, n) => `<button type="button" data-act="ver-ranking"${v ? ' data-siempre="1"' : ''} aria-pressed="${siempre === v}">${n}</button>`;
   return `<section class="page"><div class="wrap rk-p">
-      <header class="page-h"><div><h1>El ranking</h1><p class="sub">Sube quien más ayuda, no quien más escribe. Cada mes empieza de cero para todos.</p></div></header>
-      <div class="catbar" role="group" aria-label="Qué se cuenta"><button type="button" data-act="ver-ranking" aria-pressed="${!siempre}">Este mes</button><button type="button" data-act="ver-ranking" data-siempre="1" aria-pressed="${siempre}">Desde siempre</button></div>
+      <header class="page-h"><div><h1>El ranking</h1><p class="sub">Ayudas a otros socios y ganas trofeos. ${mio && dePago() ? 'Cuantos más, más subes.' : `<b>Con ${META} te ganas un cliente.</b>`}</p></div></header>
       <div class="rk-g">
-        <section class="rk-c gr" aria-label="Clasificación"><h2>${siempre ? 'Desde siempre' : `Ranking de ${nombreMes()}`}</h2>${t ? `<p>${t}</p>` : ''}${podio(l)}${l.length > 3 ? `<ol class="rk-l">${l.slice(3, 50).map(fila).join('')}</ol>` : ''}</section>
-        <div class="rk-d">
-          <section class="neo block"><h2>Cómo se ganan</h2>${comoSumar()}</section>
-          <section class="neo block"><h2>Los niveles</h2><ol class="nvs">${NIVELES.slice(1).map(([n, nombre], i) => `<li class="${u && !u.club && k > i ? 'si' : ''} ${u && !u.club && k === i + 1 ? 'aqui' : ''}">${copa()}<span><b>${nombre}</b><small>Con ${n} trofeos</small></span>${u && !u.club && k > i ? `<i>${icon('check', 16)}</i>` : ''}</li>`).join('')}</ol></section>
-        </div>
+        <section class="rk-c gr" aria-label="Clasificación"><header><div><h2>${siempre ? 'Desde siempre' : `Ranking de ${nombreMes()}`}</h2><p>${t || (siempre ? 'Todos los trofeos, desde el primer día.' : 'Cada mes empieza de cero para todos.')}</p></div><div class="rk-b" role="group" aria-label="Qué se cuenta">${boton(false, 'Este mes')}${boton(true, 'Siempre')}</div></header>${podio(l)}</section>
+        <section class="rk-m" aria-label="Tus trofeos">
+          ${mio ? `<div class="rk-y">${copa()}<div><p><b>${total}</b> ${total === 1 ? 'trofeo' : 'trofeos'}</p><span>${x.falta ? `Te faltan <b>${x.falta}</b> para ${x.para}.` : 'Has llegado arriba del todo.'}</span>${barra(x.p)}</div></div>` : ''}
+          <h2>${mio ? 'Gana más así' : 'Cómo se ganan'}</h2>${comoSumar()}</section>
       </div>
+      ${l.length > 3 ? `<section class="rk-q"><h2>Los que siguen</h2><ol class="rk-l" style="--f:${Math.ceil(Math.min(l.length - 3, 47) / 2)}">${l.slice(3, 50).map(fila).join('')}</ol></section>` : ''}
+      <section class="rk-n"><h2>Los niveles</h2><p>Los trofeos que ganas cuentan siempre: tu nivel nunca baja.</p>
+        <ol>${NIVELES.slice(1).map(([n, nombre], i) => `<li class="${mio && k > i ? 'si' : ''} ${mio && k === i + 1 ? 'aqui' : ''}">${copa()}<span><b>${nombre}</b><small>${n} trofeos</small></span>${mio && k === i + 1 ? '<em>Estás aquí</em>' : ''}</li>`).join('')}</ol></section>
     </div></section>`;
 }
 /** Al lado del nombre en la comunidad: cuántos trofeos lleva. */
@@ -101,13 +109,13 @@ const barra = (p) => `<div class="tro-b"><i style="--p:${p.toFixed(3)}"></i></di
 /** Cuántos llevas y qué te falta. En la comunidad y en el inicio. */
 export function tiraPuntos() {
   const u = me(); if (!u || u.club || !nube.puntos) return '';
-  const total = nube.puntos.total || 0, hasta = !dePago() && (pases() || dentro()), x = proximo(), l = clasificacion(false), yo = l.findIndex((y) => y.c.id === u.id);
+  const total = nube.puntos.total || 0, hasta = !dePago() && (pases() || dentro()), x = proximo(), l = clasificacion(false), yo = l.find((y) => y.c.id === u.id);
   return `<section class="tro" aria-label="Tus trofeos">
       <div class="tro-i">${copa()}</div>
       <div class="tro-t"><p class="tro-n"><b>${total}</b><span>${total === 1 ? 'trofeo' : 'trofeos'}</span><em>${NIVELES[nivelDe(total)][1]}</em></p>
         <h2>${hasta ? (pases() ? (pases() > 1 ? `Te has ganado ${pases()} clientes` : 'Te has ganado un cliente') : `Ves los clientes del club hasta el ${hastaDia(hasta)}`) : x.falta ? `Te faltan ${x.falta} para ${x.para}` : 'Has llegado arriba del todo'}</h2>${barra(x.p)}
         ${dePago() ? '' : `<p class="tro-p">${hasta ? `Apúntate a los que te gusten. ${pases() ? 'Cuando el club te dé uno, es solo tuyo. ' : ''}Te faltan ${x.falta} para ${x.para}.` : `Con ${META} te apuntas a los clientes del club, sin pagar, hasta que te toque uno.`}</p>`}</div>
-      <div class="tro-a">${hasta ? '<a class="btn sm" href="#clientes"><span>Ver clientes</span></a>' : ''}<a class="btn sm ${hasta ? 'cris' : ''}" href="#ranking"><span>${yo >= 0 ? `Vas el ${yo + 1}.º. Ver ranking` : 'Ver el ranking'}</span></a></div>
+      <div class="tro-a">${hasta ? '<a class="btn sm" href="#clientes"><span>Ver clientes</span></a>' : ''}<a class="btn sm ${hasta ? 'cris' : ''}" href="#ranking"><span>${yo ? `Vas el ${yo.pos}.º. Ver ranking` : 'Ver el ranking'}</span></a></div>
       <details class="pu-d"><summary><span>Cómo se ganan</span>${icon('arrow', 15)}</summary>${comoSumar()}</details>
     </section>`;
 }
