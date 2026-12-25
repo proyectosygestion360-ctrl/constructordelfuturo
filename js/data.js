@@ -187,15 +187,15 @@ export const PLANS = [
     ],
   },
   {
-    id: 'total', level: 3, name: 'Total', estado: 'Próximamente', mejor: 'empresas con equipo', lema: 'Toda tu empresa, con BASIS', sub: 'El más completo: todo lo del VIP y, además, el día a día de tu empresa en un solo sitio.', pronto: true,
+    id: 'total', level: 3, name: 'Total', estado: 'Próximamente', mejor: 'empresas con equipo', lema: 'Toda tu empresa, con BASIS', sub: 'El más completo: todo lo del VIP y, además, el día a día de tu empresa con IA.', pronto: true,
     intro: 'Además del VIP, llevas aquí:',
     caja: [
-      ['doc', 'Certificaciones', 'Lo hecho en cada obra, listo para cobrar.'],
-      ['users', 'Control de equipo', 'Quién está en cada obra.'],
-      ['euro', 'Facturación', 'Tus facturas, en el mismo sitio.'],
-      ['briefcase', 'Gestión', 'La empresa entera, de un vistazo.'],
+      ['doc', 'Certificaciones con IA', 'Lo hecho en cada obra, listo para cobrar.'],
+      ['users', 'Control de equipo con IA', 'Quién está en cada obra.'],
+      ['euro', 'Facturación con IA', 'Tus facturas, en el mismo sitio.'],
+      ['briefcase', 'Gestión de empresa con IA', 'Todo el negocio, de un vistazo.'],
     ],
-    base: '', perks: [['Y más módulos', 'conforme los vayas necesitando.']],
+    base: '', perks: [['Y más módulos con IA,', 'conforme los vayas necesitando.']],
   },
 ];
 
@@ -218,8 +218,8 @@ export const COMPARA = [
   ['Clientes ya filtrados', 2, 'BASIS'],
   ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
   ['Gestión de tus obras con IA', 2, 'BASIS'],
-  ['Certificaciones, control de equipo y facturación', 3, 'BASIS'],
-  ['Gestión de toda la empresa y más módulos', 3, 'BASIS'],
+  ['Certificaciones, control de equipo y facturación con IA', 3, 'BASIS'],
+  ['Gestión de toda la empresa con IA y más módulos', 3, 'BASIS'],
 ];
 
 export const CATS = [
