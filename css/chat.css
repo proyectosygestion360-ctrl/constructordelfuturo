@@ -197,3 +197,9 @@ body[data-shell='app'] .asiste, body[data-shell='acceso'] .asiste, .pre .asiste 
 .ch-c .op .pick > span::before, .ch-c .cg .pk > span::before, .ch-c .cz-g button > span::before { width: 22px; height: 22px; background-size: 13px; } .ch-c .cz-g button[aria-pressed=mixed] > span::before { background-size: 9px 3px; }
 /* En el móvil, al darse de alta o entrar, nada tapa el botón de seguir. */
 @media (max-width: 900px) { body[data-route=alta] .ch-b, body[data-route=entrar] .ch-b { display: none; } }
+
+/* En pantallas normales el botón entero tapaba los planes y las normas: ahí queda la esfera, y se abre al pasar por encima. */
+@media (min-width: 641px) and (max-width: 1560px) {
+  body:is([data-route=planes], [data-route=razones], [data-route=decalogo]) .ch-b:not(:hover, :focus-visible) { gap: 0; padding: 0 6px !important; }
+  body:is([data-route=planes], [data-route=razones], [data-route=decalogo]) .ch-b:not(:hover, :focus-visible) .ch-bt { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; }
+}

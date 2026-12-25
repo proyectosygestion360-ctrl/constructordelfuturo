@@ -598,7 +598,7 @@ export function socio(id) {
           <div class="p-name">
             <div class="badges">${planBadge(c)}${trustBadges(c)}</div>
             <h1>${esc(c.name)}</h1>
-            <p class="meta">${icon('pin', 15)}${place(c)} · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'} · ${c.years} ${c.years === 1 ? 'año' : 'años'} en el sector</p>
+            <p class="meta">${icon('pin', 15)}${place(c)} · ${c.type === 'autonomo' ? 'Autónomo' : 'Empresa'}${c.years ? ` · ${c.years} ${c.years === 1 ? 'año' : 'años'} en el sector` : ''}</p>
             ${ratingLine(c.id, true)}
           </div>
           <div class="p-actions">${actions}</div>
@@ -818,7 +818,7 @@ export function borrarTrabajoModal(j) {
   const k = deTrabajo(j.id)?.estado, n = j.assignedTo && company(j.assignedTo)?.name;
   const mas = ['firmado', 'terminado'].includes(k) ? 'El contrato firmado se guarda, pero ya no podrán terminar la obra ni valorarse desde aquí.'
     : k && k !== 'anulado' ? 'El contrato que tenían a medias deja de valer.' : 'También se borra lo que mandaron los interesados.';
-  return `<div class="hoja"><h2>¿Borrar este trabajo?</h2><p>«${esc(j.title)}», de ${esc(company(j.by)?.name || 'un socio')}${n && j.status !== 'abierto' ? `, lo hace ${esc(n)}` : ''}. Deja de verse para todos y no se puede recuperar. ${mas}</p>
+  return `<div class="hoja"><h2>¿Borrar este trabajo?</h2><p>«${esc(j.title)}», de ${esc((company(j.by)?.name || 'un socio').replace(/\.$/, ''))}${n && j.status !== 'abierto' ? `, lo hace ${esc(n)}` : ''}. Deja de verse para todos y no se puede recuperar. ${mas}</p>
     <div class="actions"><button type="button" class="btn line" data-act="close-modal"><span>Dejarlo</span></button><button type="button" class="btn dark" data-act="borrar-trabajo-si" data-id="${j.id}"><span>Borrar trabajo</span></button></div></div>`;
 }
 
@@ -905,7 +905,7 @@ export const conQuien = (t) => (t.deOtros || (t.tres && soyAlex()) ? { nombre: `
 export function hablarBtn(c, cls = 'block') {
   if (hablamos(c.id)) return `<button class="btn line ${cls}" type="button" data-act="message" data-id="${c.id}"><span>${esAlex(c.id) ? 'Escribir al club' : `Escribir a ${esc(c.name)}`}</span><i class="chip">${icon('chat', 15)}</i></button>`;
   if (esperando('conversacion', c.id)) return `<p class="hint ok">${icon('clock', 16)}Has pedido hablar con ${esc(c.name)}. Te avisamos.</p>`;
-  return `<button class="btn line ${cls}" type="button" data-act="pedir-hablar" data-id="${c.id}"><span>Pedir hablar con ${esc(c.name)}</span><i class="chip">${icon('chat', 15)}</i></button>`;
+  return `<button class="btn line ${cls}" type="button" data-act="pedir-hablar" data-id="${c.id}"><span>Pedir hablar<span class="sr"> con ${esc(c.name)}</span></span><i class="chip">${icon('chat', 15)}</i></button>`;
 }
 export const hablarModal = (c) => `<form data-form="hablar" data-id="${c.id}" class="form ratef" novalidate>
     <h2>Hablar con ${esc(c.name)}</h2>

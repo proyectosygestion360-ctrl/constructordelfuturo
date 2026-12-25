@@ -105,8 +105,8 @@ export function cartaObra(r, _, __, entera = false) {
       ${r.contrato ? `<p class="tienen">Contrato: <a class="textlink" href="#contrato-${esc(r.contrato.id)}">${{ propuesto: 'enviado al cliente', cambios: 'el cliente pide un cambio', aceptado: 'firmado por el cliente', firmado: 'firmado por los dos', terminado: 'obra terminada' }[r.contrato.estado] || r.contrato.estado}</a></p>` : n ? '<p class="tienen">Contrato: aún no lo han hecho</p>' : ''}` : ''}
       ${entera && !n && r.estado !== 'descartada' ? propuestos(r) : ''}
       <div class="jfoot">${entera && r.estado === 'nueva' ? '' : `<span class="stp ${st[0]}"><i></i>${st[1]}</span>`}
-        ${r.estado === 'nueva' ? `<span class="jb"><button class="rb" type="button" data-act="adm-descartar" data-id="${r.id}" aria-label="Descartar" title="Descartar">${icon('x', 17)}</button>${entera ? `<button class="btn sm claro" type="button" data-act="adm-publicar" data-id="${r.id}"><span>Preguntar a socios</span></button>` : ''}</span>` : ''}
-        ${r.estado !== 'descartada' && !(r.directa && n) ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? 'Cambiar empresa' : entera ? 'Ver todas' : 'Elegir empresa'}</span></button>` : ''}</div>
+        ${r.estado === 'nueva' && entera ? `<span class="jb"><button class="rb" type="button" data-act="adm-descartar" data-id="${r.id}" aria-label="Descartar" title="Descartar">${icon('x', 17)}</button><button class="btn sm claro" type="button" data-act="adm-publicar" data-id="${r.id}"><span>Preguntar a socios</span></button></span>` : ''}
+        ${r.estado !== 'descartada' && !(r.directa && n) ? `<button class="btn sm ${r.estado === 'nueva' ? 'dark' : r.estado === 'completa' ? 'line' : ''}" type="button" data-act="adm-repartir" data-id="${r.id}"><span>${n ? (entera ? 'Cambiar empresa' : 'Cambiarla') : entera ? 'Ver todas' : 'Elegir empresa'}</span></button>` : ''}</div>
     </article>`;
 }
 
@@ -225,15 +225,17 @@ function registro() {
   const quien = (uid) => (uid === 'sistema' ? 'Sistema' : ficha(uid)?.name || nube.admin.usuarios.find((u) => u.id === uid)?.email || 'Alguien');
   const texto = (a) => ({
     'socio-activo': 'aprobó o reactivó a', 'socio-rechazado': 'rechazó a', 'socio-suspendido': 'suspendió a',
-    'cambiar-plan': 'cambió el plan de', 'cambiar-rol': 'cambió el rol de', 'publicar-solicitud': 'publicó una solicitud',
+    'cambiar-plan': 'cambió el plan de', 'cambiar-rol': 'cambió el rol de', 'publicar-solicitud': 'preguntó a los socios por un cliente',
     'pedir-plan': 'pidió el plan', 'admin-inicial': 'pasó a ser administrador', 'cuenta-borrada': 'borró la cuenta de', 'peticion-aprobada': 'aprobó lo que mandó', 'trabajo-delegado': 'eligió quién hace un trabajo', 'trabajo-borrado': 'borró un trabajo de', 'conversacion-abierta': 'volvió a abrir una conversación', 'conversacion-cerrada': 'cerró una conversación', 'peticion-rechazada': 'rechazó lo que mandó',
+    'repartir-solicitud': 'le dio un cliente a', 'interesa-solicitud': 'se apuntó a un cliente', 'contrato-propuesto': 'mandó un contrato para firmar', 'contrato-cambios': 'pidió un cambio en un contrato', 'contrato-firma-b': 'firmó un contrato', 'contrato-firmado': 'firmó un contrato', 'contrato-terminado': 'dio una obra por terminada',
     'pagina-encendida': 'publicó su página web', 'pagina-apagada': 'apagó su página web',
-  }[a.accion] || a.accion);
+  }[a.accion] || 'hizo un cambio');
   const objeto = (a) => {
     const d = a.detalle || {};
     if (a.accion === 'admin-inicial') return '';
     if (d.uid) return ` ${esc(quien(d.uid))}${d.plan ? ` → ${planName(d.plan)}` : ''}${d.rol ? ` → ${esc(ROLES[d.rol] || d.rol)}` : ''}`;
     if (a.accion === 'trabajo-delegado') return ` (${esc(quien(d.para))})`;
+    if (a.accion === 'repartir-solicitud') return ` ${esc(quien(d.para))}`;
     if (a.accion === 'pedir-plan') return ` ${planName(d.plan)}`;
     return '';
   };

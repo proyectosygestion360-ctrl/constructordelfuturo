@@ -179,7 +179,7 @@ body:not([data-tipo=""]) .tc:nth-child(-n+2) { grid-column: span 3; aspect-ratio
   .dp::after { background: linear-gradient(180deg, rgba(12, 12, 14, .58) 0, rgba(12, 12, 14, .1) 32%, rgba(12, 12, 14, .55) 52%, rgba(12, 12, 14, .8) 82%); }
   .aros { display: none; }
   @media (max-width: 380px) { .rn-c, .rn-b { font-size: 14px; padding: 0 13px; } }
-  .hc { position: static; margin-top: auto; padding-top: max(196px, 31svh); } .hc h1 { font-size: 17px; } .hp { font-size: 21px; }
+  .hc { position: static; margin-top: auto; padding-top: 152px; } .hc h1 { font-size: 17px; } .hp { font-size: 21px; }
   .minis { position: static; transform: none; display: flex; gap: 14px; overflow: auto hidden; margin: 18px -18px 14px; padding: 6px 18px 4px; scrollbar-width: none; } .minis::-webkit-scrollbar { display: none; }
   .minis button { flex-direction: column; gap: 9px; flex: none; width: 66px; } .minis img { width: 58px; height: 58px; } .minis span { font-size: 13.5px; line-height: 1.15; text-align: center; }
   .busca { position: relative; left: 0; bottom: 0; transform: none; width: 100%; grid-template-columns: 1fr 1fr; gap: 2px; padding: 8px; border-radius: 28px; }

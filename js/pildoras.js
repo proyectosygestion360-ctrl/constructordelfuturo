@@ -29,7 +29,7 @@ export function filaPildoras() {
   const l = jefe() ? nube.pildoras : listas();
   if (!l.length && !jefe()) return '';
   return `<section class="st-sec st-pil" aria-labelledby="st-pil"><header class="st-h"><h2 id="st-pil">Píldoras de Alex</h2>${jefe() && l.length ? '<button type="button" class="cnt" data-act="pil-ordenar">Ordenar y editar</button>' : ''}</header>
-    <div class="nrow pilds">${jefe() && !subida.activa ? `<button type="button" class="pild sube" data-act="pil-subir"><span class="pild-f"><i>${icon('plus', 26)}</i></span><b>Subir vídeo</b><small>${l.length ? 'Sale el primero' : 'Elígelo de tu móvil. Lo verán todos los socios aquí.'}</small></button>` : ''}
+    <div class="nrow pilds">${jefe() && !subida.activa ? `<button type="button" class="pild sube${l.length ? "" : " sola"}" data-act="pil-subir"><span class="pild-f"><i>${icon('plus', 26)}</i></span><b>Subir vídeo</b><small>${l.length ? 'Sale el primero' : 'Elígelo de tu móvil. Lo verán todos los socios aquí.'}</small></button>` : ''}
       ${subida.activa ? cartaSubida() : ''}${l.map(carta).join('')}</div></section>`;
 }
 

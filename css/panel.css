@@ -38,7 +38,7 @@
 .ab-date:hover { background: rgba(243, 177, 17, .28); }
 
 /* ---------- barra de abajo en el móvil ---------- */
-.tabbar button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 0; border-radius: 18px; font-size: 11px; font-weight: 560; color: rgba(255, 255, 255, .62); }
+.tabbar button { position: relative; display: grid; justify-items: center; gap: 3px; padding: 8px 0; border-radius: 18px; font-size: 12px; font-weight: 560; color: rgba(255, 255, 255, .72); }
 .tabbar button[aria-current] { color: #fff; }
 .tabbar button.main { color: #fff; }
 .tabbar button.main .i { width: 44px; height: 44px; padding: 11px; margin-top: -22px; border-radius: 16px; background: var(--red-grad); color: var(--red-ink); box-shadow: var(--red-glow), 0 10px 20px -8px rgba(150, 95, 0, .7); stroke-width: 2.4; }
@@ -52,11 +52,12 @@
 .hoja li span { display: grid; }
 .hoja li b { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 .hoja li small { font-size: 13.5px; color: var(--mute); }
-.hoja.mas ul { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
-.hoja.mas li > * { gap: 10px; padding: 10px; }
+.hoja.mas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+.hoja.mas li > * { position: relative; gap: 10px; padding: 10px; }
 .hoja.mas li i { width: 38px; height: 38px; border-radius: 12px; }
 .hoja.mas li b { font-size: 14.5px; }
-.hoja.mas .dot { margin-left: auto; }
+.hoja.mas .dot { position: absolute; top: 5px; left: 35px; box-shadow: 0 0 0 2.5px #fff; } /* el número va sobre el dibujo: así el nombre cabe entero */
+@media (max-width: 420px) { .modal:has(> .hoja.mas) { padding: 26px 18px 18px; } .hoja.mas li > * { gap: 8px; padding: 9px; } .hoja.mas li b { letter-spacing: -.02em; } }
 .hoja.mas [aria-current] { background: #1D1D1F; color: #fff; }
 
 /* ---------- inicio ---------- */
@@ -235,7 +236,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 .cal-d span { padding: 6px 0 10px; text-align: center; font-size: 13px; font-weight: 600; color: #8E8E93; }
 .cd { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 104px; padding: 7px; border-radius: 16px; text-align: left; background: #FAFAFC; transition: background .2s, box-shadow .2s; }
 .cd:hover { background: #F1F1F5; }
-.cd.fuera { background: none; opacity: .45; }
+.cd.fuera { background: none; opacity: .66; }
 .cd > b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 560; }
 .cd.hoy > b { background: var(--red-grad); color: var(--red-ink); font-weight: 680; }
 .cd.sel { background: #fff; box-shadow: inset 0 0 0 2px #1D1D1F; }
@@ -261,7 +262,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 .ev-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 17px; text-align: left; background: #26262B; transition: background .2s; }
 .ev-row:hover { background: #34343A; }
 .ev-h { flex: none; width: 50px; font-size: 15px; font-weight: 660; line-height: 1.2; font-variant-numeric: tabular-nums; }
-.ev-h small { display: block; font-size: 11.5px; font-weight: 540; opacity: .65; }
+.ev-h small { display: block; font-size: 12.5px; font-weight: 560; opacity: .82; }
 .ev-row.club .ev-h { color: var(--gold); }
 .ev-t { flex: 1; min-width: 0; display: grid; }
 .ev-t b { font-size: 15px; font-weight: 600; line-height: 1.25; }
@@ -364,6 +365,7 @@ body[data-shell="app"] #view :is(input:not([type=checkbox]):not([type=radio]):no
 body[data-shell="app"] .catbar button:not([aria-pressed="true"]) { background: #fff; box-shadow: 0 0 0 1px var(--hair); }
 body[data-shell="app"] .btn.line { background: #F2F2F5; box-shadow: none; }
 body[data-shell="app"] .btn.line:hover { background: #E8E8ED; }
+body[data-shell="app"] .page-h > .btn.line { background: #fff; box-shadow: 0 0 0 1px rgba(20, 20, 22, .12), 0 10px 22px -16px rgba(16, 24, 40, .5); } /* sobre el fondo gris, el gris no se veía como botón */
 body[data-shell="app"] .page-h h1 { font-weight: 560; letter-spacing: -.045em; }
 .st-dark > header em.dot { color: var(--red-ink); }
 .ev-para span { align-content: start; }
