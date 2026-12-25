@@ -6,10 +6,10 @@ sm=lambda x:(lambda x:x*x*x*(x*(6*x-15)+10))(min(1.,max(0.,x))); so=lambda x:(la
 # tiempos: [segundo de la película, segundo del clip]
 DE=14/24; RI=29.75+60/112*4   # la casa entera se ve algo más; el móvil del ático suena justo cuando calla la banda
 K=dict(
- A=[(0,.55),(2.30,2.84),(2.95,3.455),(3.55,4.045),(4.40,4.875),(4.80,5.41),(6.40,7.03),(7.2,7.83)],
+ A=[(0,.50),(.91,1.385),(2.32,2.845),(3.18,3.65),(3.48,3.88),(3.86,4.20),(4.10,4.40),(4.38,4.66),(4.56,4.85),(4.87,5.36),(5.05,5.53),(5.16,5.66),(5.51,6.10),(5.69,6.34),(5.91,6.56),(6.05,6.70),(6.40,7.32),(6.415,7.46),(7.2,7.95)],
  B=[(6.0,0),(6.62,0),(8.12,1.50),(8.52,2.0),(9.77,3.25),(10.48,3.66),(12.17,5.35),(13.0,5.95)],
  C=[(12.0,0),(12.55,0),(16.0,3.45),(16.95,4.28),(18.87,6.20),(19.5,6.83)],
- D=[(18.5,0),(19.16,0),(22.86,3.70),(23.60,4.62),(24.2,4.93)],
+ D=[(18.5,0),(19.16,0),(22.70,3.54),(23.40,4.40),(24.2,4.95)],
  E=[(23.2,0),(23.66,0),(26.56,2.90),(27.52,4.10),(29.28,5.86),(29.8,5.95)],
  F=[(29.0,0),(29.3,0),(33.9,4.6)],
  G=[(a+DE,b) for a,b in((32.0,.12),(32.45,.12),(33.52,1.19),(33.86,1.55),(34.76,2.45),(35.20,3.18),(39.76,7.74),(40.02,8.12),(40.64,8.74),(40.88,9.10),(41.9,9.95))])
@@ -79,7 +79,7 @@ def pan(g,P):
         M,(t,bo)=MUROS['AB' if d=='der' else 'CD'](); T_=np.hstack([I0,M,I1] if d=='der' else [I1,M,I0]); L=W+GR; x=p*L if d=='der' else (1-p)*L; T_=cv2.blur(T_,(max(1,int(v*L)),1)); o=cv2.warpAffine(T_,np.float32([[1,0,-x],[0,1,0]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         q=(g-(6.40 if d=='der' else 18.88))/.26
         if 0<q<1:
-            X=mx(1800,W+GR+110,q) if d=='der' else mx(W+GR+200,1800,q); xs=X-x; k=int(np.clip(X-W,0,GR-1)); y=(t[k]+bo[k])/2+20*np.sin(q*3); y0,y1=int(t[k]),int(bo[k]); w=movil(o,xs,y,60+q*420,q*700,1.0); o=w
+            X=mx(1800,W+GR+110,q) if d=='der' else mx(W+GR+200,1800,q); xs=X-x; k=int(np.clip(X-W,0,GR-1)); y=(t[k]+bo[k])/2+20*np.sin(q*3)+(40*(1-q)**2 if d=='der' else 0); y0,y1=int(t[k]),int(bo[k]); w=movil(o,xs,y,60+q*420,q*700,1.0); o=w
     else:
         M,(l,r)=MUROS['BC' if d=='arr' else 'DE'](); T_=np.vstack([I1,M,I0] if d=='arr' else [I0,M,I1]); L=H+GH; y=(1-p)*L if d=='arr' else p*L; T_=cv2.blur(T_,(1,max(1,int(v*L)))); o=cv2.warpAffine(T_,np.float32([[1,0,0],[0,1,-y]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         if d=='arr':

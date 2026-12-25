@@ -12,6 +12,7 @@ window.ver=async f=>{const t=f/24,b=q('#b');b.src=`b_casa/${String(Math.min(f,D.
  for(const g of D.T){const on=t>=g.a-.02&&t<g.z+.22;g.e.style.display=on?'block':'none';if(!on)continue;const o=c01((t-g.z)/.18);g.e.style.opacity=1-o;g.e.style.marginTop=-26*so(o)+'px';g.i.forEach((e,i)=>sube(e,g.a<0?9:t-g.w[i].t+.05))}
  for(const g of D.B){const on=t>=g.a&&t<g.z+.25;g.e.style.display=on?'flex':'none';if(!on)continue;const s=mue(t-g.a),o=so((t-g.z)/.2);g.e.style.transformOrigin=g.o=='bi'?'0% 100%':'100% 100%';g.e.style.transform=`scale(${.6+.4*s-.12*o})`;g.e.style.opacity=c01((t-g.a)/.1)*(1-o);g.i.forEach((e,i)=>{const u=t-g.w[i].t+.05;e.style.opacity=c01(u/.14);e.style.transform=`translateY(${(1-out(u/.2))*14}px)`})}
  q('#gs').style.opacity=so((t-30.2)/.45)*(1-so((t-32.2)/.4));
+ q('#gt').style.opacity=so((t-19.30)/.45)*(1-so((t-23.02)/.30));
  const u=t-C.a;q('#gr').style.opacity=so((t-33.083)/.6);
  E.forEach((e,i)=>sube(e,t-C.es[i][1]+.05,i==2?.34:.24,i==2?64:34));
  const m=q('#c .m'),w=t-C.nom;m.style.opacity=c01(w/.3+.2);if(w<-.06)m.style.opacity=0;m.style.transform=`translateY(${(1-out(w/.34))*20}px)`;

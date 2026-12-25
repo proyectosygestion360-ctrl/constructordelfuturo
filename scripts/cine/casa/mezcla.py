@@ -33,7 +33,7 @@ def gl(n,c): # segundo de la película de un segundo del clip
     k=K[n]
     for (a,x),(b,y) in zip(k,k[1:]):
         if x<=c<=y and y>x: return a+(b-a)*(c-x)/(y-x)
-NA=[('A',7.0,7.45,6),('B',.0,.80,4),('B',1.66,2.02,2),('B',5.42,5.75,3),('C',.0,.42,5),('C',1.30,2.02,6),('C',6.15,6.55,4),('D',.0,.46,3),('D',3.78,4.6,4),('E',.2,1.1,2),('E',1.1,4.0,9),('F',.35,1.4,4)]
+NA=[('A',7.24,7.48,7),('B',.0,.80,4),('B',1.66,2.02,2),('B',5.42,5.75,3),('C',.0,.42,5),('C',1.30,2.02,6),('C',6.15,6.55,4),('D',.0,.52,3),('D',3.76,4.10,4),('E',.2,1.1,2),('E',1.1,4.0,9),('F',.35,1.4,4)]
 for n,a,b,d in NA: pon(R,rec(eq(ab(f'clip/{n}.mp4'),'highpass',80),a,b,.03,.09 if n!='F' else .7)*g(d),gl(n,a))
 # ─── la cámara: aire que pasa de un lado a otro, distinto en cada pase, y el muro que se atraviesa
 def aire(d,f0,f1,f2,p0,p1,s,q=1.1):

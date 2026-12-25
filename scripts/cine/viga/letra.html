@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:IT;src:url(/home/user/constructordelfuturo/fonts/inter-tight-latin-wght.woff2);font-weight:100 900}
+*{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;font-family:IT;color:#fff;-webkit-font-smoothing:antialiased}
+.t{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font-weight:760;letter-spacing:-.05em;line-height:.92;will-change:transform}
+.t>div{position:absolute;bottom:-.105em}.t.i>div{left:0}.t.c>div{left:0;transform:translateX(-50%);text-align:center}
+.t i,.p i{font-style:normal;display:inline-block;margin-right:.285em;text-shadow:0 .012em .03em rgba(0,0,0,.35),0 .05em .28em rgba(0,0,0,.45)}.t i:last-child{margin-right:0}.k{color:#FFC42E;font-weight:860}
+#re{position:absolute;left:64px;bottom:50px;font-size:25px;font-weight:560;letter-spacing:0;color:#ffffffc4;text-shadow:0 1px 6px #000a}
+#nos{position:absolute;left:762px;top:128px;transform:translateX(-50%);white-space:nowrap;font-size:206px;font-weight:760;letter-spacing:-.052em;line-height:1}
+#ci{position:absolute;left:92px;right:92px;top:0;height:120px;display:flex;align-items:center;justify-content:space-between}
+#ma{display:flex;align-items:center;gap:26px}#ma img{width:102px;filter:drop-shadow(0 4px 14px #0009)}#ma h2{word-spacing:.05em;font-size:55px;font-weight:800;letter-spacing:-.04em;line-height:1.05}#ma p{font-size:39px;font-weight:540;letter-spacing:-.025em;line-height:1.2;color:#f4eee2;margin-top:5px}#ma p i{text-shadow:none;margin-right:.25em}#ma p .k{font-weight:760}
+#de{display:flex;flex-direction:column;align-items:center;gap:9px}
+#bt{position:relative;overflow:hidden;height:76px;padding:0 38px;border-radius:38px;display:flex;align-items:center;gap:15px;font-size:39px;font-weight:800;letter-spacing:-.035em;color:#14130f;background:linear-gradient(180deg,#FFD65E,#F3B111);box-shadow:inset 0 2.5px 0 rgba(255,255,255,.75),inset 0 -3px 8px rgba(140,90,0,.28),0 14px 38px rgba(0,0,0,.45)}
+#bt u{position:absolute;top:-20px;bottom:-20px;width:80px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.8),rgba(255,255,255,0));transform:skewX(-18deg)}
+#we{font-size:32px;font-weight:600;letter-spacing:-.015em;color:#fff}
+</style><div id="re">Escena recreada</div><div id="nos" class="p"></div><div id="ci"><div id="ma"><img src="/home/user/constructordelfuturo/img/emblema.png"><div><h2>El Club del Constructor</h2><p class="p"></p></div></div><div id="de"><div id="bt"><u></u>Entra gratis <svg width="28" height="24" viewBox="0 0 30 26" fill="none" stroke="#14130f" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h23M16 3l10 10-10 10"/></svg></div><div id="we">elclubdelconstructor.org</div></div></div>
+<script>
+const D=window.PLAN,q=s=>document.querySelector(s),c01=x=>Math.max(0,Math.min(1,x)),out=x=>1-Math.pow(1-c01(x),3),so=x=>{x=c01(x);return x*x*(3-2*x)},mue=t=>t<=0?0:1-Math.exp(-8.5*t)*Math.cos(12*t);
+D.T.forEach(t=>{const e=document.createElement('div');e.className='t '+t.al;e.style.fontSize=t.fs+'px';e.innerHTML='<div>'+t.l.map(l=>'<b style="display:block;font-weight:inherit">'+l.map(w=>`<i class="${w[1]?'k':''}">${w[0]}</i>`).join('')+'</b>').join('')+'</div>';document.body.append(e);t.e=e;t.i=[...e.querySelectorAll('i')];t.w=t.l.flat()});
+const C=D.C;q('#nos').innerHTML=C.nos.map(w=>`<i>${w[0]}</i>`).join('');q('#ma p').innerHTML=C.frase.map((w,i)=>`<i class="${i>3?'k':''}">${w[0]}</i>`).join('');const N=[...document.querySelectorAll('#nos i')],F=[...document.querySelectorAll('#ma p i')];N[1].style.marginRight=0;
+const sube=(e,u,h,d=.26)=>{e.style.opacity=c01(u/(d*.75));e.style.transform=`translateY(${(1-out(u/d))*h}px)`};
+window.ver=f=>{const t=f/24;q('#re').style.opacity=so((t-.3)/.4)*(1-so((t-5.1)/.35));
+ for(const g of D.T){const m=g.m[f];g.e.style.display=m?'block':'none';if(!m)continue;let o=1,y=0,r=0;
+  if(g.id=='t1'){const u=t-4.29;if(u>0){y=-46*Math.abs(Math.sin(u*13))*Math.exp(-u*7);r=2.2*Math.sin(u*17)*Math.exp(-u*6)}o=1-so((t-4.62)/.32)}
+  if(g.id=='t3'){const u=t-25.3;if(u>0)y=-20*Math.abs(Math.sin(u*12))*Math.exp(-u*7);o=1-so((t-27.35)/.35)}
+  g.e.style.opacity=o;g.e.style.transform=`matrix(${m.join(',')}) translateY(${y}px) rotate(${r}deg)`;g.i.forEach((e,i)=>sube(e,t-g.w[i][2]+.05,g.fs*(g.id=='tu'?.35:.42),g.id=='tu'?.32:.26))}
+ N.forEach((e,i)=>sube(e,t-C.nos[i][1]+.05,74));
+ const b=C.viga[f];q('#ci').style.display=b?'flex':'none';if(b){q('#ci').style.top=b+20+'px';const u=t-C.marca+.05;q('#ma img').style.transform=`scale(${u<0?.7:.7+.3*mue(u)})`;q('#ma img').style.opacity=c01(u/.12);sube(q('#ma h2'),u-.04,30);F.forEach((e,i)=>sube(e,t-C.frase[i][1]+.05,22,.22));
+  const v=t-C.entra+.05;q('#bt').style.opacity=c01(v/.1);q('#bt').style.transform=`scale(${v<0?.8:.8+.2*mue(v)})`;q('#bt u').style.left=(-120+((v-.35)/.75)*560)+'px';sube(q('#we'),t-C.gratis+.05,16,.28)}
+};
+</script>
