@@ -422,6 +422,22 @@ test('el asistente nunca enseña un precio, se apaga sin romper nada y tiene top
   assert.notEqual((await p.call('hablar', { charla: '../socios/x', mensaje: 'hola' })).charla, '../socios/x');
 });
 
+test('Alex habla con su asistente: solo él, sin datos de contacto y sin inventar a nadie', async () => {
+  const parte = 'ESPERA LA DECISIÓN DE ALEX (1):\n[P1] [S2] quiere pasar un trabajo\nCLIENTES SIN EMPRESA (1):\n[C1] Baño en Inca\nSOCIOS (1):\n[S2] pintura';
+  const pide = (t, x = {}) => ({ charla: [{ de: 'persona', t }], parte, ...x });
+  await falla((await como('curioso@x.test')).call('preguntarClub', pide('¿Qué hago hoy?')), 'permission-denied');
+  const { uid } = await A.createUser({ email: 'jefe-pregunta@x.test', password: 'clave-de-prueba', emailVerified: true }); await A.setCustomUserClaims(uid, { rol: 'admin' });
+  const jefe = await como('jefe-pregunta@x.test');
+  const v = await jefe.vivo('preguntarClub', pide('¿Qué hago hoy?'));
+  assert.ok(v.trozos.length > 2 && v.fin.respuesta.includes('[P1]'), 'contesta poco a poco y con marcas');
+  assert.deepEqual([v.fin.ir, v.fin.mensaje], ['clientes', '']);
+  const w = await jefe.call('preguntarClub', pide('¿Quién no ha vuelto?'));
+  assert.ok(w.respuesta.includes('[S2]') && !w.respuesta.includes('S999'), 'un socio que no existe no sale');
+  assert.ok((await jefe.call('preguntarClub', pide('Escríbeme un mensaje'))).mensaje.length > 20);
+  assert.equal((await jefe.call('preguntarClub', pide('ia caída'))).apagado, true);
+  await falla(jefe.call('preguntarClub', { charla: [{ de: 'ia', t: 'hola' }], parte }), 'invalid-argument');
+});
+
 test('una duda que no sabe va al equipo, solo con permiso', async () => {
   const p = await como('curioso@x.test');
   assert.equal((await p.call('hablar', { mensaje: '¿Trabajáis en Marte?' })).pasarDuda, true);

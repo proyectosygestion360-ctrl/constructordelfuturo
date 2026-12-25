@@ -228,7 +228,7 @@ function escuchar() {
     const juntas = { a: [], b: [] };
     const pon = (k) => (s) => { juntas[k] = pets(s); nube.admin.peticiones = [...new Map([...juntas.b, ...juntas.a].map((p) => [p.id, p])).values()]; refrescar(); };
     on(query(collection(db, 'aprobaciones'), where('estado', 'in', ['pendiente', 'haciendo'])), pon('a'));
-    on(query(collection(db, 'aprobaciones'), orderBy('decidida', 'desc'), limit(20)), pon('b'));
+    on(query(collection(db, 'aprobaciones'), orderBy('decidida', 'desc'), limit(60)), pon('b'));
     on(query(collection(db, 'revisiones'), orderBy('cuando', 'desc'), limit(300)), (s) => { nube.admin.revisiones = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
     // Lo que su asistente va a contestar en la comunidad, y quién se ha ganado el turno ayudando.
     on(query(collection(db, 'respuestas'), where('estado', '==', 'esperando')), (s) => { nube.admin.respuestas = s.docs.map((d) => ({ id: d.id, ...d.data(), sale: iso(d.data().sale) })); refrescar(); });

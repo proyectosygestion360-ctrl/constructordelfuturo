@@ -22,6 +22,7 @@ import { suma, restar, planCon, fueraDelRanking } from './puntos.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
+export { preguntarClub } from './consejero.js';
 export { completarAlta, pedirAlta, verAlta, confirmarAlta, firmarDecalogo, miDecalogo } from './alta.js';
 export { guardarPagina } from './paginas.js';
 export { prepararPildora, pildoraBorrada } from './pildoras.js';

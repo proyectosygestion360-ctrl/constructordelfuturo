@@ -7,6 +7,7 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
+import * as CO from './consejero.js';
 import * as PU from './puntos.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
@@ -192,6 +193,7 @@ function pintar(route, html, shell) {
   const nuevo = conTira(html, route), igual = llegan && !changed && nuevo === dibujado;
   if (igual && route.name === 'inicio') { const nav = V.nav(route, shell); if (nav !== dibujadoNav && !$('#nav .nav.open')) $('#nav').innerHTML = dibujadoNav = nav; return; }
   if (!igual && !(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = dibujado = nuevo;
+  CO.monta(); // la conversación con el asistente vuelve a su sitio, con lo que se estaba escribiendo
   repinta = false;
   document.documentElement.classList.remove('pre');
   view.dataset.route = route.name;
@@ -570,6 +572,7 @@ const actions = {
   'md-dias'(el) { M.ui.dias = Number(el.dataset.dias); render(); },
   'md-tab'(el) { M.ui.tab = el.dataset.tab; M.ui.abierto = ''; render(); window.scrollTo(0, 0); const n = $('.mt-g'), b = $('.mt-g [aria-pressed="true"]'); if (n && b) n.scrollLeft = b.offsetLeft - 20; },
   'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
+  'as-lado'(el) { S.ui.lado = el.dataset.ver; render(); document.getElementById(el.id)?.focus({ preventScroll: true }); },
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
   async 'pt-si'(el) {
     N.callar(); // lo acaba de aprobar: no hace falta decirle otra vez que ha salido
@@ -666,7 +669,7 @@ const actions = {
   },
 
   async logout() {
-    if (R()) { await acc.salir(); after = null; return go('inicio'); }
+    if (R()) { CO.olvida(); await acc.salir(); after = null; return go('inicio'); }
     state.me = null;
     persist();
     go('inicio');

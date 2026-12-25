@@ -22,6 +22,15 @@ function contesta(tarea, mensajes, antes) {
     if (sabe(t, /estafador/)) return { resumen: 'Se queja de otro socio.', motivo: 'Acusa a otro socio sin contar qué pasó.', consejo: 'mirar' };
     return { resumen: 'Todo se entiende.', motivo: 'Está claro y es de construcción.', consejo: 'aprobar' };
   }
+  if (tarea === 'club') {
+    const t = mensajes.at(-1).t, pide = t.split('Alex dice: ').pop().toLowerCase(), marca = (l) => t.match(new RegExp(`\\[${l}\\d+\\]`))?.[0] || '';
+    const di = (respuesta, x = {}) => ({ respuesta, mensaje: '', ir: '', opciones: ['¿Qué hago hoy?', '¿Quién no ha vuelto?'], ...x });
+    if (sabe(pide, /ia caída/)) return null;
+    if (sabe(pide, /mensaje|escríbeme/)) return di('Aquí lo tienes, listo para el grupo.', { mensaje: 'Buenas a todos. Esta semana hay trabajo en el club: entrad, mirad los trabajos y pedid el vuestro. ¿Quién se anima?', ir: 'trabajos' });
+    if (sabe(pide, /vuelto/)) return di(`Llama a ${marca('S')}: se apuntó y no ha vuelto a entrar. También a [S999].`, { ir: 'socios' });
+    if (marca('P')) return di(`1. Decide ${marca('P')}. Yo lo aprobaría.\n2. ${marca('C') ? `Dale empresa a ${marca('C')}.` : 'Saluda a los nuevos.'}`, { ir: marca('C') ? 'clientes' : '' });
+    return di('Hoy no tienes nada urgente.');
+  }
   if (tarea === 'foro') {
     const t = mensajes.at(-1).t.toLowerCase(), ult = t.split('\n').findLast((x) => x.startsWith('- ')) || t;
     if (sabe(ult, /gracias/) || sabe(t, /ia caída/)) return { contesta: false, respuesta: '' };

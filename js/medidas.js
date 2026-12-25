@@ -49,7 +49,7 @@ const HACEN = [
   ['reunion', 'Van a alguna reunión', 'No van a ninguna', (c, x) => x.van.has(c.id)],
   ['trabajo', 'Han pasado o pedido un trabajo', 'Aún no', (c, x) => x.trabajan.has(c.id)],
 ];
-const SITIO = { grupo: 'Tu enlace de invitar', whatsapp: 'WhatsApp o enlace directo', google: 'Buscando en Google', instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', ia: 'ChatGPT y otras IA', tarjeta: 'Tarjeta o cartel', correo: 'Un correo', directo: 'WhatsApp o enlace directo', otra: 'Otras webs' };
+export const SITIO = { grupo: 'Tu enlace de invitar', whatsapp: 'WhatsApp o enlace directo', google: 'Buscando en Google', instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', ia: 'ChatGPT y otras IA', tarjeta: 'Tarjeta o cartel', correo: 'Un correo', directo: 'WhatsApp o enlace directo', otra: 'Otras webs' };
 const PAGINA = { inicio: 'Portada', planes: 'Planes', alta: 'Formulario de alta', entrar: 'Entrar', razones: '30 razones', decalogo: 'Las 10 normas', constructores: 'Página para constructores', guias: 'Lista de guías', reformas: 'Página para clientes', empresa: 'Webs de los socios', confirmar: 'Terminar el alta', correo: 'Confirmar el correo', 'no-existe': 'Una página que no existe',
   'reformas-integral': 'Reforma integral', 'reformas-banos': 'Reforma de baño', 'reformas-cocinas': 'Reforma de cocina', 'reformas-tejados': 'Tejados y fachadas', 'reformas-piscinas': 'Piscinas', 'reformas-obra-nueva': 'Obra nueva',
   'guia-precio-reforma-mallorca': 'Guía: cuánto cuesta una reforma', 'guia-permiso-obra-mallorca': 'Guía: permisos de obra', 'guia-iva-reforma-vivienda': 'Guía: el IVA', 'guia-elegir-empresa-reformas': 'Guía: elegir empresa', 'guia-conseguir-clientes-construccion': 'Guía: conseguir clientes', 'guia-registro-rea-construccion': 'Guía: el registro REA' };
@@ -58,9 +58,9 @@ const llama = (m, k) => esc(m[k] || (k === 'otra' ? 'Otras' : k.replace(/-/g, ' 
 
 const diaDe = (f) => (f ? new Date(f.toDate?.() || f).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }) : '');
 const corto = (dia, o = { day: 'numeric', month: 'short' }) => new Date(`${dia}T12:00:00`).toLocaleDateString('es-ES', o).replace('.', '');
-const total = (l, k) => l.reduce((s, m) => s + (m[k] || 0), 0);
+export const total = (l, k) => l.reduce((s, m) => s + (m[k] || 0), 0);
 /** Suma un cajón de varios días y lo ordena de más a menos. */
-const cajon = (l, k) => { const o = {}; l.forEach((m) => Object.entries(m[k] || {}).forEach(([d, v]) => { o[d] = (o[d] || 0) + v; })); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+export const cajon = (l, k) => { const o = {}; l.forEach((m) => Object.entries(m[k] || {}).forEach(([d, v]) => { o[d] = (o[d] || 0) + v; })); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
 const solo = (l, k, c) => l.reduce((s, m) => s + (m[k]?.[c] || 0), 0);
 
 /* ---------- piezas ---------- */
@@ -86,8 +86,8 @@ const barras = (puntos, que, tabla) => {
 const bloque = (t, sub, dentroHtml, de, clase = '') => `<article class="mt ${clase}"><header><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</header>${dentroHtml}${de ? sale(de) : ''}</article>`;
 
 /* ---------- los números ---------- */
-function datos() {
-  const d = ui.dias, desde = d ? [hoyMenos(d - 1), EMPEZO].sort()[1] : EMPEZO, M = nube.admin.metricas;
+export function datos(d = ui.dias) {
+  const desde = d ? [hoyMenos(d - 1), EMPEZO].sort()[1] : EMPEZO, M = nube.admin.metricas;
   const dentroDe = (f, a = desde, b = '9999') => { const x = diaDe(f); return x >= a && x <= b; };
   // Lo mismo, justo antes. Solo se compara si entonces ya se contaba.
   const a1 = d ? hoyMenos(2 * d - 1) : '', a2 = d ? hoyMenos(d) : '', compara = d && a1 >= EMPEZO;
@@ -108,7 +108,7 @@ function datos() {
 }
 
 /** Lo que más conviene arreglar, con los datos que hay. Cada consejo dice en qué número se apoya y a dónde ir. */
-function mejoras(x) {
+export function mejoras(x) {
   const l = [], S = x.socios.length, hacen = (id) => x.socios.filter(({ c }) => HACEN.find((h) => h[0] === id)[3](c, x.hechos)).length;
   const di = (peso, dato, t, haz, ir, boton) => l.push({ peso, dato, t, haz, ir, boton });
   const dudas = dudasNuevas().length, sinDar = x.clientes.filter((s) => s.estado === 'nueva').length;
@@ -117,11 +117,11 @@ function mejoras(x) {
   if (x.medias.length) di(90, x.medias.length, x.medias.length === 1 ? 'persona se ha quedado a medias en el alta' : 'personas se han quedado a medias en el alta', 'Un recordatorio puede bastar: el alta ya la habían empezado.', '#altas', 'Recordárselo');
   if (S > 1) {
     const t = hacen('trabajo'), r = hacen('reunion'), f = hacen('foto'), e = hacen('presentado'), v = hacen('vuelve');
-    if (t < S / 3) di(80, `${t} de ${S}`, t === 1 ? 'socio ha pasado o pedido una obra' : 'socios han pasado o pedido una obra', 'Es para lo que existe el club. Llama a uno y ayúdale a subir la primera: los demás lo verán.', '#socios', 'Ver socios');
-    if (r < S / 3) di(70, `${r} de ${S}`, r === 1 ? 'socio va a una reunión' : 'socios van a una reunión', 'Convoca una y avisa en el grupo. Quien se conoce en persona se pasa obras.', '#reuniones', 'Convocar');
-    if (v < S * 0.7) di(65, `${S - v} de ${S}`, S - v === 1 ? 'socio no ha vuelto a entrar' : 'socios no han vuelto a entrar', 'Escríbeles y pregúntales qué buscaban y no encontraron.', '', '');
-    if (e < S * 0.7) di(60, `${S - e} de ${S}`, S - e === 1 ? 'socio aún no ha escrito' : 'socios aún no han escrito', 'Salúdalos por su nombre en la comunidad y pídeles que se presenten.', '#comunidad', 'Ir a la comunidad');
-    if (f < S * 0.7) di(50, `${S - f} de ${S}`, S - f === 1 ? 'socio no tiene foto ni logo' : 'socios no tienen foto ni logo', 'Una ficha sin cara da menos confianza. Pídesela por WhatsApp.', '', '');
+    if (t < S / 3) di(80, `${t} de ${S}`, t === 1 ? 'socios ha pasado o pedido una obra' : 'socios han pasado o pedido una obra', 'Es para lo que existe el club. Llama a uno y ayúdale a subir la primera: los demás lo verán.', '#socios', 'Ver socios');
+    if (r < S / 3) di(70, `${r} de ${S}`, r === 1 ? 'socios va a una reunión' : 'socios van a una reunión', 'Convoca una y avisa en el grupo. Quien se conoce en persona se pasa obras.', '#reuniones', 'Convocar');
+    if (v < S * 0.7) di(65, `${S - v} de ${S}`, S - v === 1 ? 'socios no ha vuelto a entrar' : 'socios no han vuelto a entrar', 'Escríbeles y pregúntales qué buscaban y no encontraron.', '', '');
+    if (e < S * 0.7) di(60, `${S - e} de ${S}`, S - e === 1 ? 'socios aún no ha escrito' : 'socios aún no han escrito', 'Salúdalos por su nombre en la comunidad y pídeles que se presenten.', '#comunidad', 'Ir a la comunidad');
+    if (f < S * 0.7) di(50, `${S - f} de ${S}`, S - f === 1 ? 'socios no tiene foto ni logo' : 'socios no tienen foto ni logo', 'Una ficha sin cara da menos confianza. Pídesela por WhatsApp.', '', '');
   }
   const vis = total(x.web, 'visitas'), abre = total(x.web, 'empiezan');
   if (vis >= 30 && abre / vis < 0.1) di(75, `${mil(abre)} de ${mil(vis)}`, 'visitas abren el alta', 'La portada no convence, o el botón no se ve. Es lo primero que hay que cambiar en la web.', '', '');

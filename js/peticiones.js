@@ -19,7 +19,7 @@ const TIPOS = {
   ficha: { quiere: 'cambiar su ficha', mio: 'Los cambios de tu ficha', ic: 'user', ver: ['mi-ficha'] },
   web: { quiere: 'publicar su página web', mio: 'Tu página web', ic: 'web', ver: ['mi-web', 'mi-ficha'] },
 };
-const sabe = (p) => TIPOS[p.tipo];
+export const sabe = (p) => TIPOS[p.tipo];
 const reciente = (f, min) => Date.now() - new Date(f).getTime() < min * 6e4;
 
 // ── Quien lo manda ──────────────────────────────────────────────────────
@@ -69,8 +69,8 @@ export const porDecidir = () => (nube.rol === 'admin' ? nube.admin.peticiones.fi
 const leToca = (p) => p.pacto?.turno !== 'socio';
 export const cuantas = () => (nube.rol === 'admin' ? porDecidir().filter(leToca).length + altas().length : 0);
 
-const CONSEJO = { aprobar: ['si', 'Yo lo aprobaría'], mirar: ['ojo', 'Míralo bien'], no: ['no', 'Yo no lo aprobaría'] };
-const consejo = (p) => nube.admin.revisiones[p.id];
+export const CONSEJO = { aprobar: ['si', 'Yo lo aprobaría'], mirar: ['ojo', 'Míralo bien'], no: ['no', 'Yo no lo aprobaría'] };
+export const consejo = (p) => nube.admin.revisiones[p.id];
 /** Las que se pueden aprobar de golpe. Un trabajo no: hay que elegir quién lo hace y cuánto se lleva el club. */
 const buenas = () => porDecidir().filter((p) => !['trabajo', 'oferta'].includes(p.tipo) && consejo(p)?.consejo === 'aprobar' && !p.fallo && p.estado === 'pendiente');
 
@@ -80,7 +80,7 @@ function dice(p) {
   const [cls, c] = CONSEJO[r.consejo] || CONSEJO.mirar, t = r.consejo === 'aprobar' && sabe(p).elige ? 'Está todo claro' : c;
   return `<div class="pt-dice ${cls}">${esfera()}<p><b>${t}</b>${esc(r.motivo)}</p></div>`;
 }
-const botones = (p) => (sabe(p).elige ? `<button class="btn sm" type="button" data-act="tr-abrir" data-peticion="${esc(p.id)}"><span>${{ hecho: 'Elegir quién lo hace', socio: 'Abrir', alex: 'Contestarle' }[p.pacto?.turno] || 'Hablar el porcentaje'}</span></button>`
+export const botones = (p) => (sabe(p).elige ? `<button class="btn sm" type="button" data-act="tr-abrir" data-peticion="${esc(p.id)}"><span>${{ hecho: 'Elegir quién lo hace', socio: 'Abrir', alex: 'Contestarle' }[p.pacto?.turno] || 'Hablar el porcentaje'}</span></button>`
   : `<button class="btn sm ${p.tipo === 'oferta' ? 'line' : ''}" type="button" data-act="pt-si" data-id="${esc(p.id)}"><span>${sabe(p).paso ? 'Que hablen' : 'Aprobar'}</span>${p.tipo === 'oferta' ? '' : `<i class="chip">${icon('check', 14)}</i>`}</button>${p.tipo === 'oferta' ? `<button class="btn sm" type="button" data-act="tr-abrir" data-trabajo="${esc(p.datos?.trabajo)}"><span>Dárselo</span></button>` : ''}`);
 function carta(p, corta) {
   const c = company(p.autor), v = p.vista || {};
@@ -138,11 +138,11 @@ export const mandos = () => `<article class="neo block pt-m"><h2>Qué hago yo so
     <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre. Quién hace cada trabajo y quién habla con quién lo decides siempre tú.</p>
     <div>${MANDOS.map(([t, l]) => `<fieldset><legend>${t}</legend>${l.map(([k, n, p, si = 'Yo solo', no = 'Decides tú']) => `<label for="so-${k}"><span><b>${n}</b><small>${p}</small></span><em>${lleva(k) ? si : no}</em><span class="switch"><input id="so-${k}" type="checkbox" data-solo="${k}" ${lleva(k) ? 'checked' : ''}><i></i></span></label>`).join('')}</fieldset>`).join('')}</div><button type="button" class="btn line sm" data-act="cartas-ver"><span>Leer tus cartas</span><i class="chip">${icon('mail', 14)}</i></button></article>`;
 
-/** Lo último que se ha decidido, y quién lo hizo. */
+/** Lo último que ha decidido Alex. Lo que saca solo el asistente se cuenta aparte (js/hecho.js). */
 export function decididas() {
-  const l = nube.admin.peticiones.filter((p) => ['aprobada', 'rechazada'].includes(p.estado) && sabe(p)).sort((a, b) => (b.decidida || '').localeCompare(a.decidida || '')).slice(0, 12);
+  const l = nube.admin.peticiones.filter((p) => ['aprobada', 'rechazada'].includes(p.estado) && p.por !== 'asistente' && sabe(p)).sort((a, b) => (b.decidida || '').localeCompare(a.decidida || '')).slice(0, 8);
   if (!l.length) return '';
-  return `<article class="neo block"><h2>Lo último que ha salido</h2><ul class="pt-u">${l.map((p) => `<li><i class="${p.estado === 'aprobada' ? 'si' : 'no'}">${icon(p.estado === 'aprobada' ? 'check' : 'x', 14)}</i><span><b>${esc(p.autorNombre)}</b> ${p.estado === 'aprobada' ? 'pudo' : 'no pudo'} ${sabe(p).quiere}${p.vista?.titulo && p.tipo !== 'publicacion' ? `: ${esc(p.vista.titulo)}` : ''}<small>${p.estado === 'rechazada' ? `Lo rechazaste tú: «${esc(p.motivo)}»` : p.por === 'asistente' ? 'Lo saqué yo solo' : 'Lo aprobaste tú'} · ${ago(p.decidida).toLowerCase()}</small></span></li>`).join('')}</ul></article>`;
+  return `<article class="neo block"><h2>Lo que has decidido tú</h2><ul class="pt-u">${l.map((p) => `<li><i class="${p.estado === 'aprobada' ? 'si' : 'no'}">${icon(p.estado === 'aprobada' ? 'check' : 'x', 14)}</i><span><b>${esc(p.autorNombre)}</b> ${p.estado === 'aprobada' ? 'pudo' : 'no pudo'} ${sabe(p).quiere}${p.vista?.titulo && p.tipo !== 'publicacion' ? `: ${esc(p.vista.titulo)}` : ''}<small>${p.estado === 'rechazada' ? `Lo rechazaste tú: «${esc(p.motivo)}»` : 'Lo aprobaste tú'} · ${ago(p.decidida).toLowerCase()}</small></span></li>`).join('')}</ul></article>`;
 }
 
 /** Mientras se aprueba, cada uno ve en su propia ficha los cambios que ha mandado. */

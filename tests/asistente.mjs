@@ -130,6 +130,15 @@ await j.setViewportSize({ width: 1000, height: 780 }); await j.waitForTimeout(50
 ok(await j.evaluate(() => document.querySelector('.tb .bp').offsetWidth > 300), 'la agenda de arriba se ve también en una ventana mediana'); await j.setViewportSize({ width: 1440, height: 900 });
 const duda = j.locator('.as-duda', { hasText: 'Marte' }).first();
 await duda.locator('textarea').fill('Todavía no. Trabajamos en toda Mallorca.'); await duda.locator('[type=submit]').click(); await j.getByText('Le llega a su correo').waitFor({ timeout: 15000 }); ok(true, 'la duda se contesta desde el panel');
+// Alex le pregunta por su club: contesta con nombres, pero a la IA no le ha llegado ninguno.
+const salen = []; j.on('request', (r) => { if (r.url().includes('preguntarClub') && r.method() === 'POST') salen.push(r.postData()); });
+const pregunta = async (t, n) => { await j.fill('#cj-t', t); await j.locator('.cj-f button').click(); await j.waitForSelector(`.cj:not(.pensando) .cj-ia:nth-child(${n})`, { timeout: 20000 }); return j.locator('.cj-ia').last().innerText(); };
+const vuelve = await pregunta(`¿Quién no ha vuelto? ¿Baños Raiguer ${x}?`, 2);
+ok(/Llama a (?!un socio)\S+/.test(vuelve) && !vuelve.includes('['), 'el asistente contesta a Alex con el nombre del socio');
+ok(salen.length === 1 && !/Raiguer|Electra|@x\.test|curioso|Laura|Tomeu/.test(salen[0]), 'a la IA no le llega ningún nombre ni correo');
+await pregunta('Escríbeme un mensaje para el grupo', 4); ok(await j.locator('.cj-t [data-cj=copiar]').count() === 1, 'le escribe un mensaje listo para copiar');
+await j.reload(); await j.waitForSelector('.cj-ia'); ok(await j.locator('.cj-m').count() === 4 && !(await j.locator('.cj-l').innerText()).includes('['), 'al recargar, la conversación sigue ahí');
+await j.click('#as-t-hecho'); await j.waitForSelector('.as-hizo'); ok(/He dado de alta a/.test(await j.locator('.as-hizo').innerText()), 'se ve lo que ha hecho él solo'); await j.screenshot({ path: `${OUT}/8-lo-hecho.png` }); await j.click('.cj-n');
 await j.setViewportSize({ width: 390, height: 844 }); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-asistente-movil.png`, fullPage: true });
 ok(await j.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'el asistente cabe en el móvil'); await j.setViewportSize({ width: 1440, height: 900 });
 await j.evaluate(() => { location.hash = 'altas'; }); const pons = j.locator('.al-l li', { hasText: `Pons ${x}` }); await pons.getByText('por el chat').waitFor(); await j.waitForTimeout(500); await j.screenshot({ path: `${OUT}/8-altas.png` });

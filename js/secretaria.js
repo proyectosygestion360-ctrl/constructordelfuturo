@@ -4,8 +4,9 @@ import { nube } from './nube.js';
 import { esfera } from './chat.js';
 import { bandeja, mandos, decididas, cuantas } from './peticiones.js';
 import { cartaAlta } from './admin.js';
+import { hecho, cuantasHechas } from './hecho.js';
 
-export const ui = { abierta: '', ver: '' };
+export const ui = { abierta: '', ver: '', lado: '' };
 
 export const dudasNuevas = () => nube.admin.dudas.filter((d) => d.estado === 'nueva');
 const n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
@@ -67,12 +68,11 @@ export function asistente() {
   const dudas = `<article class="neo block"><h2>${d.length ? `Te toca contestar <em class="as-c">${d.length}</em>` : 'No tienes nada que contestar'}</h2>
       ${d.length ? `<div class="as-g">${d.map(carta).join('')}</div>` : '<p class="hint">Si en la web me preguntan algo que no sé, sale aquí y te llega un correo.</p>'}
       ${contestadas.length ? `<details class="as-ya"><summary>${n(contestadas.length, 'duda contestada', 'dudas contestadas')}</summary>${contestadas.map((x) => `<p><b>${esc(x.duda)}</b><span>${x.respuesta ? esc(x.respuesta) : 'Contestada fuera del panel.'}</span></p>`).join('')}</details>` : ''}</article>`;
+  const toca = cuantas() + d.length, lado = ui.lado || (toca ? 'toca' : 'hecho'); // sin nada pendiente, lo primero es ver qué ha hecho él
   return `<section class="page gestion asis"><div class="wrap">
-    <header class="as-h">${esfera()}<div><h1>Tu asistente</h1><p class="sub">Leo todo lo que mandan los socios antes de que salga, doy las altas y atiendo tu web.</p></div></header>
-    ${bandeja(nube.admin.usuarios.filter((x) => x.estado === 'pendiente').map(cartaAlta).join(''))}
-    ${d.length ? dudas : ''}
-    ${mandos()}
-    ${decididas()}
+    <div class="as-dos"><div class="as-ch" data-consejero></div>
+      <div class="as-lado"><div class="as-tab" role="tablist" aria-label="Qué ver">${[['toca', 'Te toca a ti', toca], ['hecho', 'Lo que he hecho', cuantasHechas()]].map(([k, t, c]) => `<button type="button" role="tab" id="as-t-${k}" data-act="as-lado" data-ver="${k}" aria-selected="${lado === k}" aria-controls="as-p">${t}<em class="${k === 'toca' && c ? 'ya' : ''}">${c}</em></button>`).join('')}</div>
+        <div id="as-p" role="tabpanel" aria-labelledby="as-t-${lado}">${lado === 'hecho' ? hecho() : `${bandeja(nube.admin.usuarios.filter((x) => x.estado === 'pendiente').map(cartaAlta).join(''))}${d.length ? dudas : ''}`}</div></div></div>
     <h2 class="as-k">Esta semana, en tu web</h2>
     <ul class="as-n">${[
       [s.personas, s.personas === 1 ? 'persona ha hablado conmigo' : 'personas han hablado conmigo', 'No tienes que hacer nada'],
@@ -80,11 +80,13 @@ export function asistente() {
       [s.altas, s.altas === 1 ? 'quiere entrar en el club' : 'quieren entrar en el club', 'Entran solos. Mira quiénes son', 'altas'],
       [d.length, d.length === 1 ? 'pregunta que no supe contestar' : 'preguntas que no supe contestar', d.length ? 'Contéstalas aquí arriba' : 'Nada pendiente'],
     ].map(([k, t, que, a]) => `<li>${a ? `<a href="#${a}">` : '<div>'}<b>${k}</b><span>${t}</span><small>${que}${a ? icon('arrow', 15) : ''}</small>${a ? '</a>' : '</div>'}</li>`).join('')}</ul>
-    ${d.length ? '' : dudas}
     <article class="neo block"><h2>Quién ha hablado conmigo</h2>
       ${todas.length ? `<p class="hint">Cada fila es una persona que ha escrito en el chat de tu web. Tócala para leer lo que hablaron.</p><div class="catbar" role="group" aria-label="Filtrar">${tipos.map(([k, t, f]) => `<button type="button" data-act="as-ver" data-ver="${k}" aria-pressed="${ui.ver === k}">${t}<em>${todas.filter(f).length}</em></button>`).join('')}</div>
         ${l.length ? `<ul class="as-l">${l.map(charla).join('')}</ul>` : '<p class="vacio">Ninguna de este tipo.</p>'}
         <p class="hint">A los 30 días se borran solas.</p>` : '<p class="hint">Cuando alguien me escriba en la web, lo verás aquí.</p>'}</article>
+    ${d.length ? '' : dudas}
+    ${decididas()}
+    ${mandos()}
   </div></section>`;
 }
 

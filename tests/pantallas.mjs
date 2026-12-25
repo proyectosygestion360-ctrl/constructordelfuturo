@@ -49,7 +49,7 @@ async function siembra() {
 /* ---------- lo que se mide (dentro del navegador) ---------- */
 function mide(tactil) {
   const fallos = [], W = innerWidth;
-  const modal = document.querySelector('#modal-root.open .modal'), suelto = [...document.querySelectorAll('.pop:not([hidden]), #nav .nav.open .links')].find((x) => x.closest('.tb-pop, #nav') && x.checkVisibility());
+  const modal = document.querySelector('#modal-root.open .modal'), suelto = [...document.querySelectorAll('.pop:not([hidden]), #nav .nav.open .links, .cj.abierta')].find((x) => x.closest('.tb-pop, #nav, .cj') && x.checkVisibility());
   const raiz = modal || suelto || document.body;
   const css = new Map(), S = (e) => css.get(e) || (css.set(e, getComputedStyle(e)), css.get(e));
   const nombre = (e) => { const c = (x) => `${x.tagName.toLowerCase()}${[...x.classList].slice(0, 2).map((k) => '.' + k).join('')}`; const l = []; for (let x = e; x && x !== document.body && l.length < 3; x = x.parentElement) l.unshift(c(x)); return l.join(' > '); };
@@ -138,7 +138,7 @@ function mide(tactil) {
 
 /* ---------- el paseo ---------- */
 const VENTANAS = ['mas', 'abrir-pop', 'crear', 'menu', 'ev-ver', 'ev-nuevo', 'pil-ver', 'pil-subir', 'pil-ordenar', 'pil-editar', 'pil-borrar', 'borrar-trabajo', 'adm-repartir', 'adm-rechazar', 'pt-no', 'tr-abrir', 'tr-otra', 'firmar', 'client-form', 'take-client', 'pedir-hablar', 'finish', 'rate', 'zoom', 'ver-foto', 'ver-post', 'cartas-ver', 'md-ver', 'as-ver', 'as-charla', 'ver-alex', 'reu-ver', 'rep-ver', 'mi-decalogo', 'bf-open', 'ev-movil'];
-const PESTANAS = '[data-act="md-tab"], [data-act="post-cat"], [data-act="job-kind"], [data-act="cal-mes"], [data-act="oficio"]';
+const PESTANAS = '[data-act="md-tab"], [data-act="post-cat"], [data-act="job-kind"], [data-act="cal-mes"], [data-act="oficio"], [data-act="as-lado"]';
 const PUBLICAS = ['inicio', 'planes', 'razones', 'alta', 'entrar', 'decalogo', 'aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PAGINAS = ['reformas/', 'reformas/integral/', 'reformas/banos/', 'constructores/', 'guias/precio-reforma-mallorca/', 'guias/', '404.html'];
 const DENTRO = ['panel', 'calendario', 'reuniones', 'comunidad', 'ranking', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web', 'planes', 'mis-datos', 'socio-rp-otro', 'trabajo-rp1', 'decalogo'];
@@ -172,6 +172,11 @@ async function pasea(b, quien, email, [w, h]) {
       }
       const nt = Math.min(8, await p.locator(PESTANAS).filter({ visible: true }).count());
       for (let i = 0; i < nt; i++) { const l = p.locator(PESTANAS).filter({ visible: true }).nth(i); if (!(await l.count())) break; const k = (await l.innerText().catch(() => '')).split('\n')[0].slice(0, 14) || i; await l.evaluate((x) => x.click()); await mira(`${r} › pestaña ${k}`, r === 'medidas'); }
+      if (r === 'asistente') { // la conversación: preguntar, seguir, plegarla y empezar otra
+        for (const t of ['¿Qué hago hoy?', 'Escríbeme un mensaje para el grupo']) { aqui = `${r} › ${t}`; await p.fill('#cj-t', t); await p.locator('.cj-f button').click(); await p.waitForFunction(() => document.querySelector('.cj:not(.pensando) .cj-ia:last-child .cj-a')); await mira(`${r} › ${t}`); }
+        if (await p.locator('.cj-x').isVisible()) { await p.click('.cj-x'); await mira(`${r} › plegada`); await p.click('.cj-s'); }
+        await p.click('.cj-n'); if (await p.locator('.cj-x').isVisible()) await p.click('.cj-x');
+      }
     }
     if (quien === 'web') for (const u of PAGINAS.filter((x) => !SOLO.length || SOLO.includes(x))) { aqui = u; await p.goto(new URL(`/${u}${u.endsWith('.html') ? '' : '?emu'}`, W).href); await p.waitForTimeout(700); await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((k) => setTimeout(k, 25)); } scrollTo(0, 0); }); await mira(u); }
   } catch (e) { apunta([{ que: 'ERROR del paseo', donde: e.message.split('\n')[0].slice(0, 160), t: '', extra: '' }], `${quien}/${aqui}`, w); }
