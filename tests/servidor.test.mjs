@@ -766,6 +766,10 @@ test('todo lo que verán los demás pasa por Alex: publicar, comentar, trabajos 
   await espera(async () => (await pet(bien.id)).estado === 'aprobada', 'que salga solo');
   await rev(raro.id);
   assert.equal((await pet(raro.id)).estado, 'pendiente');
+  // Señalar a alguien con educación tampoco sale solo, diga lo que diga la IA.
+  const acusa = await pide(vip2, 'comentario', { post: 'post1', texto: 'Cuidado con los de Llucmajor, no pagan a nadie.' });
+  assert.match((await rev(acusa.id)).motivo, /no paga/);
+  assert.equal((await pet(acusa.id)).estado, 'pendiente');
 
   // Una reunión que convoca Alex sale directa; un socio no puede.
   const fecha = new Date(Date.now() + 9 * 864e5).toISOString().slice(0, 10), ev = { para: 'todos', titulo: 'Café', fecha, hora: '10:00', dura: 60, lugar: 'Palma', invitados: [] };

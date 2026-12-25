@@ -451,7 +451,7 @@ body[data-shell="app"] #view .cj-f textarea { flex: 1; min-width: 0; min-height:
 @media (min-width: 861px) { .cj.vacia { height: auto; max-height: none; min-height: min(660px, 100dvh - 130px); } .cj.vacia .cj-l { overflow: visible; } }
 @media (min-width: 1180px) { .cj.vacia { min-height: min(860px, 100dvh - 128px); } }
 @media (max-height: 700px) and (min-width: 861px) { .cj-e > .orbe { display: none; } .cj-e h2 br { display: none; } .cj-g .una { padding-block: 15px 14px; } }
-@media (pointer: coarse), (max-width: 860px) { .as-hizo small a { padding-block: 14px; } }
+@media (pointer: coarse), (max-width: 860px) { .as-hizo small a { padding-block: 14px; } .datos a { display: inline-block; padding-block: 10px; margin-block: -6px; } }
 @media (max-height: 800px) and (min-width: 861px) { .cj-e > .orbe { --d: 62px; margin-bottom: 14px; } .cj-e h2 { font-size: 28px; margin-bottom: 16px; } .cj-g .una em { margin-top: 12px; } }
 @media (max-width: 860px) {
   .cj { border-radius: 30px; } .cj-l { overflow: visible; padding-inline: 16px; } .cj.vacia header { display: none; } .cj.vacia .cj-l { padding-top: 22px; } .cj-e > .orbe { --d: 72px; margin-bottom: 16px; } .cj-f button { width: 48px; padding: 0; justify-content: center; } .cj-f button span { display: none; }

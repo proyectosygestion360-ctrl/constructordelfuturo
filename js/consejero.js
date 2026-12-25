@@ -30,7 +30,7 @@ export function olvida() { turno += 1; ocupado = false; charla = []; PT.ponMarca
 /* ---------- las piezas ---------- */
 /** La respuesta, con sus renglones numerados y los nombres en su sitio. */
 function texto(t) {
-  const filas = t.split('\n').map((x) => x.trim()).filter(Boolean); let html = '', lista = false;
+  const filas = t.replace(/([.:?!])\s+(?=[1-9][.)] )/g, '$1\n').split('\n').map((x) => x.trim()).filter(Boolean); let html = '', lista = false;
   for (const f of filas) {
     const m = f.match(/^(?:(\d)[.)]|[-•])\s+(.*)$/);
     if (m && !lista) { html += '<ol>'; lista = true; } else if (!m && lista) { html += '</ol>'; lista = false; }

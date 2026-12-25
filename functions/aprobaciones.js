@@ -81,6 +81,8 @@ export const ESQUEMA_REVISION = {
 };
 const minutos = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3));
 
+/** Señalar a alguien delante de todos (que no paga, que debe, que estafa) no sale solo nunca, aunque lo diga con educación: puede acabar en una denuncia. */
+export const senala = (t) => /(?:^|[^a-záéíóúñü])(?:estaf(?:a|as|an|ó|aron|ado|ador|adores|adora|adoras)|moros[oa]s?|ladr[oó]n(?:es|a|as)?|sinverg[uü]enzas?|caraduras?|no (?:me |nos |le |les |te )?(?:han? )?pag(?:a|an|ó|aron|ado|aba|aban))(?![a-záéíóúñü])|(?:^|[^a-záéíóúñü])(?:me|nos|le|les) deb(?:e|en|ía|ían) (?:\d|dinero|pasta|una? |la |el |varias |tres |dos )/i.test(t);
 /** Lo que se comprueba sin IA, porque no puede fallar: datos personales a la vista y reuniones que se pisan. */
 async function avisoFijo({ tipo, datos, vista, autor }) {
   if (['publicacion', 'comentario', 'trabajo', 'oferta', 'conversacion', 'valoracion'].includes(tipo)) {
@@ -89,6 +91,7 @@ async function avisoFijo({ tipo, datos, vista, autor }) {
     const x = tapar(t).match(/\[(correo|teléfono|documento)\]/)?.[1];
     if (x) return `Lleva un ${{ correo: 'correo', teléfono: 'teléfono', documento: 'DNI' }[x]} ${['oferta', 'conversacion'].includes(tipo) ? ': podrían hablar por fuera' : ' a la vista de todos'}.`;
   }
+  if (['publicacion', 'comentario'].includes(tipo) && senala(`${vista.titulo} ${vista.texto}`)) return 'Dice que alguien no paga, debe dinero o engaña. Míralo antes de que salga.';
   if (tipo === 'reunion') {
     // Solo se cuentan las abiertas: las privadas de otros no se le enseñan a nadie, tampoco a Alex.
     const dia = (await db.collection('eventos').where('fecha', '==', datos.fecha).get()).docs.map((d) => d.data());
