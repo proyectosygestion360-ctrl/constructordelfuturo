@@ -23,6 +23,7 @@ Los quince están hechos.
 7. `panel.cjs` pinta la hoja de cristal de «Te enseñaron la luz» (`PARTE=gancho` para los dos primeros segundos).
 8. `trozos.py` da la lista de fotogramas de unos segundos sueltos, para repintar solo lo que cambia.
 9. `mezcla.py anuncio` y `acaba.sh anuncio nombre` dejan el vídeo a −14 LUFS.
+10. `mide_ads.py anuncio…` dice si alguna frase queda tapada por la música (marca con * las que están por debajo de 6 dB). Se arregla con `"hueco": 0.6` en el plan del anuncio.
 
 `materiales.json` guarda la referencia de cada imagen, clip, voz, efecto y música en las cuentas de Higgsfield y ElevenLabs (allí siguen guardados).
 

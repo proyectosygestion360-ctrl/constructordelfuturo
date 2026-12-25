@@ -49,6 +49,9 @@ if m.get('nivel'): M=nivela(M,m['nivel'][0],m['nivel'][1])
 if m.get('env'): M*=(10**(np.interp(np.arange(N)/SR,m['env'][0],m['env'][1])/20))[:,None]
 ev=env(V+D,.02,.35); M*=(1-.50*np.clip(ev/.12,0,1))[:,None]; R*=(1-.30*np.clip(ev/.12,0,1))[:,None]
 ee=env(E+R,.01,.25); M*=(1-.25*np.clip(ee/.25,0,1))[:,None]
+if A.get('hueco'):   # mientras hablan, música, rodaje y efectos se apartan solo en la zona de las palabras
+    from scipy.signal import butter,sosfiltfilt
+    _s=butter(2,[330,3900],'bandpass',fs=SR,output='sos'); _d=np.clip(ev/.12,0,1)[:,None]; M,R,E=[x-sosfiltfilt(_s,x,axis=0)*A['hueco']*_d for x in(M,R,E)]
 fi=np.ones(N); n=int(.45*SR); fi[-n:]=np.cos(np.linspace(0,np.pi/2,n))**2
 gm,gr,ge=g(m.get('g',0)),g(A.get('gr',0)),g(A.get('ge',0)); mix=(V*1.05+D+R*gr+E*ge+M*gm)*fi[:,None]; mix=compr(mix,-9,1.7,.01,.20,.4); guarda(f'mix_{sys.argv[1]}.wav',np.tanh(mix*.95)/.95)
 for nn,xx in(('voz',V),('diálogo',D),('rodaje',R*gr),('efectos',E*ge),('música',M*gm)): print(nn,round(db(xx),1),end=' · ')

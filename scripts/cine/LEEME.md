@@ -63,3 +63,29 @@ Planos: V1 `ffcfb584-737c-4ac2-93a5-bfca09d25fca`, V2 `a8d920eb-d2b0-4e9b-b065-0
 Ojo con V3: hay una carretilla que se evapora en el segundo 1,9 del plano; por eso se entra en el 2,06.
 Espectador de prueba: entiende la historia, quién lo hace y qué le pide. Le baja nota que se note hecho por ordenador: la versión definitiva sería rodarla con socios de verdad.
 Las personas están creadas por ordenador: el vídeo lleva «Escena recreada» y no se presentan como socios ni como obras del club.
+
+## «Las manos» (`manos/`)
+Cine real, 30 s, 1920×1080. Cinco oficios escriben una frase, una palabra cada uno y en su material: NADIE (yeso), HACE (pintura), UNA (madera lijada), CASA (cemento cola), SOLO (acero). Ninguno puede escribirla entero.
+**La idea:** cada herramienta trabaja encima de lo que dejó la anterior. Las cinco paredes se vuelven bloques, los bloques hacen una casa que se lee, y la casa se abre en un apretón de manos: «Y un negocio, tampoco».
+1. `oficios.py` escribe cada palabra dentro de su material: la letra es lo que la herramienta no toca (la superficie vieja, con su relieve). `limpia` quita sombras raras del acero y una mota que parecía una tilde («SOLÓ»).
+2. `relevo.py` sigue el filo de cada herramienta (`F`), destapa la palabra por detrás de la mano y tapa la pared anterior hasta ese filo. La sombra, el polvo y las chispas caen sobre la pared vieja. `EX` y `GU` son los sitios por donde se retira la mano: ahí nunca se pinta letra.
+3. `casa5.py` encoge la última pared, deja caer los bloques (cada uno en su medio pulso) y abre la casa. `manos_fin.py` lleva el apretón: palmada en 18,75.
+4. `mezcla.py`: 96 pulsos por minuto. El ruido real de cada oficio, y una nota por oficio (la, si, do#, mi, fa#); la palmada resuelve en la. Sin música comprada. Mientras habla el narrador, lo demás se aparta solo en la zona de las palabras (`hueco`).
+5. `node texto.cjs 0 720` → `python manos.py 0 720` → `monta.sh`.
+
+Planos: H1 `9a4d1331-e0e4-476c-84c7-eb45b81ad6bd`, H2 `a65a8423-ffec-47e1-952e-b153af7dc6c3`, H3 `7d71745c-8bac-435a-ab9c-7103e40db64e`, H4 `2209fa2d-cc9a-495b-8438-eee26784ce42`, H5 `60dd56b4-829d-4c0d-8a8d-a8ab6f3df087`, H6 `d8a2a6bb-5c34-46d1-8a6a-ff573af3efb1`. Voz `EfYOC7APphhoZMg7Cg6M`.
+Espectador de prueba: entiende la frase, quién firma y qué pide, y oye toda la voz. Pidió saber qué gana: por eso el cierre dice «Te paso una obra», «Te busco un fontanero» y «Te resuelvo una duda» (las tres cosas están en la web: trabajos que se pasan, lista de socios y foro).
+
+## «Cómo empezó todo» (`casco/`)
+Cine real, 37,7 s, 1920×1080. Un casco con «ALEX» a rotulador no se mueve del sitio y el mundo cambia a su alrededor: de peón, los bañitos, Son Vida, dos caídas, la mesa a solas y la mesa llena. Lo cuenta Alex con su voz.
+1. `limpia.py` saca la voz del vídeo público de la web (`video/alex.mp4`) de encima de su música. `voz.py` corta las frases y quita muletillas. Son literales: ni una palabra inventada ni voz generada.
+2. `plan.py` dice qué frase cae en qué segundo; de ahí salen los textos (`texto.html`) y la mezcla.
+3. `casco.py f0 f1`: tiempos de cada plano (`R1`…`R8`), el mundo que nace del casco (`onda`), las luces de los demás que se apagan y vuelven (`LUZ`).
+4. `mezcla.py`: cada acorde del piano cae donde cae la historia; al final entra la banda. `monta.sh` cierra a −14 LUFS.
+
+Planos: C1 `8a81fcb1-e9c0-4a5c-9c5d-dfa6fc8f9e16`, C2 `0086e00d-3f76-4e40-8ef2-248291878905`, C3 `e88ecddc-8922-4d82-8031-44e760c1febc`, C4 `d4caff5c-25dc-4770-a9db-189edb32cb35`, C6 `4cfad996-9ce7-4149-92c3-a30d506136ac`, C7 `d03d6334-28ae-49cb-882f-cb66bdd2e13b`, C8 `ca63037f-2eeb-4334-82d4-bfcf483074af`. Piano `MiBpIabIi62zxl0qQscC`, final `LQ6wMpeuFm4IdArJU4jL`.
+**Antes de publicarla:** que Alex dé el visto bueno a usar su voz así.
+
+## Antes de dar por buena una voz
+`python mide_voz.py carpeta 1.15 1 1` mide, frase a frase, cuánto sobresale la voz de la música y los ruidos entre 300 y 4000 Hz (los tres números son los volúmenes de voz, rodaje y música que usa su `mezcla.py`). Tiene que quedar en 8 dB o más; por debajo de 6, en un móvil se pierde. Para los anuncios, `verticales/mide_ads.py`.
+El volumen general engaña: «Las manos» sonaba a su nivel y la frase clave estaba a 3,7 dB. Se arregla abriendo hueco en la zona de las palabras, no subiendo la voz sin más.
