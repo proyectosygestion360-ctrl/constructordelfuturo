@@ -2,7 +2,7 @@
 //
 // Aquí viven las reglas del club que no se pueden dejar en manos del navegador:
 // altas con firma del decálogo, roles y planes, solicitudes de clientes
-// (el club elige una sola empresa, 48 h de ventaja para VIP), valoraciones solo después de
+// (el club elige una sola empresa, y nadie los ve antes que nadie), valoraciones solo después de
 // una obra cerrada, y los derechos de protección de datos (descargar y borrar).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentDeleted } from 'firebase-functions/v2/firestore';
@@ -11,7 +11,7 @@ import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc, NO_SALE, sinCupo } from './correo.js';
-import { GREMIOS, ZONAS, HORAS_VIP, PLANES, PRIMEROS } from './club.js';
+import { GREMIOS, ZONAS, PLANES, DE_PAGO } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
@@ -177,7 +177,7 @@ export const cambiarRol = onCall(async (req) => {
 export const pedirPlan = onCall(conCorreo, async (req) => {
   const a = verificada(req);
   if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
-  const plan = deLista(req.data?.plan, ['premium', 'vip', 'total'], 'plan'), nombrePlan = { premium: 'Premium', vip: 'VIP', total: 'Total' }[plan];
+  const plan = deLista(req.data?.plan, ['premium', 'vip', 'total'], 'plan'), nombrePlan = { premium: 'Premium', vip: 'VIP', total: 'Empresa' }[plan];
   const socio = (await db.doc(`socios/${a.uid}`).get()).data() || {};
   await db.doc(`usuarios/${a.uid}`).update({ planPedido: { plan, cuando: ahora() } });
   await auditar(a.uid, 'pedir-plan', { plan });
@@ -287,18 +287,22 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
   await auditar(a.uid, 'publicar-solicitud', { id: ref.id });
 
   const { gremio, zona, descripcion } = snap.data().obra;
-  const vip = await db.collection('socios').where('estado', '==', 'activo').where('plan', 'in', PRIMEROS).where('gremios', 'array-contains', gremio).get();
-  const avisados = vip.docs.map((d) => d.id);
+  // A la vez a todos los que reciben clientes: los de pago y quien se ha ganado uno con sus trofeos.
+  const [oficio, ganados] = await Promise.all([
+    db.collection('socios').where('estado', '==', 'activo').where('gremios', 'array-contains', gremio).get(),
+    db.collection('puntos').where('pases', '>', 0).get()]);
+  const conPase = new Set(ganados.docs.map((d) => d.id));
+  const avisados = oficio.docs.filter((d) => DE_PAGO.includes(d.data().plan) || conPase.has(d.id)).map((d) => d.id);
   const prefs = await Promise.all(avisados.map((u) => db.doc(`usuarios/${u}`).get()));
   const quieren = avisados.filter((_, i) => prefs[i].data()?.avisos?.solicitudes !== false);
   const correos = await correosDe(quieren);
   await Promise.all(correos.map((to) => enviar({
     a: to,
-    asunto: `Solicitud nueva en ${zona} · 48 h solo para VIP`,
+    asunto: `Hay un cliente nuevo en ${zona}`,
     html: plantilla({
-      titulo: 'Tienes 48 horas de ventaja',
-      parrafos: [esc(descripcion.slice(0, 280)), 'Si te interesa, apúntate. El club elige una sola empresa entre las que se apunten.'],
-      boton: { texto: 'Ver la solicitud', url: `${WEB_URL.value()}/#clientes` },
+      titulo: 'Hay un cliente de tu oficio',
+      parrafos: [esc(descripcion.slice(0, 280)), 'Si te interesa, apúntate. El club elige una sola empresa: por oficio, por zona y a quién le toca.'],
+      boton: { texto: 'Ver el cliente', url: `${WEB_URL.value()}/#clientes` },
     }),
   })));
   return { ok: true, avisados: correos.length };
@@ -306,8 +310,8 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
 
 /**
  * Solicitudes que este socio puede ver según su plan.
- * VIP: todas las publicadas. Premium: las que llevan más de 48 h (y un aviso de las que vienen).
- * Gratis: solo cuántas hay, salvo que haya ganado el turno con sus puntos: entonces, como Premium. La empresa que elige el club recibe además el contacto.
+ * Premium, VIP y Empresa: todas las publicadas, a la vez.
+ * Gratis: solo cuántas hay, salvo que se haya ganado un cliente con sus trofeos: entonces, todas hasta que le toque. La empresa que elige el club recibe además el contacto.
  */
 export const verSolicitudes = onCall(async (req) => {
   const a = verificada(req);
@@ -315,22 +319,16 @@ export const verSolicitudes = onCall(async (req) => {
   const plan = await planCon(a);
   const snap = await db.collection('solicitudes').where('estado', 'in', ['publicada', 'completa'])
     .orderBy('publicadaEn', 'desc').limit(60).get();
-  const ahoraMs = Date.now();
   const lista = [];
   let bloqueadas = 0;
   for (const d of snap.docs) {
     const s = d.data();
-    const horas = (ahoraMs - s.publicadaEn.toMillis()) / 36e5;
     const mia = s.tomadaPor.includes(a.uid); // la ha cogido, o el club se la ha pasado
-    const visible = mia || PRIMEROS.includes(plan) || (plan === 'premium' && horas >= HORAS_VIP);
+    const visible = mia || DE_PAGO.includes(plan);
     if (s.estado === 'completa' && !mia) continue; // ya tiene empresa
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
       apuntado: (s.interesados || []).includes(a.uid), contrato: mia ? s.contrato || null : null, ...(mia && s.directa ? { directa: true } : {}) };
-    if (!visible) {
-      bloqueadas++;
-      if (plan === 'premium') lista.push({ ...base, bloqueada: true, horasVip: Math.ceil(HORAS_VIP - horas) });
-      continue;
-    }
+    if (!visible) { bloqueadas++; continue; }
     const item = { ...base, ...s.obra, mia };
     if (item.mia) {
       const c = (await d.ref.collection('privado').doc('contacto').get()).data();
@@ -342,7 +340,7 @@ export const verSolicitudes = onCall(async (req) => {
 });
 
 /**
- * Un socio Premium, VIP o con el turno ganado por ayudar dice que le interesa un cliente. No recibe sus datos:
+ * Un socio Premium, VIP o con un cliente ganado por ayudar dice que le interesa un cliente. No recibe sus datos:
  * el club mira quién se ha apuntado y elige una sola empresa (repartirSolicitud).
  */
 export const interesaSolicitud = onCall(async (req) => {
@@ -358,10 +356,6 @@ export const interesaSolicitud = onCall(async (req) => {
     const d = s.data();
     if (d.estado !== 'publicada') throw new HttpsError('failed-precondition', 'Este cliente ya tiene empresa.');
     if ((d.interesados || []).includes(a.uid)) throw new HttpsError('already-exists', 'Ya te habías apuntado.');
-    const horas = (Date.now() - d.publicadaEn.toMillis()) / 36e5;
-    if (plan === 'premium' && horas < HORAS_VIP) {
-      throw new HttpsError('failed-precondition', `Durante ${HORAS_VIP} horas es solo para VIP. Quedan ${Math.ceil(HORAS_VIP - horas)} h.`);
-    }
     tx.update(ref, { interesados: FieldValue.arrayUnion(a.uid) });
   });
   await auditar(a.uid, 'interesa-solicitud', { id: ref.id });
@@ -402,6 +396,9 @@ export const repartirSolicitud = onCall(conCorreo, async (req) => {
     if (d.directa) throw new HttpsError('failed-precondition', 'Este cliente escribió a esa empresa desde su web. Si quiere otra, tiene que pedirlo en la web del club.');
     if (d.tomadaPor.includes(para)) throw new HttpsError('already-exists', 'Ese socio ya la tiene.');
     const contacto = (await tx.get(ref.collection('privado').doc('contacto'))).data();
+    // Se había apuntado con el cliente que se ganó con sus trofeos: ya lo ha recibido.
+    const pt = db.doc(`puntos/${para}`), pases = (await tx.get(pt)).data()?.pases || 0;
+    if (pases > 0 && (socio.data().plan || 'gratis') === 'gratis' && (d.interesados || []).includes(para)) tx.update(pt, { pases: pases - 1 });
     tx.update(ref, { tomadaPor: [para], estado: 'completa', asignadaEn: Timestamp.now(), asignadaPor: a.uid,
       ...(d.tomadaPor.length ? { anteriores: FieldValue.arrayUnion(...d.tomadaPor) } : {}),
       ...(d.publicadaEn ? {} : { publicadaEn: Timestamp.now(), revisadaPor: a.uid }) });

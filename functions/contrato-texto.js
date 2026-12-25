@@ -40,7 +40,7 @@ export function textoContrato({ modelo, a, b, terminos: t, antes14 }) {
   let s;
 
   if (modelo === 'cesion') s = [
-    ['Quién firma', [quien(a, 'Quien pasa la obra'), quien(b, 'Quien la coge')]],
+    ['Quién firma', [quien(a, 'Quien pasa la obra'), quien(b, 'Quien la hace')]],
     obra,
     ['Qué se acuerda', [
       `${a.nombre} pasa este trabajo a ${b.nombre}, que se queda con el cliente y hace la obra por su cuenta y bajo su responsabilidad. ${b.nombre} acuerda con el cliente su propio presupuesto y su contrato.`,

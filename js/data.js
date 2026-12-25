@@ -138,17 +138,19 @@ export const RAZONES = [
 ];
 
 // Los planes de pago aún no están abiertos: sin precios hasta que el club los anuncie.
-// Lo que cambia de uno a otro es de dónde te llega el cliente: de otro socio (Gratis), del club cuando te toca (Premium)
-// o del club, eligiendo tú antes (VIP). El que se recomienda es el VIP. Total es el más completo: toda la empresa con BASIS.
+// Lo que cambia de uno a otro es de dónde te llega el cliente: de otro socio (Gratis), del club siempre que te toca (Premium)
+// o del club y, además, con la IA de BASIS llevándote el papeleo (VIP). Los clientes llegan a la vez a todos los de pago: nadie va antes
+// que nadie, porque el club está para ayudarse. El que se recomienda es el VIP. Empresa («total») es el más completo: todo el negocio con BASIS.
+// Con 100 trofeos, quien está en Gratis se gana UN cliente: es la prueba, no el plan. Por eso compensa pagar.
 // «mejor» es para quién es, «lema» lo que ganas, en grande, y «sub», cómo; «caja» son las cosas importantes y «perks», lo demás.
 export const PLANS = [
   {
     id: 'gratis', level: 0, name: 'Gratis', estado: '0 €', mejor: 'empezar', lema: 'Te pasan obra', sub: 'El cliente te llega de otro socio que no da abasto.',
     intro: 'Hoy ya puedes:',
     caja: [
-      ['briefcase', 'Coger obra', 'La pides. El club elige por oficio y zona.'],
+      ['briefcase', 'Conseguir obra', 'La que otro socio no puede hacer.'],
       ['swap', 'Pasar obra', 'La que no te cabe a ti.'],
-      ['star', 'Ganarte el turno', 'Ayuda a otros y entras a recibir clientes.'],
+      ['star', 'Ganarte un cliente', 'Con 100 trofeos, para probar.'],
     ],
     base: 'También tienes:',
     perks: [
@@ -158,64 +160,63 @@ export const PLANS = [
     ],
   },
   {
-    id: 'premium', level: 1, name: 'Premium', estado: 'Próximamente', mejor: 'llenar la agenda', lema: 'Te tocan clientes', sub: 'El cliente te llega del club, cuando es tu turno.', pronto: true,
-    intro: 'Así funciona el turno:',
+    id: 'premium', level: 1, name: 'Premium', estado: 'Próximamente', mejor: 'llenar la agenda', lema: 'Te pasamos clientes', sub: 'Ya filtrados, y todos los que te toquen.', pronto: true,
+    intro: 'Con Premium:',
     caja: [
-      [1, 'Entras en la lista', 'Con tu oficio y tu zona.'],
-      [2, 'Te toca un cliente', 'Es solo tuyo: no hay subasta.'],
-      [3, 'Le llamas y firmas', 'Sin obra, no hay comisión.'],
+      ['check', 'Ya filtrados', 'Sabes qué quieren antes de llamar.'],
+      ['user', 'Solo tuyos', 'El club no se los da a nadie más.'],
+      ['calendar', 'Una cuota al mes', 'Es una suscripción, como la del móvil.'],
     ],
     base: 'Todo lo de Gratis, y además:',
     perks: [
-      ['Siempre en el turno,', 'sin juntar trofeos.'],
       ['Más visible:', 'sales destacado en la lista de socios.'],
       ['Compras en grupo', 'para negociar mejor el material.'],
     ],
   },
   {
-    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', mejor: 'crecer', lema: 'Eliges primero', sub: 'Ves los clientes 48 horas antes que Premium.', pronto: true,
-    intro: 'Y con la IA de BASIS:',
+    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', mejor: 'ganar tiempo', lema: 'Más obra,<br>menos papeleo', sub: 'Clientes ya filtrados, y la IA te lleva los papeles.', pronto: true,
+    intro: 'Con la IA de BASIS:',
     caja: [
-      ['users', 'Clientes ya filtrados', 'Nuestra IA habla antes con ellos.'],
-      ['doc', 'Presupuestos con IA', 'Con tu propio libro de precios.'],
-      ['hammer', 'Gestión de obra con IA', 'Lo hecho, lo que falta y los costes.'],
+      ['users', 'Clientes ya filtrados', 'Sabes qué quieren antes de llamar.'],
+      ['doc', 'Presupuestos con IA', 'Con tus precios, sin perder el domingo.'],
+      ['hammer', 'Gestión de obra con IA', 'Qué está hecho, qué falta y cuánto llevas gastado.'],
     ],
     base: 'Todo lo de Premium, y además:',
     perks: [
-      ['Menos comisión', 'por cada obra que firmes.'],
-      ['Máxima visibilidad:', 'el primero de la lista y una promoción cada tres meses.'],
+      ['Tu libro de precios:', 'la IA calcula con los tuyos.'],
+      ['Promocionamos tu empresa', 'cada tres meses.'],
     ],
   },
   {
-    id: 'total', level: 3, name: 'Total', estado: 'Próximamente', mejor: 'empresas con equipo', lema: 'Toda tu empresa, con BASIS', sub: 'El más completo: todo lo del VIP y, además, el día a día de tu empresa con IA.', pronto: true,
-    intro: 'Además del VIP, llevas aquí:',
+    id: 'total', level: 3, name: 'Empresa', estado: 'Próximamente', mejor: 'empresas con equipo', lema: 'Toda tu empresa, con BASIS', sub: 'Todo lo del VIP y, además, el día a día de tu empresa.', pronto: true,
+    intro: 'Todo con IA:',
     caja: [
-      ['doc', 'Certificaciones con IA', 'Lo hecho en cada obra, listo para cobrar.'],
-      ['users', 'Control de equipo con IA', 'Quién está en cada obra.'],
-      ['euro', 'Facturación con IA', 'Tus facturas, en el mismo sitio.'],
-      ['briefcase', 'Gestión de empresa con IA', 'Todo el negocio, de un vistazo.'],
+      ['doc', 'Certificaciones', 'Lo hecho en la obra, listo para cobrar.'],
+      ['users', 'Control de equipo', 'Quién está en cada obra.'],
+      ['euro', 'Facturas', 'Todas en un sitio, sin perder la tarde.'],
+      ['briefcase', 'Gestión de empresa', 'Tu negocio, de un vistazo.'],
     ],
-    base: '', perks: [['Y más módulos con IA,', 'conforme los vayas necesitando.']],
+    base: '', perks: [['Y más módulos con IA', 'cuando los necesites.']],
   },
 ];
 
 /** Cómo se reparte un cliente que llega al club: [icono, título, texto, plan]. */
 export const REPARTO = [
   ['megaphone', 'Pide presupuesto', 'Un cliente cuenta su obra en la web del club.'],
-  ['crown', 'Primero, VIP', 'Durante 48 horas solo lo ven ellos.', 'vip'],
-  ['clock', 'Luego, el turno', 'Lo ven Premium y quien ha juntado 100 trofeos.', 'premium'],
-  ['check', 'Una sola empresa', 'El club elige por oficio, zona, opiniones y a quién le toca.'],
+  ['check', 'Lo filtramos', 'Le preguntamos qué quiere, dónde y para cuándo.', 'vip'],
+  ['users', 'Os apuntáis', 'Todos lo veis a la vez. Nadie va antes que nadie.', 'premium'],
+  ['handshake', 'Le toca a uno', 'Por oficio, zona, opiniones y turno. Así llega a todos.'],
 ];
 
-// La tabla de «Planes»: qué entra en cada uno. El número es el plan desde el que se tiene; el cuarto dato, lo que pone en Gratis.
+// La tabla de «Planes»: qué entra en cada uno. El número es el plan desde el que se tiene.
 export const COMPARA = [
   ['Trabajos que se pasan los socios', 0],
   ['Lista de socios, comunidad y reuniones', 0],
   ['Tu web gratis, hecha al instante', 0],
-  ['Entrar en el turno de clientes del club', 1, '', '100 trofeos'],
+  ['Ganarte un cliente del club con 100 trofeos', 0],
+  ['Todos los clientes que te toquen, sin trofeos', 1],
+  ['Clientes ya filtrados', 1],
   ['Compras de material en grupo', 1],
-  ['Ver los clientes 48 horas antes', 2],
-  ['Clientes ya filtrados', 2, 'BASIS'],
   ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
   ['Gestión de tus obras con IA', 2, 'BASIS'],
   ['Certificaciones, control de equipo y facturación con IA', 3, 'BASIS'],
@@ -226,7 +227,7 @@ export const CATS = [
   { id: 'presentaciones', name: 'Preséntate', tag: 'Presentación', icon: 'user', pide: 'Soy… Me dedico a… Trabajo por la zona de… Me vendría bien conocer a…' },
   { id: 'obras', name: 'Enseña tu obra', tag: 'Obra', icon: 'camera', pide: '¿Qué obra es? Cuenta qué te encontraste, qué hiciste y cuánto tardaste. Con fotos gana mucho.' },
   { id: 'dudas', name: 'Dudas del oficio', tag: 'Duda', icon: 'chat', pide: '¿Qué duda tienes? Di el material, la medida o el problema, y sube una foto si ayuda.' },
-  { id: 'agenda', name: 'Tengo un hueco', tag: 'Hueco libre', icon: 'calendar', pide: '¿Qué días tienes libres y qué trabajo puedes coger?' },
+  { id: 'agenda', name: 'Tengo un hueco', tag: 'Hueco libre', icon: 'calendar', pide: '¿Qué días tienes libres y qué trabajo puedes hacer?' },
   { id: 'compras', name: 'Comprar juntos', tag: 'Compra', icon: 'box', pide: '¿Qué material vas a pedir, cuánto y para cuándo?' },
   { id: 'avisos', name: 'Avisos', tag: 'Aviso', icon: 'megaphone', pide: 'Escribe el aviso. Les sale a todos a nombre del club.' },
 ];
@@ -398,7 +399,7 @@ export function seed() {
       id: 'bano-piso-palma', kind: 'paso', title: 'Reforma completa de baño en piso', gremio: 'reformas',
       zona: 'Palma', budget: '6.500 – 8.000 €', start: 'Enero de 2027', mode: 'comision', commission: 8,
       by: 'nivelia', status: 'abierto', date: daysAgo(2),
-      desc: 'Cliente nuestro de hace años. Baño de 5 m²: cambiar bañera por plato de ducha, alicatado completo, sanitarios y mueble. Ya está medido. No podemos cogerlo porque tenemos la agenda de 2027 completa y no queremos perder al cliente.',
+      desc: 'Cliente nuestro de hace años. Baño de 5 m²: cambiar bañera por plato de ducha, alicatado completo, sanitarios y mueble. Ya está medido. No podemos hacerlo porque tenemos la agenda de 2027 completa y no queremos perder al cliente.',
       applicants: [
         { by: 'tubex', msg: 'Lo podemos empezar la segunda semana de enero. Hacemos nosotros la fontanería y contamos con albañil de confianza.', date: daysAgo(1) },
         { by: 'ivan-roca', msg: 'Hago baños completos. Tengo hueco desde el día 11 y puedo ir a ver el piso esta semana.', date: daysAgo(1) },
@@ -508,36 +509,36 @@ export function seed() {
     },
   ].map((p) => ({ photo: null, ...p }));
 
-  // Solicitudes de clientes que incluye el equipo del club. `early`: los VIP la ven 48 horas antes.
+  // Solicitudes de clientes que incluye el equipo del club.
   const clientReqs = [
     {
       id: 'c1', title: 'Reforma integral de piso de 90 m²', gremio: 'reformas', zona: 'Palma', budget: '45.000 – 60.000 €', when: 'Primavera de 2027',
-      origin: 'Web del club', date: hoursAgo(5), early: true, takers: [],
+      origin: 'Web del club', date: hoursAgo(5), takers: [],
       desc: 'Piso de los años 70 en el Eixample. Quieren cambiar distribución, instalaciones completas, cocina y dos baños. Tienen plano y fotos.',
     },
     {
       id: 'c2', title: 'Ampliación de vivienda con entramado de madera', gremio: 'obra-nueva', zona: 'Pollença', budget: '70.000 – 90.000 €', when: 'Verano de 2027',
-      origin: 'Arquitecto colaborador', date: hoursAgo(20), early: true, takers: ['taller-olmo'],
+      origin: 'Arquitecto colaborador', date: hoursAgo(20), takers: ['taller-olmo'],
       desc: 'Ampliación de 45 m² en planta baja con estructura de madera. Proyecto básico hecho por el arquitecto de la familia.',
     },
     {
       id: 'c3', title: 'Rehabilitación de fachada en comunidad de 12 vecinos', gremio: 'albanileria', zona: 'Palma', budget: '38.000 – 46.000 €', when: 'Febrero de 2027',
-      origin: 'Administrador de fincas', date: daysAgo(3), early: false, takers: [], wants: ['brava', 'ivan-roca'],
+      origin: 'Administrador de fincas', date: daysAgo(3), takers: [], wants: ['brava', 'ivan-roca'],
       desc: 'Fachada principal y patio interior. Hay informe de la inspección técnica. La comunidad quiere tres presupuestos comparables.',
     },
     {
       id: 'c4', title: 'Cambio de cubierta en casa de pueblo', gremio: 'cubiertas', zona: 'Sineu', budget: '16.000 – 20.000 €', when: 'Abril de 2027',
-      origin: 'Web del club', date: daysAgo(4), early: false, takers: ['cubernor'],
+      origin: 'Web del club', date: daysAgo(4), takers: ['cubernor'],
       desc: 'Casa de 120 m² de planta. Teja árabe sobre cañizo en mal estado. Quieren aislar y recuperar la teja que se pueda.',
     },
     {
       id: 'c5', title: 'Piscina de 8 × 4 m en finca', gremio: 'piscinas', zona: 'Santanyí', budget: '32.000 – 40.000 €', when: 'Antes del verano',
-      origin: 'Web del club', date: daysAgo(6), early: false, takers: [],
+      origin: 'Web del club', date: daysAgo(6), takers: [],
       desc: 'Finca rústica con licencia en trámite. Piscina de obra con borde de piedra y depuración salina.',
     },
     {
       id: 'c6', title: 'Reforma de dos baños', gremio: 'reformas', zona: 'Marratxí', budget: '12.000 – 15.000 €', when: 'Enero de 2027',
-      origin: 'Web del club', date: daysAgo(8), early: false, takers: ['nivelia'],
+      origin: 'Web del club', date: daysAgo(8), takers: ['nivelia'],
       desc: 'Adosado de 2005. Cambiar bañeras por platos de ducha y renovar alicatado y sanitarios.',
     },
   ];

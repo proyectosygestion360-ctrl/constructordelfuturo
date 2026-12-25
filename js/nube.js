@@ -21,7 +21,7 @@ export const nube = {
   rol: '',
   plan: 'gratis',
   admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, respuestas: [], puntos: {}, metricas: [], correos: null },
-  puntos: null,      // lo que ha sumado ayudando: { saldo, total, turnoHasta }
+  puntos: null,      // lo que ha sumado ayudando: { saldo, total, pases }
   ranking: null,     // los trofeos de cada socio, para el ranking
   pildoras: [],      // los vídeos de Alex, en su orden
   peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
@@ -261,6 +261,7 @@ function volcar() {
   const equipoYo = me && ['admin', 'moderador'].includes(nube.rol);
   state.equipo = [...new Set([...(raw.equipo || []), ...(equipoYo ? [me] : [])])].filter((id) => !raw.socios[id]);
   state.me = me && (raw.socios[me] || equipoYo) ? me : null;
+  state.pases = nube.puntos?.pases || 0;
   state.turnoHasta = nube.puntos?.turnoHasta?.toMillis?.() || 0;
   state.alex = nube.rol === 'admin' ? me : raw.alex || '';
 
@@ -328,12 +329,11 @@ function volcar() {
   state.clientReqs = nube.solicitudes.lista.map((r) => {
     const desc = r.descripcion || '';
     const first = desc.split(/[.\n]/)[0].trim();
-    const horas = (Date.now() - new Date(r.publicadaEn).getTime()) / 36e5;
     return {
-      id: r.id, title: r.bloqueada ? 'Solicitud reservada a VIP' : (first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first),
+      id: r.id, title: first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first,
       gremio: r.gremio, zona: r.zona, budget: r.presupuesto || 'A valorar', when: r.plazo || 'Sin fecha cerrada', origin: r.directa ? 'Desde tu página web' : 'Web del club',
-      date: r.publicadaEn, early: horas < 48, takers: r.mia ? [me] : [], wants: r.apuntado ? [me] : [],
-      desc: r.bloqueada ? 'Los socios VIP la ven primero. Se abre para Premium cuando acaben sus 48 horas.' : desc,
+      date: r.publicadaEn, takers: r.mia ? [me] : [], wants: r.apuntado ? [me] : [],
+      desc,
       contact: r.contacto ? { name: r.contacto.nombre, email: r.contacto.email, phone: r.contacto.telefono || '', via: [r.contacto.telefono, r.contacto.email].filter(Boolean).join(' · ') } : null,
     };
   });

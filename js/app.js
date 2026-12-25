@@ -1,6 +1,6 @@
 // Arranque, rutas y acciones.
 import { PLANS } from './data.js';
-import { state, save, adopt, reset, me, company, job, post, clientReq, level, earlyLeft, MAX_TAKERS, threadWith, slug, uniqueId, modo } from './store.js';
+import { state, save, adopt, reset, me, company, job, post, clientReq, level, MAX_TAKERS, threadWith, slug, uniqueId, modo } from './store.js';
 import { nube, arrancar, acc, llamar, explicar, cargarSolicitudes, despertar } from './nube.js';
 import { montarChat } from './chat.js';
 import * as C from './cuenta.js';
@@ -784,7 +784,7 @@ const actions = {
 
   'take-client'(el) {
     const r = clientReq(el.dataset.id);
-    if (!r || level() < 1 || (earlyLeft(r) > 0 && level() < 2)) return;
+    if (!r || level() < 1) return;
     openModal(V.takeModal(r));
   },
 
@@ -1295,7 +1295,7 @@ const forms = {
     const first = what.split(/[.\n]/)[0].trim();
     const r = {
       id: 'c' + Date.now().toString(36), title: first.length > 64 ? first.slice(0, 61).trimEnd() + '…' : first, gremio: d.get('gremio'), zona: d.get('zona'),
-      budget: d.get('budget'), when: d.get('when').trim() || 'Sin fecha cerrada', origin: 'Web del club', date: new Date().toISOString(), early: true, takers: [], desc: what,
+      budget: d.get('budget'), when: d.get('when').trim() || 'Sin fecha cerrada', origin: 'Web del club', date: new Date().toISOString(), takers: [], desc: what,
       contact: { name: d.get('name').trim(), via: d.get('contact').trim() },
     };
     state.clientReqs.push(r);

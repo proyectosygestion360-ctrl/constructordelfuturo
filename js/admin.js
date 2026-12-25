@@ -57,14 +57,14 @@ function deDonde(o) {
 export const CLASES = { listo: 'Listo para llamar', falta: 'Le falta algo', mira: 'Solo mira' };
 const veredicto = (f) => (CLASES[f?.clase] ? `<div class="filtro-ia ${f.clase}"><b><i></i>${CLASES[f.clase]}</b><p>${esc(f.motivo)}</p>${f.falta?.length ? `<p class="fi-falta">Pregúntale: ${f.falta.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>` : '');
 
-/** A quién le toca: cuánto hace que no recibe un cliente del club, y si paga plan o se ha ganado el turno ayudando. */
+/** A quién le toca: cuánto hace que no recibe un cliente del club, y si paga plan o se ha ganado un cliente ayudando. */
 const hace = (d) => (d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${Math.floor(d)} días`);
 export function turnoDe(c) {
   const suyos = nube.admin.todas.filter((r) => !r.directa && (r.tomadaPor || []).includes(c.id));
   const dias = suyos.length ? (Date.now() - Math.max(...suyos.map((r) => r.asignadaEn?.toMillis?.() || new Date(r.creada).getTime()))) / 864e5 : Infinity;
-  const nivel = PLANS.find((p) => p.id === c.plan)?.level || 0, ganado = (nube.admin.puntos[c.id]?.turnoHasta?.toMillis?.() || 0) > Date.now();
+  const nivel = PLANS.find((p) => p.id === c.plan)?.level || 0, pt = nube.admin.puntos[c.id], ganado = pt?.pases > 0 || (pt?.turnoHasta?.toMillis?.() || 0) > Date.now();
   return { puntos: (nivel ? 0.6 + 0.4 * Math.min(nivel, 2) : ganado ? 1 : 0) + (dias === Infinity ? 1 : Math.min(1, dias / 60)) - 0.3 * Math.min(4, suyos.length),
-    t: dias === Infinity ? 'Aún no ha recibido ninguno' : `Último cliente ${hace(dias)}`, plan: nivel ? planName(c.plan) : ganado ? 'Turno por ayudar' : '' };
+    t: dias === Infinity ? 'Aún no ha recibido ninguno' : `Último cliente ${hace(dias)}`, plan: nivel ? planName(c.plan) : ganado ? 'Se ha ganado uno' : '' };
 }
 
 /** Socios ordenados de más a menos adecuados para una obra: quién la quiere, su oficio, su zona y sus estrellas.
@@ -156,7 +156,7 @@ export function clientes() {
   const l = nube.admin.todas;
   const n = (e) => l.filter((r) => r.estado === e).length;
   const tabs = [['', 'Todos', l.length], ['nueva', 'Sin empresa', n('nueva')], ['publicada', 'Preguntando', n('publicada')], ['completa', 'Con empresa', n('completa')], ['descartada', 'Descartados', n('descartada')]];
-  return pagina('Clientes', 'Piden presupuesto en la web. Elige tú una empresa para cada uno. Si dudas, pregunta antes a los socios del turno quién lo quiere. Si no va bien, la cambias.',
+  return pagina('Clientes', 'Piden presupuesto en la web. Elige tú una empresa para cada uno. Si dudas, pregunta antes a los socios quién lo quiere. Si no va bien, la cambias.',
     `${l.length ? `<div class="catbar ag-tabs" role="group" aria-label="Filtrar">${tabs.map(([v, t, k]) => `<button type="button" data-act="adm-ver" data-ver="${v}" aria-pressed="${filtro.obra === v}">${t}${k ? `<em>${k}</em>` : ''}</button>`).join('')}</div>` : ''}
     ${!n('nueva') && l.length ? `<p class="hint">No hay solicitudes nuevas.</p>` : ''}
     ${l.length > 1 ? `<div class="filtrar cuatro" role="search"><input type="search" data-admfiltro="cq" aria-label="Buscar un cliente" placeholder="Buscar: baño, cocina, tejado…" value="${esc(filtro.cq)}">${elegir('cgremio', GREMIOS, 'Todos los oficios')}${elegir('czona', ZONAS, 'Toda Mallorca')}${elegir('cclase', Object.entries(CLASES).map(([id, name]) => ({ id, name })), 'Listos y no listos')}</div>` : ''}
@@ -211,7 +211,7 @@ export function personas(us) {
       return `<tr>
         <td><b>${c ? `<a class="textlink" href="#socio-${u.id}">${esc(c.name)}</a>` : '<i>Sin ficha</i>'}</b><small>${esc(u.email)}</small>${c ? `<small>${c.gremios.slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}</small>` : ''}</td>
         <td data-t="Estado"><span class="est ${esc(u.estado)}">${ESTADOS[u.estado] || esc(u.estado || '—')}</span></td>
-        <td data-t="Plan">${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP', total: 'Total' }) : '—'}</td>
+        <td data-t="Plan">${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP', total: 'Empresa' }) : '—'}</td>
         <td data-t="Rol">${u.rol ? u.rol === 'admin' ? '<span class="fijo unico">Administrador</span>' : sel(u, 'rol', u.rol === 'pausado' ? ROLES : { socio: 'Socio', moderador: 'Ayudante' }) : '—'}</td>
         <td class="acc">${accion}</td>
       </tr>`;

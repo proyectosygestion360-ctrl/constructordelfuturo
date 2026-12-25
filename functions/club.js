@@ -16,10 +16,8 @@ export const DECALOGO = [
   ['Damos la cara después de entregar las llaves.', 'Si surge un problema, escuchamos al cliente, revisamos la obra y corregimos lo que nos corresponde.'],
 ];
 
-export const HORAS_VIP = 48;
-
-/** Los que ven primero a los clientes del club. */
-export const PRIMEROS = ['vip', 'total'];
+/** Los que reciben los clientes del club. Todos a la vez: ningún plan los ve antes que otro. */
+export const DE_PAGO = ['premium', 'vip', 'total'];
 
 // orden: cuánto suben en el directorio.
 export const PLANES = {

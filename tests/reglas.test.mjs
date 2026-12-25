@@ -68,9 +68,9 @@ test('su ficha la cambia por el asistente: desde el navegador solo dice si está
   await assertFails(updateDoc(doc(persona('m', 'moderador'), 'socios/ana'), { sobre: 'x' }));
 });
 
-test('solicitudes: Gratis no ve, Premium espera 48 h, VIP ve al momento', async () => {
+test('solicitudes: Gratis no ve; Premium y VIP, a la vez', async () => {
   await assertFails(getDoc(doc(persona('ana', 'socio', 'gratis'), 'solicitudes/antigua')));
-  await assertFails(getDoc(doc(persona('p', 'socio', 'premium'), 'solicitudes/reciente')));
+  await assertSucceeds(getDoc(doc(persona('p', 'socio', 'premium'), 'solicitudes/reciente')));
   await assertSucceeds(getDoc(doc(persona('p', 'socio', 'premium'), 'solicitudes/antigua')));
   await assertSucceeds(getDoc(doc(persona('v', 'socio', 'vip'), 'solicitudes/reciente')));
   await assertFails(getDoc(doc(persona('v', 'socio', 'vip'), 'solicitudes/nueva')));

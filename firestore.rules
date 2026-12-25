@@ -83,13 +83,12 @@ service cloud.firestore {
     match /revisiones/{id} { allow read: if isAdmin(); allow write: if false; }
 
     // ── Solicitudes de presupuesto de clientes ──────────────────────────
-    // Premium las ve 48 h después de publicarse; VIP desde el primer momento.
+    // Las ven a la vez todos los planes de pago: ninguno va antes que otro.
     // El contacto del cliente está aparte y solo lo ven quienes la toman.
     match /solicitudes/{id} {
       function published() { return resource.data.estado in ['publicada', 'completa']; }
-      function vipWindowOver() { return request.time > resource.data.publicadaEn + duration.value(48, 'h'); }
       allow read: if isStaff()
-        || (isSocio() && published() && (plan() in ['vip', 'total'] || (plan() == 'premium' && vipWindowOver())));
+        || (isSocio() && published() && plan() in ['premium', 'vip', 'total']);
       allow update: if isStaff() && onlyChanges(['estado', 'notaInterna', 'obra', 'revisadaPor', 'actualizada']);
       allow create, delete: if false;
 

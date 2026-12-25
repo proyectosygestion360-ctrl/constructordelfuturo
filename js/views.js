@@ -1,11 +1,11 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
 import { esperando } from './peticiones.js';
-import { tiraPuntos, comoSumar, tarjetaRanking, chapa } from './puntos.js';
+import { tiraPuntos, comoSumar, tarjetaRanking, chapa, haciaCliente } from './puntos.js';
 import { encaje, paraMi } from './encaje.js';
 import { tratoHtml } from './trato.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
 import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, COMPARA, REPARTO, CATS, HERO_WORDS } from './data.js';
-import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, nivelPlan, earlyLeft, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
+import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, nivelPlan, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
 
@@ -400,6 +400,9 @@ export function landing() {
 // Cada mención a BASIS enlaza a su web, por si alguien quiere ir a verlo.
 const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener"><span class="sr">BASIS</span></a>');
 
+/** Alex, solo donde aporta: en el VIP descansa mientras BASIS le quita el papeleo; en Empresa, los dos abrazados. */
+const escena = (id) => (id === 'vip' ? '<img class="escena" src="img/web/escena-descanso.webp" width="1080" height="720" alt="Alex descansa en una tumbona mientras BASIS ordena una montaña de papeles" loading="lazy">' : '');
+
 const CTA = { gratis: 'line', premium: 'negro', vip: 'dark', total: 'negro' };
 function plansSection(onLanding) {
   const u = me();
@@ -413,8 +416,9 @@ function plansSection(onLanding) {
     else if (u) cta = `<button class="btn block ${CTA[p.id]}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
     else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${CTA[p.id]}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
     return `<article class="plan ${p.id} ${p.id === 'gratis' ? 'neo' : ''}${p.pronto ? ' pronto' : ''}">
-        ${p.id === 'vip' ? `<p class="pl-top">${icon('crown', 16)}La mejor opción</p>` : ''}${p.id === 'total' ? '<figure class="pl-f"><img src="img/web/alex-basis.webp" width="900" height="978" alt="El avatar de Alex Castells abrazado a BASIS, la IA para constructores" loading="lazy"></figure>' : ''}
-        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><p class="pl-m">El mejor para <b>${p.mejor}</b></p><h3>${p.id === 'total' ? conBasis(p.lema) : p.lema}</h3>${p.sub ? `<p class="pl-s">${p.sub}</p>` : ''}${p.id === 'vip' ? '<img class="pl-a" src="img/web/alex-senala.webp" width="640" height="831" alt="" loading="lazy">' : ''}</header>
+        ${p.id === 'vip' ? `<p class="pl-top">${icon('crown', 16)}La mejor opción</p>` : ''}
+        ${escena(p.id)}${p.id === 'total' ? '<figure class="pl-f"><img src="img/web/alex-basis.webp" width="900" height="978" alt="El avatar de Alex Castells abrazado a BASIS, la IA para constructores" loading="lazy"></figure>' : ''}
+        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><p class="pl-m">El mejor para <b>${p.mejor}</b></p><h3>${p.id === 'total' ? conBasis(p.lema) : p.lema}</h3>${p.sub ? `<p class="pl-s">${p.sub}</p>` : ''}</header>
         <div class="pl-b"><p>${conBasis(p.intro)}</p>
           <ul>${p.caja.map(([i, t, x]) => `<li><i>${typeof i === 'number' ? i : icon(i, 20)}</i><span><b>${t}</b>${x}</span></li>`).join('')}</ul></div>
         <div class="pl-l">${p.base ? `<p>${p.base}</p>` : ''}<ul>${p.perks.map(([t, x]) => `<li>${icon('check', 16)}<span><b>${t}</b> ${x}</span></li>`).join('')}</ul></div>
@@ -424,27 +428,27 @@ function plansSection(onLanding) {
   return `<section class="sec ${onLanding ? '' : 'first'}" id="planes-club">
     <div class="wrap">
       <header class="sec-h">
-        <h2>El club te busca clientes. <mark>Tú haces la obra.</mark></h2>
-        <p class="lead">Hoy entras gratis. Los demás planes llegan pronto, y te avisamos cuando abran.</p>
+        <h2>Un cliente, una sola empresa. <mark>Sin subastas.</mark></h2>
+        <p class="lead">El club te busca clientes y tú haces la obra. Hoy entras gratis. Los demás planes llegan pronto, y te avisamos cuando abran.</p>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Premium, VIP y Total todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Premium, VIP y Empresa son una suscripción: una cuota al mes. Todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
 
-/** Cómo se reparte un cliente, y cómo se gana el turno quien no paga. */
+/** Cómo se reparte un cliente, y cómo se gana uno quien no paga. */
 const reparto = () => `<section class="sec tight" id="reparto">
     <div class="wrap">
       <header class="sec-h"><h2>Así se reparte <mark>un cliente</mark></h2></header>
       <ol class="rep">${REPARTO.map(([i, t, x, p], n) => `<li class="${p || (n === REPARTO.length - 1 ? 'fin' : '')}"><i>${icon(i, 22)}</i><b>${t}</b><span>${x}</span></li>`).join('')}</ol>
-      <div class="gana neo"><div><h3>¿Estás en Gratis? <mark>Gánate el turno.</mark></h3><p>Ayudar en el club da trofeos. Con 100 entras 30 días a recibir clientes, sin pagar.</p></div>${comoSumar()}</div>
+      <div class="gana neo"><div><h3>¿Estás en Gratis? <mark>Gánate un cliente.</mark></h3><p>Ayudar en el club da trofeos. Con 100 te apuntas a los clientes del club, sin pagar, hasta que te toque uno. Con Premium, son todos los que te toquen.</p></div>${comoSumar()}</div>
     </div>
   </section>`;
 
 export function planes() {
   const cell = (ok, plan) => (ok ? `<td class="yes">${icon('check', 17)}<em aria-hidden="true">${plan}</em><span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<em aria-hidden="true">${plan}</em><span class="sr">No incluido</span></td>`);
-  const rows = COMPARA.map(([t, l, nota, gratis]) => `<tr><th scope="row"><span>${t}${nota ? `<small>Con ${conBasis(nota)}</small>` : ''}</span></th>${gratis ? `<td class="yes pt"><b>${gratis}</b><em aria-hidden="true">Gratis, con </em></td>` : cell(l < 1, 'Gratis')}${cell(l < 2, 'Premium')}${cell(l < 3, 'VIP')}${cell(true, 'Total')}</tr>`).join('');
+  const rows = COMPARA.map(([t, l, nota]) => `<tr><th scope="row"><span>${t}${nota ? `<small>Con ${conBasis(nota)}</small>` : ''}</span></th>${cell(l < 1, 'Gratis')}${cell(l < 2, 'Premium')}${cell(l < 3, 'VIP')}${cell(true, 'Empresa')}</tr>`).join('');
   return `${plansSection(false)}
   ${reparto()}
   <section class="sec tight">
@@ -514,7 +518,7 @@ export function filterSocios(f) {
     }
     return true;
   });
-  const w = { vip: 2, premium: 1, gratis: 0 };
+  const w = { total: 2, vip: 2, premium: 1, gratis: 0 };
   const byRating = (a, b) => rating(b.id).avg - rating(a.id).avg || rating(b.id).n - rating(a.id).n;
   if (f.sort === 'valor') list.sort(byRating);
   else if (f.sort === 'nuevo') list.sort((a, b) => b.joined.localeCompare(a.joined));
@@ -832,7 +836,7 @@ export function publicar(inviteId) {
       <form class="neo block form" data-form="job" novalidate>
         <fieldset class="segf">
           <legend>¿Qué necesitas?</legend>
-          <label for="pj-kind-paso"><input type="radio" id="pj-kind-paso" name="kind" value="paso" checked><span>${icon('swap', 18)}<b>Pasar una obra</b><small>Una que no puedo coger</small></span></label>
+          <label for="pj-kind-paso"><input type="radio" id="pj-kind-paso" name="kind" value="paso" checked><span>${icon('swap', 18)}<b>Pasar una obra</b><small>Una que no puedo hacer</small></span></label>
           <label for="pj-kind-pers"><input type="radio" id="pj-kind-pers" name="kind" value="personal"><span>${icon('users', 18)}<b>Encontrar personal</b><small>Oficiales, cuadrillas o subcontratas</small></span></label>
         </fieldset>
         <div class="f"><label for="pj-title">Título</label><input id="pj-title" name="title" type="text" maxlength="80" placeholder="Reforma completa de baño en piso" required></div>
@@ -881,7 +885,7 @@ export function publicidad(corta) {
         ${bloque('hammer', 'Gestión de obra con IA', 'Cada obra en su sitio: qué está hecho, qué falta y cuánto llevas gastado.',
     linea('Demolición', 'Hecho', 'si') + linea('Fontanería', 'En marcha', 'va') + linea('Alicatado', 'Falta') + '<strong>Costes al día</strong>')}
       </ol>
-      <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Y además: ves los clientes 48 horas antes, pagas menos comisión y sales el primero de la lista.</p></section>`;
+      <p class="pub-b">Con ${conBasis('BASIS')}, la IA para constructores. Los clientes llegan ya filtrados y la IA te quita el papeleo.</p></section>`;
 }
 
 /* =========================================================
@@ -1044,7 +1048,7 @@ export function miFicha() {
         </div>
         <div class="f2">
           <div class="f"><label for="mf-status">Tu disponibilidad, en pocas palabras</label><input id="mf-status" name="status" type="text" maxlength="30" value="${esc(u.status)}" placeholder="Disponible en febrero"></div>
-          <label class="switch tall" for="mf-avail"><input id="mf-avail" name="available" type="checkbox" ${u.available ? 'checked' : ''}><i></i>Tengo hueco para coger trabajo</label>
+          <label class="switch tall" for="mf-avail"><input id="mf-avail" name="available" type="checkbox" ${u.available ? 'checked' : ''}><i></i>Tengo hueco para más trabajo</label>
         </div>
         <p class="err" id="mf-err" role="alert" hidden></p>
         <div class="actions">${btn('Guardar ficha', 'type="submit"', 'lg')}</div>
@@ -1247,20 +1251,17 @@ function reqCard(r) {
   const g = gremio(r.gremio);
   const mine = r.takers.includes(u.id);
   const full = r.takers.length >= MAX_TAKERS;
-  const left = earlyLeft(r);
-  const early = left > 0;
-  const locked = !mine && (lvl < 1 || (early && lvl < 2));
+  const locked = !mine && lvl < 1;
   const wants = !!r.wants?.includes(u.id);
   const slots = `<span class="slots"><span>${mine ? (deCliente(r.id) ? 'Contrato en marcha' : 'Llámale y prepara el contrato') : full ? 'Ya tiene empresa' : 'El club elige una empresa'}</span></span>`;
   let cta;
   if (mine) cta = R() ? botonContrato('cliente', r.id, true, 'sm') : `<span class="hint ok">${icon('check', 16)}Llámale</span>`;
   else if (lvl < 1) cta = `<a class="btn sm" href="#planes"><span>Abrir con Premium</span><i class="chip">${icon('lock', 14)}</i></a>`;
-  else if (early && lvl < 2) cta = `<span class="hint">${icon('clock', 15)} Para Premium en ${left} h</span>`;
   else if (full) cta = '<span class="st done">Cerrada</span>';
   else if (wants) cta = `<span class="hint ok">${icon('check', 16)}Te has apuntado</span>`;
   else cta = `<button class="btn sm" type="button" data-act="take-client" data-id="${r.id}"><span>Me interesa</span><i class="chip">${icon('arrow', 14)}</i></button>`;
-  return `<article class="creq neo ${locked ? 'locked' : ''} ${early ? 'early' : ''}">
-      <div class="top"><span class="tag">${icon(g.icon, 14)}${esc(g.name)}</span>${early && !mine ? `<span class="badge vip">${icon('crown', 13)}VIP primero</span>` : ''}<span class="when">${esc(r.origin)} · ${ago(r.date)}</span></div>
+  return `<article class="creq neo ${locked ? 'locked' : ''}">
+      <div class="top"><span class="tag">${icon(g.icon, 14)}${esc(g.name)}</span><span class="when">${esc(r.origin)} · ${ago(r.date)}</span></div>
       <h3>${esc(r.title)}</h3>
       <ul class="facts"><li>${icon('pin', 15)}${esc(r.zona)}</li><li>${icon('calendar', 15)}${esc(r.when)}</li><li>${icon('euro', 15)}${esc(r.budget)}</li></ul>
       <p class="about ${locked ? 'veil' : ''}" ${locked ? 'aria-hidden="true"' : ''}>${locked ? 'Los detalles de la obra y el contacto del cliente se abren con el plan que corresponde a esta solicitud.' : esc(r.desc)}</p>
@@ -1272,36 +1273,45 @@ function reqCard(r) {
     </article>`;
 }
 
+/** Las tres formas de recibir clientes, juntas y sin bajar: para quien está en Gratis. */
+const tresVias = () => {
+  const cuando = (plan) => (R() ? `<button class="btn" type="button" data-act="pedir-plan" data-plan="${plan}"><span>Avísame<em> cuando abra</em></span><i class="chip">${icon('bell', 15)}</i></button>`
+    : linkBtn('Ver el plan', '#planes'));
+  const via = (id, pronto, t, x, lista, pie) => `<article class="v3 ${id}">${escena(id)}<p class="v3-t">${planTag(id)}${pronto ? '<em>Próximamente</em>' : ''}</p><div class="v3-x"><h2>${t}</h2><p>${x}</p>${lista.length ? `<ul>${lista.map((y) => `<li>${icon('check', 16)}<span>${y}</span></li>`).join('')}</ul>` : ''}<div class="v3-p">${pie}</div></div></article>`;
+  return `<div class="tres">
+      ${via('gratis', false, 'Gánate uno', 'Ayuda a otros socios. Con 100 trofeos te ganas un cliente.', ['Te presentas: <b>+10</b>', 'Pasas una obra: <b>+20</b>'], `${haciaCliente()}<a class="btn" href="#ranking"><span>Cómo se ganan</span><i class="chip">${icon('arrow', 15)}</i></a>`)}
+      ${via('premium', true, 'Recíbelos siempre', 'El club te pasa todos los que te toquen.', ['<b>Ya filtrados:</b> sabes qué quieren', '<b>Solo tuyos:</b> de nadie más', '<b>Sin trofeos:</b> te entran solos', 'Una cuota al mes'], cuando('premium'))}
+      ${via('vip', true, 'Olvida el papeleo', `Los mismos clientes, y ${conBasis('BASIS')} te lleva los papeles.`, ['<b>Presupuestos</b> con IA', '<b>Gestión de obra</b> con IA'], cuando('vip'))}
+    </div>`;
+};
+
 export function clientes() {
   const u = me();
   const lvl = level(u);
   const list = [...state.clientReqs].sort((a, b) => b.date.localeCompare(a.date));
   const mine = list.filter((r) => r.takers.includes(u.id)).length;
-  const gate = lvl < 1
-    ? `<div class="gate premium">
-        <div class="glow" aria-hidden="true"><i></i><i></i></div>
-        <span class="ic">${icon('lock', 26)}</span>
-        <div><h2>Para ver estos clientes necesitas ${planTag('premium')} o 100 trofeos</h2>
-          <p>El club elige una sola empresa para cada cliente. Si te toca, no compites con nadie. Los trofeos se ganan ayudando en la comunidad.</p></div>
-        ${linkBtn('Ver planes', '#planes', 'lg negro')}
-      </div>`
-    : `<ul class="tiles three">
-        <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>
-        <li class="neo"><span>Los que me ha pasado el club</span><b>${mine}</b></li>
-        <li class="neo"><span>Comisión del club si firmas</span><b>Por anunciar</b><small>Solo si firmas la obra</small></li>
-      </ul>`;
+  const hay = R() ? nube.solicitudes.bloqueadas || 0 : openReqs().length;
+  const cartas = `<div class="grid reqs">${list.map(reqCard).join('')}</div>`;
+  const cabeza = (sub, der = '') => `<header class="page-h"><div><h1>${lvl < 1 && !mine ? 'Recibe clientes del club' : 'Clientes que piden presupuesto'}</h1><p class="sub">${sub}</p></div>${der}</header>
+      ${R() && !list.length && nube.solicitudes.cargando ? '<p class="sr" role="status">Mirando si hay clientes para ti…</p>' : ''}
+      ${R() && nube.solicitudes.fallo ? `<div class="aviso-red" role="alert"><p><b>No hemos podido traer tus clientes.</b> Parece la conexión. No se ha perdido nada.</p>${btn('Volver a probar', 'data-act="recargar-clientes"', 'sm')}</div>` : ''}`;
+  if (lvl < 1) return `<section class="page clis">
+    <div class="wrap">
+      ${mine ? `${cabeza('Este cliente es solo tuyo. Llámale cuanto antes.')}<div class="grid reqs">${list.filter((r) => r.takers.includes(u.id)).map(reqCard).join('')}</div><h2 class="v3-h">¿Quieres más clientes?</h2>`
+    : cabeza(`Cada cliente va a una sola empresa. <b>Hay tres formas de que sea la tuya:</b>${hay ? ` <mark class="hay">${hay === 1 ? '1 cliente espera' : `${hay} clientes esperan`} empresa ahora</mark>` : ''}`)}
+      ${tresVias()}
+    </div>
+  </section>`;
   return `<section class="page">
     <div class="wrap">
-      <header class="page-h"><div><h1>Clientes que piden presupuesto</h1>
-        <p class="sub">Llegan al club por la web. Apúntate a los que te interesen: el club elige una empresa para cada uno.</p></div>
-        ${mine && lvl < 1 ? '' : mine && lvl && nivelPlan(u) < 1 ? '<span class="ptag premium">Turno ganado</span>' : planTag(nivelPlan(u) >= 2 ? u.plan : 'premium')}</header>
-      ${mine && lvl < 1 ? '' : gate}
-      ${R() && !list.length && nube.solicitudes.cargando ? '<p class="note" role="status">Mirando si hay clientes para ti…</p>' : ''}
-      ${R() && nube.solicitudes.fallo ? `<div class="aviso-red" role="alert"><p><b>No hemos podido traer tus clientes.</b> Parece la conexión. No se ha perdido nada.</p>${btn('Volver a probar', 'data-act="recargar-clientes"', 'sm')}</div>` : ''}
-      <div class="grid reqs">${list.map(reqCard).join('')}</div>
-      ${mine && lvl < 1 ? `<div class="tras">${gate}</div>` : ''}
-      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. Después, Premium y quien tiene 100 trofeos. El club elige una empresa para cada cliente.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
-      ${publicidad(false)}
+      ${cabeza('Apúntate a los que te interesen. El club elige una sola empresa para cada uno.', nivelPlan(u) < 1 ? '<span class="ptag premium">Ganado con trofeos</span>' : planTag(u.plan))}
+      <ul class="tiles">
+        <li class="neo"><span>Solicitudes abiertas</span><b>${openReqs().length}</b></li>
+        <li class="neo"><span>Los que me ha pasado el club</span><b>${mine}</b></li>
+      </ul>
+      ${cartas}
+      <p class="note">${R() ? '' : 'Solicitudes de ejemplo. '}Todos los socios que reciben clientes los ven a la vez. Nadie va antes que nadie.</p>
+      ${nivelPlan(u) < 2 ? publicidad(false) : ''}
     </div>
   </section>`;
 }
@@ -1313,7 +1323,6 @@ export function takeModal(r) {
       <ul class="terms">
         <li>${icon('users', 17)}<span>El club mira quién se apunta y elige <b>una sola empresa</b>.</span></li>
         <li>${icon('phone', 17)}<span>Si eres tú, te llega el <b>teléfono del cliente</b> y nadie más le llama.</span></li>
-        <li>${icon('percent', 17)}<span>Comisión del club: <b>por anunciar</b>, y solo si firmas la obra.</span></li>
       </ul>
       ${btn('Sí, me interesa', 'type="submit"', 'block')}
     </form>`;

@@ -75,16 +75,14 @@ export const post = (id) => state.posts.find((p) => p.id === id) || null;
 export const clientReq = (id) => state.clientReqs.find((r) => r.id === id) || null;
 export const reviewsOf = (id) => state.reviews.filter((r) => r.to === id).sort((a, b) => b.date.localeCompare(a.date));
 
-/** 0 = Gratis, 1 = Premium, 2 = VIP, 3 = Total. */
+/** 0 = Gratis, 1 = Premium, 2 = VIP, 3 = Empresa. */
 export const nivelPlan = (c = me()) => PLANS.find((p) => p.id === c?.plan)?.level ?? 0;
-/** Lo que puede ver: quien se ha ganado el turno con sus puntos ve los clientes como un Premium. */
-export const level = (c = me()) => Math.max(nivelPlan(c), c?.id === state.me && state.turnoHasta > Date.now() ? 1 : 0);
+/** Lo que puede ver: quien se ha ganado un cliente con sus trofeos ve los clientes como un Premium. */
+export const level = (c = me()) => Math.max(nivelPlan(c), c?.id === state.me && (state.pases > 0 || state.turnoHasta > Date.now()) ? 1 : 0);
 
 /** A cada cliente le llama una sola empresa: la que elige el club. */
 export const MAX_TAKERS = 1;
 /** Horas que una solicitud nueva es solo para VIP. */
-export const EARLY_HOURS = 48;
-export const earlyLeft = (r) => (r.early ? Math.ceil(EARLY_HOURS - (Date.now() - new Date(r.date).getTime()) / 36e5) : 0);
 
 export function rating(id) {
   const rs = state.reviews.filter((r) => r.to === id);

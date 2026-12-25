@@ -105,7 +105,7 @@ export function bandeja(altasHtml) {
   return `<section class="pt-b" aria-labelledby="pt-h"><header><h2 id="pt-h">${n ? `Te toca decidir <em class="as-c">${n}</em>` : 'No tienes nada que decidir'}</h2>
       ${b.length > 1 ? `<button class="btn dark sm" type="button" data-act="pt-todas" data-ids="${b.map((p) => esc(p.id)).join(' ')}"><span>Aprobar las ${b.length} que veo bien</span></button>` : ''}</header>
     ${n || l.length ? `<p class="hint">${n ? 'Nadie lo ve hasta que tú lo decidas.' : 'Esperas a que te contesten.'}</p>${altasHtml ? `<div class="ngrid">${altasHtml}</div>` : ''}${l.length ? `<div class="pt-g">${l.map((p) => carta(p)).join('')}</div>` : ''}`
-    : '<p class="hint">Cuando un socio quiera pasar un trabajo, coger el de otro o hablar con alguien, sale aquí con mi consejo. También te llega un correo.</p>'}
+    : '<p class="hint">Cuando un socio quiera pasar un trabajo, hacer el de otro o hablar con alguien, sale aquí con mi consejo. También te llega un correo.</p>'}
   </section>`;
 }
 
@@ -121,7 +121,7 @@ const RAZONES = {
   reunion: ['Ese día ya hay otra reunión. Prueba con otra fecha.', 'Falta decir bien dónde es.', 'Llámame y lo organizamos juntos.'],
   trabajo: ['Falta contar mejor el trabajo.', 'Pon un presupuesto aproximado.', 'Llámame y lo vemos.'],
   oferta: ['Este trabajo ya lo tengo hablado con otra empresa.', 'No es para tu oficio o tu zona.', 'Llámame y lo vemos.'],
-  conversacion: ['Cuéntame mejor para qué es.', 'Llámame y os pongo en contacto yo.', 'Ahora mismo no puede coger nada.'],
+  conversacion: ['Cuéntame mejor para qué es.', 'Llámame y os pongo en contacto yo.', 'Ahora mismo no puede con más obra.'],
   valoracion: ['Cuenta qué pasó, sin insultos.', 'Llámame y lo hablamos antes.'],
   otra: ['No tiene que ver con el club.', 'Quita los datos personales y mándalo otra vez.', 'Dilo de otra manera, con respeto.'],
 };

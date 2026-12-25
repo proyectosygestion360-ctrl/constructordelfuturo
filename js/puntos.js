@@ -1,11 +1,11 @@
-// Echar una mano da trofeos. Con 100 se entra 30 días en el turno de clientes, aunque el plan sea Gratis, y con todos se sube en el ranking.
+// Echar una mano da trofeos. Con 100 se gana un cliente, aunque el plan sea Gratis, y con todos se sube en el ranking.
 // Los números tienen que ser los mismos que en functions/puntos.js, que es quien los apunta. En la base se llaman «puntos».
 import { icon, avatar, esc } from './ui.js';
 import { nube } from './nube.js';
 import { state, me, company } from './store.js';
 import { PLANS } from './data.js';
 
-export const META = 100, DIAS = 30;
+export const META = 100;
 export const SUMAN = [
   ['pasar', 20, 'swap', 'Pasas una obra a otro socio'],
   ['acuerdo', 40, 'handshake', 'Y si esa obra se firma'],
@@ -15,7 +15,7 @@ export const SUMAN = [
   ['ayudar', 2, 'chat', 'Contestas a otro socio'],
 ];
 const GRACIAS = { acuerdo: 'La obra que pasaste se ha firmado', pasar: 'Has pasado una obra', presentarse: 'Ya te conocen', estrellas: 'Te han puesto 5 estrellas', obra: 'Buena obra', ayudar: 'Has echado una mano' };
-/** Lo que se va ganando con el total de trofeos, que nunca baja al cambiar 100 por el turno. */
+/** Lo que se va ganando con el total de trofeos, que nunca baja al cambiar 100 por un cliente. */
 export const NIVELES = [[0, 'Recién llegado'], [10, 'Primera piedra'], [50, 'Buena mano'], [150, 'Mano derecha'], [400, 'Pilar del club'], [1000, 'Leyenda']];
 const nivelDe = (t) => NIVELES.reduce((k, [n], i) => (t >= n ? i : k), 0);
 
@@ -23,11 +23,14 @@ const copa = (cls = '') => `<img class="copa ${cls}" src="img/web/trofeo.webp" w
 const mini = '<img src="img/web/trofeo-mini.webp" width="69" height="96" alt="">';
 const trofeos = (n) => `${n} ${n === 1 ? 'trofeo' : 'trofeos'}`;
 const saldo = () => Math.min(META, nube.puntos?.saldo || 0);
+/** Los clientes que se ha ganado y aún no ha recibido: puede apuntarse hasta que el club le dé uno. */
+const pases = () => nube.puntos?.pases || 0;
+/** Quien se ganó 30 días antes de que fuera un cliente, los conserva. */
 const dentro = () => (state.turnoHasta && state.turnoHasta > Date.now() ? state.turnoHasta : 0);
 const hastaDia = (ms) => new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
 const hoy = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const nombreMes = () => new Date().toLocaleDateString('es-ES', { month: 'long', timeZone: 'Europe/Madrid' });
-/** El turno ganado es para quien no paga: con Premium o más ya se está dentro. */
+/** El cliente ganado es para quien no paga: con Premium o más se reciben todos. */
 const dePago = () => (PLANS.find((p) => p.id === me()?.plan)?.level || 0) >= 1;
 
 export const comoSumar = () => `<ul class="pu-como">${SUMAN.map(([, n, i, t]) => `<li><i>${icon(i, 17)}</i><span>${t}</span><b>+${n}${mini}</b></li>`).join('')}</ul>`;
@@ -85,10 +88,12 @@ export function ranking() {
 export const chapa = (id) => { const n = nube.ranking?.l?.[id]?.t || 0; return n ? `<em class="nv" title="${NIVELES[nivelDe(n)][1]}: ${trofeos(n)}">${mini}${n}</em>` : ''; };
 
 /* ---------- lo mío ---------- */
-/** Qué es lo próximo que consigue: el turno, o el nivel siguiente si ya paga. */
+/** En «Clientes»: cuánto le falta a quien no paga para ganarse uno. */
+export const haciaCliente = () => { const s = saldo(); return `<p class="v3-n"><b>${s}</b><span>de ${META} trofeos</span></p>${barra(s / META)}`; };
+/** Qué es lo próximo que consigue: un cliente, o el nivel siguiente si ya paga. */
 function proximo(p = nube.puntos || {}) {
   const t = p.total || 0, s = Math.min(META, p.saldo || 0), k = nivelDe(t), sig = NIVELES[k + 1];
-  if (!dePago()) return { p: s / META, falta: META - s, para: dentro() ? `ganar otros ${DIAS} días` : 'recibir clientes' };
+  if (!dePago()) return { p: s / META, falta: META - s, para: pases() || nube.puntos?.turnos ? 'ganarte otro cliente' : 'ganarte un cliente' };
   return sig ? { p: (t - NIVELES[k][0]) / (sig[0] - NIVELES[k][0]), falta: sig[0] - t, para: `ser «${sig[1]}»` } : { p: 1, falta: 0, para: '' };
 }
 const barra = (p) => `<div class="tro-b"><i style="--p:${p.toFixed(3)}"></i></div>`;
@@ -96,24 +101,24 @@ const barra = (p) => `<div class="tro-b"><i style="--p:${p.toFixed(3)}"></i></di
 /** Cuántos llevas y qué te falta. En la comunidad y en el inicio. */
 export function tiraPuntos() {
   const u = me(); if (!u || u.club || !nube.puntos) return '';
-  const total = nube.puntos.total || 0, hasta = dentro(), x = proximo(), l = clasificacion(false), yo = l.findIndex((y) => y.c.id === u.id);
+  const total = nube.puntos.total || 0, hasta = !dePago() && (pases() || dentro()), x = proximo(), l = clasificacion(false), yo = l.findIndex((y) => y.c.id === u.id);
   return `<section class="tro" aria-label="Tus trofeos">
       <div class="tro-i">${copa()}</div>
       <div class="tro-t"><p class="tro-n"><b>${total}</b><span>${total === 1 ? 'trofeo' : 'trofeos'}</span><em>${NIVELES[nivelDe(total)][1]}</em></p>
-        <h2>${hasta && !dePago() ? `Estás en el turno de clientes hasta el ${hastaDia(hasta)}` : x.falta ? `Te faltan ${x.falta} para ${x.para}` : 'Has llegado arriba del todo'}</h2>${barra(x.p)}
-        ${dePago() ? '' : `<p class="tro-p">${hasta ? `Te faltan ${x.falta} para ${x.para}.` : `Con ${META} ves durante ${DIAS} días los clientes que llegan al club, sin pagar.`}</p>`}</div>
-      <div class="tro-a">${hasta && !dePago() ? '<a class="btn sm" href="#clientes"><span>Ver clientes</span></a>' : ''}<a class="btn sm ${hasta && !dePago() ? 'cris' : ''}" href="#ranking"><span>${yo >= 0 ? `Vas el ${yo + 1}.º. Ver ranking` : 'Ver el ranking'}</span></a></div>
+        <h2>${hasta ? (pases() ? (pases() > 1 ? `Te has ganado ${pases()} clientes` : 'Te has ganado un cliente') : `Ves los clientes del club hasta el ${hastaDia(hasta)}`) : x.falta ? `Te faltan ${x.falta} para ${x.para}` : 'Has llegado arriba del todo'}</h2>${barra(x.p)}
+        ${dePago() ? '' : `<p class="tro-p">${hasta ? `Apúntate a los que te gusten. ${pases() ? 'Cuando el club te dé uno, es solo tuyo. ' : ''}Te faltan ${x.falta} para ${x.para}.` : `Con ${META} te apuntas a los clientes del club, sin pagar, hasta que te toque uno.`}</p>`}</div>
+      <div class="tro-a">${hasta ? '<a class="btn sm" href="#clientes"><span>Ver clientes</span></a>' : ''}<a class="btn sm ${hasta ? 'cris' : ''}" href="#ranking"><span>${yo >= 0 ? `Vas el ${yo + 1}.º. Ver ranking` : 'Ver el ranking'}</span></a></div>
       <details class="pu-d"><summary><span>Cómo se ganan</span>${icon('arrow', 15)}</summary>${comoSumar()}</details>
     </section>`;
 }
 
 /* ---------- la celebración ---------- */
-/** Cada trofeo se celebra: salta la copa, sale el «+20» y la barra avanza. Al subir de nivel o entrar en el turno, a lo grande. */
+/** Cada trofeo se celebra: salta la copa, sale el «+20» y la barra avanza. Al subir de nivel o ganarse un cliente, a lo grande. */
 let antes;
 export function celebra(p) {
   const ult = p?.ultimo?.cuando?.toMillis?.() || 0, turnos = p?.turnos || 0, total = p?.total || 0;
   if (antes && ult > antes.ult) {
-    if (turnos > antes.turnos) fiesta({ clase: 'turno', img: 'alex-avatar.webp', arriba: `${META} trofeos`, titulo: 'Estás dentro.', texto: `Hasta el ${hastaDia(p.turnoHasta.toMillis())} ves los clientes que llegan al club y te apuntas a los que quieras.`, ir: '#clientes', boton: 'Ver clientes' });
+    if (turnos > antes.turnos) fiesta({ clase: 'turno', img: 'escena-ayudarse.webp', arriba: `${META} trofeos`, titulo: 'Te ganas un cliente.', texto: 'Mira los que llegan al club y apúntate a los que te gusten. Cuando te toque uno, es solo tuyo.', ir: '#clientes', boton: 'Ver clientes' });
     else if (nivelDe(total) > nivelDe(antes.total)) fiesta({ clase: 'nivel', img: 'trofeo.webp', arriba: `${trofeos(total)}. Subes de nivel`, titulo: `${NIVELES[nivelDe(total)][1]}.`, texto: `${GRACIAS[p.ultimo.que] || 'Bien hecho'}: +${p.ultimo.n}.${proximo(p).falta ? ` Te faltan ${proximo(p).falta} para ${proximo(p).para}.` : ''}`, ir: '#ranking', boton: 'Ver el ranking' });
     else sumaUno(p);
     try { navigator.vibrate?.([18, 40, 30]); } catch { /* no vibra */ }
@@ -144,5 +149,5 @@ function abreFiesta({ clase, img, arriba, titulo, texto, ir, boton }) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') el.remove(); }, { once: true });
   document.body.append(el);
   el.querySelector('a').focus({ preventScroll: true });
-  if (clase === 'nivel') setTimeout(() => el.remove(), 5000); // subir de nivel se va sola; entrar en el turno espera a que la vea
+  if (clase === 'nivel') setTimeout(() => el.remove(), 5000); // subir de nivel se va sola; ganarse un cliente espera a que la vea
 }

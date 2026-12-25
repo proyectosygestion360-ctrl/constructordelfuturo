@@ -92,17 +92,17 @@ const PC = [
   ['¿Cuánto cuesta entrar?', 'Nada. Entrar es gratis.'],
   ['Soy autónomo y trabajo solo. ¿Puedo entrar?', 'Sí. El club es para empresas y para autónomos de la construcción que trabajan en Mallorca.'],
   ['¿Qué me pedís para entrar?', 'Cuatro preguntas sobre ti y tu oficio, y tu firma en las 10 normas del club. Se hace desde el móvil.'],
-  ['¿El club me pasa clientes?', 'Hoy, gratis, puedes coger la obra que otro socio no puede hacer. Y si ayudas a otros socios juntas trofeos: con 100 entras 30 días en el turno de clientes del club. Los planes de pago, para estar siempre en el turno, llegan pronto.'],
+  ['¿El club me pasa clientes?', 'Hoy, gratis, puedes quedarte la obra que otro socio no puede hacer. Y si ayudas a otros socios juntas trofeos: con 100 te ganas un cliente del club, sin pagar. Los planes de pago, para recibir todos los que te toquen, llegan pronto.'],
   ['¿Tengo que pagar comisión?', 'En los trabajos que pasa un socio, las condiciones se dicen antes de que aceptes. Tú decides si te interesa.'],
 ];
 guarda('constructores', marco({
   url: `${WEB}/constructores/`, deObra: true, foto: '/img/web/club-juntos-3.webp',
   titulo: 'Club de constructores en Mallorca: obra, contactos y web gratis',
-  desc: 'Para constructoras, empresas de reformas y autónomos de Mallorca. Coge la obra que otros no pueden hacer, pasa la que no te cabe y ten tu web gratis.',
+  desc: 'Para constructoras, empresas de reformas y autónomos de Mallorca. Consigue la obra que otros no pueden hacer, pasa la que no te cabe y ten tu web gratis.',
   ld: [{ '@type': 'WebPage', name: 'Club de constructores en Mallorca', url: `${WEB}/constructores/`, about: club, inLanguage: 'es' }, migas([['Para constructores', `${WEB}/constructores/`]]), preguntas(PC)],
-  cuerpo: `<section class="gh alto"><img src="/img/web/club-juntos-3.webp" alt="Seis constructores con casco y chaleco en una obra junto al mar en Mallorca" width="1920" height="1078" fetchpriority="high"><div class="w"><h1>El club de los constructores <b>de Mallorca</b></h1><p class="gs">Si no te cabe una obra, la pasas. Si te falta, la coges.</p>${boton('/#alta', 'Únete gratis')}</div></section>
+  cuerpo: `<section class="gh alto"><img src="/img/web/club-juntos-3.webp" alt="Seis constructores con casco y chaleco en una obra junto al mar en Mallorca" width="1920" height="1078" fetchpriority="high"><div class="w"><h1>El club de los constructores <b>de Mallorca</b></h1><p class="gs">Si no te cabe una obra, la pasas. Si te falta, te la pasan.</p>${boton('/#alta', 'Únete gratis')}</div></section>
 <section class="s pasos"><div class="w"><h2>Lo que tienes <b>gratis</b></h2>
-  <ol><li><i>1</i><h3>Coges obra</h3><p>La que a otro socio no le cabe, en tu zona y de tu oficio.</p></li><li><i>2</i><h3>Pasas obra</h3><p>La que tú no puedes hacer. El cliente queda bien atendido y tú también.</p></li><li><i>3</i><h3>Tu web, al instante</h3><p>Se hace sola con los datos de tu ficha. No tienes que saber de ordenadores.</p></li></ol></div></section>
+  <ol><li><i>1</i><h3>Consigues obra</h3><p>La que a otro socio no le cabe, en tu zona y de tu oficio.</p></li><li><i>2</i><h3>Pasas obra</h3><p>La que tú no puedes hacer. El cliente queda bien atendido y tú también.</p></li><li><i>3</i><h3>Tu web, al instante</h3><p>Se hace sola con los datos de tu ficha. No tienes que saber de ordenadores.</p></li></ol></div></section>
 <section class="s suena"><div class="w"><h2>¿Te <b>suena</b>?</h2><ul><li>Dices «no puedo» y ese cliente se va con otro.</li><li>Un mes no das abasto y al siguiente estás parado.</li><li>Te piden un oficio que no haces y no sabes a quién llamar.</li></ul>
   <div class="filtro"><img src="/img/web/club-cuadrilla-2.webp" alt="Cuadrilla con chaleco y casco en una calle de pueblo de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Solos no damos abasto. <b>Juntos, sí.</b></h3><p>Dentro tienes la lista de socios por oficio, los trabajos que se pasan y un sitio para preguntar.</p><a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div></div></section>
 <section class="s"><div class="w"><h2>Para <b>todos los oficios</b></h2><ul class="go">${OFICIOS.map((o) => `<li>${o}</li>`).join('')}</ul></div></section>

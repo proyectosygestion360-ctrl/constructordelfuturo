@@ -1,11 +1,11 @@
-// Trofeos por echar una mano. Cada cosa buena suma sola, y con 100 se entra 30 días en el turno de clientes, aunque el plan
-// sea Gratis. Solo los pone el servidor: nadie se los puede apuntar. En la base se llaman «puntos»; en pantalla, trofeos.
+// Trofeos por echar una mano. Cada cosa buena suma sola, y con 100 se gana un cliente del club, aunque el plan
+// sea Gratis: es para probar, porque con Premium se reciben todos los que toquen. Solo los pone el servidor: nadie se los puede apuntar. En la base se llaman «puntos»; en pantalla, trofeos.
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { db, ahora, correosDe } from './base.js';
 import { WEB_URL, enviar, plantilla } from './correo.js';
 
-export const META = 100, DIAS_TURNO = 30;
+export const META = 100;
 /** Cuánto suma cada cosa y cuántas veces al día, para que nadie llene la comunidad de mensajes vacíos. Igual que en js/puntos.js. */
 export const REGLAS = {
   presentarse: { n: 10, dia: 1 }, // una sola vez en la vida: siempre lleva la misma clave
@@ -33,21 +33,20 @@ export async function sumar(uid, que, clave, cuando = Date.now()) {
     if (b.exists) return null;
     const van = p.dias?.[que]?.d === hoy ? p.dias[que].n : 0;
     if (van >= regla.dia) return null;
-    let saldo = (p.saldo || 0) + regla.n, hasta = p.turnoHasta?.toMillis?.() || 0;
+    let saldo = (p.saldo || 0) + regla.n;
     const entra = saldo >= META;
-    if (entra) { saldo -= META; hasta = Math.max(hasta, Date.now()) + DIAS_TURNO * 864e5; }
+    if (entra) saldo -= META;
     tx.set(uno, { que, n: regla.n, cuando: Timestamp.fromMillis(cuando) });
     const total = (p.total || 0) + regla.n, mes = enSuMes(p.mes, hoy.slice(0, 7), 'm', regla.n), dia = enSuMes(p.hoy, hoy, 'd', regla.n);
     alRanking(tx, uid, { total, mes, hoy: dia });
-    tx.set(ref, { saldo, total, mes, hoy: dia, ...(hasta ? { turnoHasta: Timestamp.fromMillis(hasta) } : {}), ...(entra ? { turnos: (p.turnos || 0) + 1 } : {}),
+    tx.set(ref, { saldo, total, mes, hoy: dia, ...(entra ? { turnos: (p.turnos || 0) + 1, pases: (p.pases || 0) + 1 } : {}),
       ultimo: { que, n: regla.n, cuando: Timestamp.fromMillis(cuando) }, dias: { [que]: { d: hoy, n: van + 1 } } }, { merge: true });
-    return { entra, hasta };
+    return { entra };
   });
   if (r?.entra) {
     const [email] = await correosDe([uid]);
-    const dia = new Date(r.hasta).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
-    if (email) await enviar({ a: email, asunto: 'Te lo has ganado: entras en el turno de clientes', html: plantilla({ titulo: '100 trofeos. <b>Estás dentro.</b>',
-      parrafos: [`Has ayudado a otros socios y eso cuenta. Hasta el <b>${dia}</b> ves los clientes que piden presupuesto al club y te puedes apuntar a los que te interesen.`, 'El club elige una sola empresa para cada cliente, por oficio, zona y turno.'],
+    if (email) await enviar({ a: email, asunto: 'Te has ganado un cliente del club', html: plantilla({ titulo: '100 trofeos. <b>Te ganas un cliente.</b>',
+      parrafos: ['Has ayudado a otros socios y eso cuenta. Ya ves los clientes que piden presupuesto al club: <b>apúntate a los que te gusten</b>, sin pagar.', 'El club elige una sola empresa para cada cliente, por oficio, zona y a quién le toca. Cuando te toque uno, es solo tuyo.'],
       boton: { texto: 'Ver los clientes', url: `${WEB_URL.value()}/#clientes` } }) });
   }
   return r;
@@ -55,7 +54,7 @@ export async function sumar(uid, que, clave, cuando = Date.now()) {
 /** Sin frenar lo que se estaba haciendo: si los puntos fallan, lo demás sale igual. */
 export const suma = (...x) => sumar(...x).catch((e) => logger.warn('Puntos', { error: String(e.message).slice(0, 200) }));
 
-/** Lo que se borra deja de sumar. Lo ya cambiado por turno no se quita. */
+/** Lo que se borra deja de sumar. Lo ya cambiado por un cliente no se quita. */
 export async function restar(uid, que, clave) {
   const ref = db.doc(`puntos/${uid}`), uno = apunte(uid, que, clave);
   await db.runTransaction(async (tx) => {
@@ -73,11 +72,12 @@ export async function restar(uid, que, clave) {
 export const porPublicar = (id, d) => (d.categoria === 'presentaciones' ? ['presentarse', 'una'] : d.categoria === 'obras' && d.fotos?.length ? ['obra', id] : null);
 export const porContestar = (post, texto, autorPost, uid) => (autorPost && autorPost !== uid && String(texto || '').trim().length >= 15 ? ['ayudar', post] : null);
 
-/** ¿Está en el turno por haber ayudado? Mientras dure, ve los clientes como un Premium. */
+/** ¿Se ha ganado un cliente ayudando? Hasta que el club le da uno, los ve como un Premium. Quien se ganó 30 días antes de este cambio los conserva. */
 export const planCon = async (a) => {
   const plan = a.token.plan || 'gratis';
   if (plan !== 'gratis') return plan;
-  return ((await db.doc(`puntos/${a.uid}`).get()).data()?.turnoHasta?.toMillis?.() || 0) > Date.now() ? 'premium' : 'gratis';
+  const p = (await db.doc(`puntos/${a.uid}`).get()).data();
+  return p?.pases > 0 || (p?.turnoHasta?.toMillis?.() || 0) > Date.now() ? 'premium' : 'gratis';
 };
 
 /** La primera vez, cuenta lo que ya habían hecho antes de que existieran los puntos. */

@@ -264,9 +264,9 @@ export function panel() {
     ? fila('st-trab', 'Mis trabajos', '<a class="cnt" href="#trabajos">Ver todos los del club</a>',
       jobs.length > 1 ? '<button type="button" class="chipf on" data-st-s="">Todos</button><button type="button" class="chipf" data-st-s="abierto">Abiertos</button><button type="button" class="chipf" data-st-s="asignado">En obra</button><button type="button" class="chipf" data-st-s="terminado">Terminados</button>' : '',
       `<div class="nrow" data-row="jobs">${jobs.map((j) => notchJob(j, u)).join('')}</div>`)
-    : fila('st-trab', libres.length ? 'Obras que puedes coger' : 'Mis trabajos', '<a class="cnt" href="#trabajos">Ver todas</a>', '',
+    : fila('st-trab', libres.length ? 'Obras para ti' : 'Mis trabajos', '<a class="cnt" href="#trabajos">Ver todas</a>', '',
       libres.length ? `<div class="nrow" data-row="jobs">${libres.slice(0, 8).map((j) => notchJob(j, u)).join('')}</div>`
-        : vacia('briefcase', 'Aún no hay trabajos', '¿Te sobra una obra? Súbela. ¿Te falta? Aquí verás las que otros no pueden coger.', linkBtn('Subir un trabajo', '#publicar', 'sm')));
+        : vacia('briefcase', 'Aún no hay trabajos', '¿Te sobra una obra? Súbela. ¿Te falta? Aquí verás las que otros no pueden hacer.', linkBtn('Subir un trabajo', '#publicar', 'sm')));
 
   return `<section class="page studio">
     <div class="wrap">
@@ -275,8 +275,8 @@ export function panel() {
         ${crearPop()}
         <ul class="st-stats">
           ${dato('#reuniones', reel(reus, 'reus'), 'Reuniones', 'en camino')}
-          ${dato('#trabajos', reel(libres.length, 'jobs'), 'Obras', 'que puedes coger')}
-          ${dato('#clientes', lvl < 1 ? `<span class="reel lock">${icon('lock', 26)}</span>` : reel(openReqs().length, 'reqs'), 'Clientes', lvl < 1 ? 'con Premium o 100 trofeos' : 'piden presupuesto')}
+          ${dato('#trabajos', reel(libres.length, 'jobs'), 'Obras', 'que puedes pedir')}
+          ${dato('#clientes', lvl < 1 ? `<span class="reel lock">${icon('lock', 26)}</span>` : reel(openReqs().length, 'reqs'), 'Clientes', lvl < 1 ? 'con Premium' : 'piden presupuesto')}
         </ul>
       </header>
       ${u.unsigned ? avisoFirma() : ''}${nota}

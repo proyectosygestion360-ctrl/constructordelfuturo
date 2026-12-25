@@ -150,22 +150,19 @@ test('un cliente sin cuenta pide presupuesto; los datos se validan', async () =>
   assert.equal('email' in d, false, 'el contacto no va en el documento visible');
 });
 
-test('los socios se apuntan sin ver los datos: Gratis no, Premium espera 48 h, VIP sí', async () => {
+test('los socios se apuntan sin ver los datos: Gratis no; Premium y VIP, a la vez', async () => {
   await falla(socios.vip1.call('interesaSolicitud', { id: solicitud }), 'failed-precondition'); // aún no publicada
   await admin.call('publicarSolicitud', { id: solicitud });
   await falla(socios.gratis.call('interesaSolicitud', { id: solicitud }), 'permission-denied');
-  await falla(socios.premium.call('interesaSolicitud', { id: solicitud }), 'failed-precondition');
   const r = await socios.vip1.call('interesaSolicitud', { id: solicitud });
   assert.equal(r.contacto, undefined, 'apuntarse no da los datos del cliente');
   await falla(socios.vip1.call('interesaSolicitud', { id: solicitud }), 'already-exists');
   const vista = await socios.premium.call('verSolicitudes');
-  assert.equal(vista.lista[0].bloqueada, true);
-  assert.equal(vista.lista[0].descripcion, undefined, 'Premium no ve el detalle antes de 48 h');
+  assert.ok(vista.lista[0].descripcion, 'Premium la ve entera desde el primer momento');
+  assert.equal(vista.lista[0].contacto, undefined, 'pero sin los datos del cliente');
   const vip = (await socios.vip1.call('verSolicitudes')).lista[0];
   assert.deepEqual([vip.apuntado, vip.mia, vip.contacto], [true, false, undefined]);
   assert.equal((await socios.gratis.call('verSolicitudes')).lista.length, 0);
-  // Pasadas 48 h, Premium también se apunta.
-  await D.doc(`solicitudes/${solicitud}`).update({ publicadaEn: Timestamp.fromMillis(Date.now() - 49 * 36e5) });
   await socios.premium.call('interesaSolicitud', { id: solicitud });
   const d = (await D.doc(`solicitudes/${solicitud}`).get()).data();
   assert.deepEqual([d.interesados.length, d.tomadaPor.length, d.estado], [2, 0, 'publicada']);
@@ -880,7 +877,7 @@ test('lo que se mide: visitas sin nombre, cuántas veces vuelve cada socio y un 
   assert.ok(luego.id !== antes.id && !mas.length && luego.data().recordado, 'enlace nuevo y el de antes ya no vale');
 });
 
-test('puntos por ayudar: suman una vez, con tope al día, y con 100 se entra en el turno de clientes', async () => {
+test('puntos por ayudar: suman una vez, con tope al día, y con 100 se gana un cliente', async () => {
   const p = await como('ayuda-a@x.test'), q = await como('ayuda-b@x.test');
   for (const [s, n] of [[p, 'Ayuda Uno'], [q, 'Ayuda Dos']]) { await s.call('miSesion'); await s.call('completarAlta', ficha(n)); await s.refrescar(); }
   const saldo = async (s) => (await D.doc(`puntos/${s.uid}`).get()).data() || {};
@@ -900,11 +897,26 @@ test('puntos por ayudar: suman una vez, con tope al día, y con 100 se entra en 
   await D.doc(`puntos/${q.uid}`).update({ saldo: 99 });
   const otra = (await D.collection('foro').add({ autor: p.uid, categoria: 'dudas', texto: 'Gracias de antemano: ¿qué mortero usáis?', fotos: [], creado: Timestamp.now(), likes: 0, comentarios: 0 })).id;
   await q.call('proponer', { tipo: 'comentario', datos: { post: otra, texto: 'Yo uso siempre el flexible para exterior.' } });
-  await espera(async () => (await saldo(q)).turnos === 1, 'el turno ganado');
+  await espera(async () => (await saldo(q)).turnos === 1, 'el cliente ganado');
   const s = await saldo(q);
-  assert.equal(s.saldo, 1);
-  assert.ok(Math.abs(s.turnoHasta.toMillis() - Date.now() - 30 * 864e5) < 6e4, 'treinta días');
+  assert.deepEqual([s.saldo, s.pases], [1, 1]);
   assert.equal((await q.call('verSolicitudes', {})).plan, 'premium', 've los clientes como un Premium');
+  // Se apunta, el club se lo da y con eso se acaba: para otro, otros 100 trofeos.
+  const cliente = async (gana, apunta) => {
+    const { id } = await p.call('nuevaSolicitud', { gremio: 'reformas', zona: 'Palma', descripcion: 'Baño: quitar bañera y poner plato de ducha.', nombre: 'Cliente Trofeo', email: 'trofeo@x.es', telefono: '600000009', aceptaPrivacidad: true });
+    await admin.call('publicarSolicitud', { id });
+    if (apunta) await gana.call('interesaSolicitud', { id });
+    await admin.call('repartirSolicitud', { id, para: gana.uid });
+    return id;
+  };
+  await cliente(q, false);
+  assert.equal((await saldo(q)).pases, 1, 'si el club se lo pasa sin que se apunte, no se gasta');
+  const suya = await cliente(q, true), ve = await q.call('verSolicitudes', {});
+  assert.deepEqual([(await saldo(q)).pases, ve.plan], [0, 'gratis']);
+  assert.equal(ve.lista.find((x) => x.id === suya).contacto.telefono, '600000009', 'el que le ha tocado lo sigue viendo');
+  await falla(q.call('interesaSolicitud', { id: suya }), 'permission-denied');
+  await D.doc(`puntos/${q.uid}`).update({ turnoHasta: Timestamp.fromMillis(Date.now() + 864e5) });
+  assert.equal((await q.call('verSolicitudes', {})).plan, 'premium', 'quien se ganó 30 días antes los conserva');
   assert.equal((await q.call('exportarMisDatos', {})).puntos.saldo, 1);
   const suyo = (await D.collection(`foro/${otra}/comentarios`).where('autor', '==', q.uid).get()).docs[0];
   await suyo.ref.delete();

@@ -174,10 +174,10 @@
 .pub { position: relative; overflow: hidden; padding: 20px; border-radius: 26px; background: linear-gradient(140deg, #FFFDF6, #FFF0BF 120%); box-shadow: inset 0 0 0 1.5px rgba(222, 146, 1, .3); }
 .pub-t { display: flex; gap: 8px; margin-bottom: 12px; }
 .pub-t span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; border-radius: 99px; font-size: 13px; font-weight: 640; background: #1D1D1F; color: #fff; }
-.pub-t .v { background: linear-gradient(180deg, #2B2C31, #0E0E10); color: #FFD35A; box-shadow: inset 0 0 0 1.5px #D99B0B; }
+.pub-t .v { background: #141416; color: #FFD35A; box-shadow: inset 0 0 0 1.5px #D99B0B; }
 .pub h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; }
 .pub p:not(.pub-t) { margin: 6px 0 14px; font-size: 14.5px; line-height: 1.45; color: #4A4A4F; }
-.pub.ancha { display: grid; gap: 28px; margin-top: 76px; overflow: visible; padding: clamp(20px, 3vw, 40px); border-radius: 34px; color: #fff; background: radial-gradient(70% 90% at 0% 0%, #5A4512, #151515 65%); box-shadow: 0 34px 60px -34px rgba(11, 12, 14, .8); }
+.pub.ancha { display: grid; gap: 28px; margin-top: 76px; overflow: visible; padding: clamp(20px, 3vw, 40px); border-radius: 34px; color: #fff; background: #141416; box-shadow: 0 34px 60px -34px rgba(11, 12, 14, .8); }
 .pub-h { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 440px); align-items: center; gap: 20px; }
 .pub-h .btn { --h: 64px; margin-top: 28px; padding-left: 24px; font-size: 19px; font-weight: 680; animation: pub-llama 3.2s ease-in-out infinite; }
 .pub.ancha .pub-h .btn { padding: 0 12px 0 24px; gap: 18px; }
@@ -359,7 +359,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 
 /* ---------- mismas superficies en toda la plataforma ---------- */
 body[data-shell="app"] .neo, body[data-shell="app"] .card { background: #fff; border-color: transparent; box-shadow: 0 0 0 1px var(--hair), 0 24px 44px -34px rgba(16, 24, 40, .4); }
-body[data-shell="app"] .creq.early { box-shadow: 0 0 0 2px var(--gold), 0 24px 44px -34px rgba(16, 24, 40, .4); border-color: transparent; }
+
 body[data-shell="app"] #view :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea) { background-color: #F5F5F7; }
 body[data-shell="app"] .catbar button:not([aria-pressed="true"]) { background: #fff; box-shadow: 0 0 0 1px var(--hair); }
 body[data-shell="app"] .btn.line { background: #F2F2F5; box-shadow: none; }
