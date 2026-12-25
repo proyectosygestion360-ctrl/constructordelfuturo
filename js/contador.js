@@ -9,10 +9,14 @@ const cuenta = pruebas || (/(^|\.)elclubdelconstructor\.org$/.test(location.host
 
 let fuera = '', propio = false;
 try { const h = document.referrer && new URL(document.referrer).hostname; propio = h === location.hostname; fuera = h && !propio ? h : ''; } catch { /* sin origen */ }
-const SITIOS = [['whatsapp', /whatsapp|wa\.me/], ['instagram', /instagram|^ig$/], ['facebook', /facebook|^fb$|meta/], ['linkedin', /linkedin|lnkd/], ['tiktok', /tiktok/], ['youtube', /youtu/], ['google', /google|bing|duckduckgo|ecosia/], ['ia', /chatgpt|openai|perplexity|claude\.ai|gemini|copilot/], ['correo', /mail|correo|resend/], ['grupo', /^grupo$/], ['tarjeta', /^tarjeta$/], ['directo', /^directo$/]];
-const es = (t) => (/gemini\.google/.test(t) ? 'ia' : SITIOS.find(([, r]) => r.test(t))?.[0] || 'otra');
-const dicho = (q.get('de') || q.get('utm_source') || (q.has('fbclid') ? 'facebook' : q.has('gclid') ? 'google' : '')).toLowerCase();
-const DE = dicho ? es(dicho) : fuera ? es(fuera) : 'directo';
+const SITIOS = [['whatsapp', /whatsapp|wa\.me/], ['instagram', /instagram|^ig$/], ['facebook', /facebook|^fb$|messenger|fb\.me|^meta$/], ['linkedin', /linkedin|lnkd/], ['tiktok', /tiktok/], ['youtube', /youtu/], ['ia', /chatgpt|openai|perplexity|claude\.ai|gemini|copilot/], ['correo', /mail|outlook|android\.gm$|correo|resend/], ['google', /google|bing|duckduckgo|ecosia|yahoo/], ['grupo', /^grupo$/], ['tarjeta', /^tarjeta$/], ['directo', /^directo$/]];
+const es = (t) => SITIOS.find(([, r]) => r.test(t))?.[0] || 'otra';
+/** Se averigua solo, sin que nadie tenga que preparar enlaces: lo que diga el enlace, la app desde la que se abre, la página de la que viene o la marca que ponen las redes al pasar. */
+const APPS = [['instagram', /Instagram/], ['tiktok', /musical_ly|BytedanceWebview|TikTok/i], ['linkedin', /LinkedInApp/], ['whatsapp', /WhatsApp/], ['facebook', /FBAN|FBAV|FB_IAB|Messenger/]];
+const app = APPS.find(([, r]) => r.test(navigator.userAgent))?.[0];
+const MARCAS = [['igsh', 'instagram'], ['igshid', 'instagram'], ['ttclid', 'tiktok'], ['li_fat_id', 'linkedin'], ['fbclid', 'facebook'], ['gclid', 'google'], ['gbraid', 'google'], ['wbraid', 'google'], ['msclkid', 'google']];
+const dicho = (q.get('de') || q.get('utm_source') || '').toLowerCase();
+const DE = dicho ? es(dicho) : app || (fuera && es(fuera) !== 'otra' ? es(fuera) : MARCAS.find(([m]) => q.has(m))?.[1] || (fuera ? 'otra' : 'directo'));
 const limpio = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const CAMPANA = limpio(q.get('utm_campaign'));
 /** De dónde llega quien abre la web. Se mira una vez, al abrirla. */

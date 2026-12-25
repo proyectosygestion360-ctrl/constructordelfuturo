@@ -49,7 +49,7 @@ const HACEN = [
   ['reunion', 'Van a alguna reunión', 'No van a ninguna', (c, x) => x.van.has(c.id)],
   ['trabajo', 'Han pasado o pedido un trabajo', 'Aún no', (c, x) => x.trabajan.has(c.id)],
 ];
-const SITIO = { grupo: 'El enlace para tu grupo', whatsapp: 'WhatsApp', google: 'Buscando en Google', instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', ia: 'ChatGPT y otras IA', tarjeta: 'Tarjeta o cartel', correo: 'Un correo', directo: 'Escribiendo la dirección', otra: 'Otras webs' };
+const SITIO = { grupo: 'Tu enlace de invitar', whatsapp: 'WhatsApp o enlace directo', google: 'Buscando en Google', instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', ia: 'ChatGPT y otras IA', tarjeta: 'Tarjeta o cartel', correo: 'Un correo', directo: 'WhatsApp o enlace directo', otra: 'Otras webs' };
 const PAGINA = { inicio: 'Portada', planes: 'Planes', alta: 'Formulario de alta', entrar: 'Entrar', razones: '30 razones', decalogo: 'Las 10 normas', constructores: 'Página para constructores', guias: 'Lista de guías', reformas: 'Página para clientes', empresa: 'Webs de los socios', confirmar: 'Terminar el alta', correo: 'Confirmar el correo', 'no-existe': 'Una página que no existe',
   'reformas-integral': 'Reforma integral', 'reformas-banos': 'Reforma de baño', 'reformas-cocinas': 'Reforma de cocina', 'reformas-tejados': 'Tejados y fachadas', 'reformas-piscinas': 'Piscinas', 'reformas-obra-nueva': 'Obra nueva',
   'guia-precio-reforma-mallorca': 'Guía: cuánto cuesta una reforma', 'guia-permiso-obra-mallorca': 'Guía: permisos de obra', 'guia-iva-reforma-vivienda': 'Guía: el IVA', 'guia-elegir-empresa-reformas': 'Guía: elegir empresa', 'guia-conseguir-clientes-construccion': 'Guía: conseguir clientes', 'guia-registro-rea-construccion': 'Guía: el registro REA' };
@@ -163,15 +163,14 @@ function resumen(x) {
 }
 const horas = (x) => { const h = Object.fromEntries(cajon(x.web, 'horas')); return Array.from({ length: 24 }, (_, i) => ({ t: `${i} h`, largo: `De ${i} a ${i + 1} h`, v: h[String(i).padStart(2, '0')] || 0 })); };
 
-const ENLACES = [['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['tarjeta', 'Tarjeta o cartel']];
 function llegan(x) {
-  const de = cajon(x.web, 'de'), abre = Object.fromEntries(cajon(x.web, 'deAlta')), queda = Object.fromEntries(cajon(x.web, 'deQueda')), socios = {};
-  x.socios.filter(({ u }) => x.dentroDe(u.alta)).forEach(({ u }) => { const s = u.origen || 'directo'; socios[s] = (socios[s] || 0) + 1; });
-  const sitios = [...new Set([...de.map(([d]) => d), ...Object.keys(abre), ...Object.keys(socios)])], v = Object.fromEntries(de);
+  const junta = (k) => { const o = Object.fromEntries(cajon(x.web, k)); if (o.directo) o.whatsapp = (o.whatsapp || 0) + o.directo; delete o.directo; return o; }; // WhatsApp casi nunca dice que vienen de ahí
+  const v = junta('de'), abre = junta('deAlta'), queda = junta('deQueda'), socios = {};
+  x.socios.filter(({ u }) => x.dentroDe(u.alta)).forEach(({ u }) => { const s = !u.origen || u.origen === 'directo' ? 'whatsapp' : u.origen; socios[s] = (socios[s] || 0) + 1; });
+  const sitios = [...new Set([...Object.keys(v), ...Object.keys(abre), ...Object.keys(socios)])].sort((a, b) => (v[b] || 0) - (v[a] || 0));
   const ap = cajon(x.web, 'aparatos'), camp = cajon(x.web, 'campanas');
   return `${bloque('De dónde llega la gente', 'Mira la última columna: el sitio bueno no es el que más visitas trae, sino el que trae socios.', sitios.length ? `<div class="mt-x"><table><thead><tr><th>Sitio</th><th>Visitas</th><th>Se quedan</th><th>Abren el alta</th><th>Socios</th></tr></thead><tbody>${sitios.map((s) => `<tr><td>${llama(SITIO, s)}</td><td>${mil(v[s] || 0)}</td><td>${x.fino.length ? mil(queda[s] || 0) : '–'}</td><td>${mil(abre[s] || 0)}</td><td><b${socios[s] ? '' : ' class="cero"'}>${socios[s] || 0}</b></td></tr>`).join('')}</tbody></table></div>` : '<p class="mt-0">Todavía no ha entrado nadie en estos días.</p>',
-    'del enlace desde el que entran. «Se quedan» es que han mirado la web más de medio minuto. «Escribiendo la dirección» junta a quien la teclea y a quien abre un enlace que no dice de dónde viene.')}
-    ${bloque('Un enlace para cada sitio', 'Pon en cada sitio el suyo y sabrás cuál te trae socios.', `<div class="mt-e">${ENLACES.map(([k, t]) => `<button type="button" data-act="md-enlace" data-de="${k}"><span>${t}</span>${icon('copy', 17)}</button>`).join('')}</div>`, '')}
+    'la web lo reconoce sola, por la app o la página desde la que entran. WhatsApp no lo dice casi nunca, por eso va junto a quien escribe la dirección a mano. «Se quedan» es que han mirado más de medio minuto.')}
     ${x.fino.length ? `<div class="mt-2">
       ${bloque('Por qué página entran', '', lista(cajon(x.web, 'entra').slice(0, 5).map(([k, c]) => [llama(PAGINA, k), c]), PRONTO), 'la primera página que ve cada visita.')}
       ${bloque('Qué páginas miran más', '', lista(cajon(x.web, 'paginas').slice(0, 5).map(([k, c]) => [llama(PAGINA, k), c]), PRONTO), 'cada vez que se abre una página, sin contar a los socios.')}

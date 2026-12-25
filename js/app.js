@@ -569,10 +569,6 @@ const actions = {
   'md-ver'(el) { M.ui.abierto = M.ui.abierto === el.dataset.ver ? '' : el.dataset.ver; render(); },
   'md-dias'(el) { M.ui.dias = Number(el.dataset.dias); render(); },
   'md-tab'(el) { M.ui.tab = el.dataset.tab; M.ui.abierto = ''; render(); window.scrollTo(0, 0); const n = $('.mt-g'), b = $('.mt-g [aria-pressed="true"]'); if (n && b) n.scrollLeft = b.offsetLeft - 20; },
-  async 'md-enlace'(el) {
-    const url = `https://elclubdelconstructor.org/?de=${el.dataset.de}`;
-    try { await navigator.clipboard.writeText(url); toast(`Enlace para ${el.textContent.trim()} copiado.`); } catch { toast(url.replace('https://', '')); }
-  },
   'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
   async 'pt-si'(el) {
