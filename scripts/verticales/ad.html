@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><style>
+@font-face{font-family:IT;src:url(../../fonts/inter-tight-latin-wght.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:1080px;height:1920px;overflow:hidden;background:#000;font-family:IT;-webkit-font-smoothing:antialiased;color:#fff}
+#cam{position:absolute;inset:0;overflow:hidden}#b,.capa{position:absolute;inset:0;width:1080px;height:1920px;object-fit:cover}
+#som{position:absolute;left:0;right:0;top:0;height:1000px;background:linear-gradient(180deg,rgba(8,7,5,.66),rgba(8,7,5,.44) 46%,rgba(8,7,5,0));opacity:0}
+/* texto: siempre entre el 14 % de arriba y la mitad, lejos de los botones de Instagram */
+.g{position:absolute;left:60px;right:60px;top:290px;text-align:center;font-weight:740;font-size:106px;line-height:1.02;letter-spacing:-.05em;text-shadow:0 2px 8px rgba(0,0,0,.30),0 10px 46px rgba(0,0,0,.46)}
+.g span{display:inline-block;will-change:transform,opacity;margin:0 .1em}.g .k{color:#FFC42E;font-weight:880}
+.cr{position:absolute;left:0;right:0;top:1206px;text-align:center;font-weight:600;font-size:30px;letter-spacing:-.012em;color:rgba(255,255,255,.94);text-shadow:0 1px 3px rgba(0,0,0,.55),0 2px 16px rgba(0,0,0,.6);opacity:0}
+/* cristal */
+.cri{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.10));backdrop-filter:blur(26px) saturate(1.5) brightness(1.06);border-radius:999px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -1.5px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.20),0 18px 50px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.18)}
+/* rueda de días dentro de la frase */
+.rueda{display:inline-block;position:relative;vertical-align:-.23em;height:132px;width:470px;margin:0 .06em!important;perspective:900px}.rueda .cri{position:absolute;inset:0}
+.rueda .m{position:absolute;left:0;right:0;top:-96px;bottom:-96px;-webkit-mask:linear-gradient(180deg,transparent 0,rgba(0,0,0,.42) 22%,#000 37%,#000 63%,rgba(0,0,0,.42) 78%,transparent)}
+.rueda b{position:absolute;left:0;right:0;top:96px;height:132px;line-height:126px;text-align:center;font-weight:800;font-size:100px;letter-spacing:-.05em;transform-origin:50% 50% -190px;backface-visibility:hidden}
+/* deslizador antes / ahora */
+#des{position:absolute;inset:0;display:none}#des .li{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:linear-gradient(90deg,rgba(255,255,255,.75),#fff 40%,rgba(255,255,255,.85));box-shadow:0 0 30px rgba(0,0,0,.35)}
+#des .po{position:absolute;top:1010px;width:150px;height:150px;margin:-75px 0 0 -75px;display:flex;align-items:center;justify-content:center}#des .po svg{width:84px;height:84px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35))}
+#des .de{position:absolute;top:1040px;width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.60),rgba(255,255,255,.30) 60%,rgba(255,255,255,.12));box-shadow:0 0 0 2px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.3)}
+#des .ch{position:absolute;top:700px;padding:16px 34px 18px;font-weight:720;font-size:44px;letter-spacing:-.03em;white-space:nowrap}
+/* filas de cristal: mismas piezas para «sin respuesta» y para lo que sí hace el club */
+.fi{position:absolute;left:50%;height:100px;border-radius:50px;display:flex;align-items:center;padding:0 38px 0 18px;font-size:48px;letter-spacing:-.034em;word-spacing:.09em;white-space:nowrap;will-change:transform,opacity;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.fi b{font-weight:800}.fi i{font-style:normal;font-weight:540;opacity:.80;margin-left:auto}.fi .ic{width:66px;height:66px;border-radius:50%;margin-right:24px;display:flex;align-items:center;justify-content:center;flex:none}.fi svg{width:40px;height:40px;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.no .ic{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}.no svg{stroke:#fff;opacity:.92}
+.si{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(26px) saturate(1.5);color:#15120B;text-shadow:none;box-shadow:inset 0 1.5px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.55),0 18px 46px rgba(70,44,14,.24),0 3px 10px rgba(70,44,14,.14)}.si .ic{background:linear-gradient(180deg,#FFD257,#F6B21C);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),0 6px 18px rgba(0,0,0,.25)}.si svg{stroke:#15120B;stroke-width:3.8}
+/* cierre */
+#fin{position:absolute;inset:0;opacity:0}
+.lock{word-spacing:.05em;position:absolute;left:0;right:0;top:284px;display:flex;justify-content:center;align-items:center;gap:18px;font-weight:700;font-size:42px;letter-spacing:-.026em}.lock img{height:66px}.lock i{font-style:normal;font-weight:520;opacity:.86;margin-left:18px;padding-left:20px;position:relative}.lock i:before{content:'';position:absolute;left:0;top:9px;bottom:5px;width:2.5px;border-radius:2px;background:currentColor;opacity:.5}
+.t{word-spacing:.09em;position:absolute;left:36px;right:36px;top:392px;text-align:center;letter-spacing:-.055em;line-height:.96;font-weight:660;font-size:112px}.t span{display:block;will-change:transform,opacity}.t .k{font-weight:880}
+.p{word-spacing:.07em;position:absolute;left:0;right:0;text-align:center;font-weight:620;font-size:58px;letter-spacing:-.036em;line-height:1.12}.p b{font-weight:860}
+.fl{position:absolute;left:50%;width:96px;margin-left:-48px}.fl svg{position:absolute;left:0;width:96px;height:46px;fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+</style><body><div id="cam"><img id="b"></div><div id="des"><div class="capa an" style="overflow:hidden"><img class="capa"></div><div class="ch cri a1">Antes</div><div class="ch cri a2">Ahora</div><div class="li"></div><div class="po cri"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></div><div class="de"></div></div><div id="som"></div><div id="tx"></div><div id="fx"></div><div class="cr"></div>
+<div id="fin"><div class="lock"><img src="../../img/emblema.png"><span>El Club del Constructor<i>Mallorca</i></span></div><div class="t"></div><div class="p"></div><div class="fl"></div></div><script src="ad.js"></script></body></html>

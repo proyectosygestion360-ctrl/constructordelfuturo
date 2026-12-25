@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0}html,body{width:1080px;height:1920px;overflow:hidden;background:#000}canvas{display:block;width:1080px;height:1920px}</style><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Lupa de cristal: fuera se ve A (el muro sano), dentro B (lo que hay detrás). Refracción de lente, borde de cristal, sombra y brillo.
+const c=document.getElementById('c'),gl=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false,alpha:false});
+const VS=`#version 300 es
+in vec2 p;out vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D A,B;uniform vec2 C;uniform float R,T,Z,on,gota,gy;uniform vec2 J,dr;
+const vec2 S=vec2(1080.,1920.);
+vec2 cam(vec2 px){vec2 q=(px-S*.5-dr)/Z+S*.5;return q/S;}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 muroB(vec2 px){ // con la gota que cae de la junta
+  vec2 g=vec2(J.x,J.y+gy);vec2 d=(px-g)/vec2(9.,13.);float r=length(d);vec3 b=texture(B,cam(px)).rgb;
+  // reguero húmedo
+  float t=smoothstep(7.,0.,abs(px.x-J.x-2.*sin(px.y*.03)))*smoothstep(J.y,J.y+30.,px.y)*smoothstep(g.y+4.,g.y-80.,px.y)*gota;b=mix(b,b*1.35+vec3(.05,.04,.03),t*.5);
+  if(gota>0.&&r<1.){vec2 n=d*sqrt(max(0.,1.-r*r));vec3 k=texture(B,cam(px-n*22.)).rgb;float sp=smoothstep(.35,.0,length(d-vec2(-.35,-.38)));float bo=smoothstep(.6,1.,r);k=k*1.15-bo*.28+sp*1.1+vec3(.10,.09,.08)*smoothstep(-.2,.9,d.y);b=mix(b,k,smoothstep(1.,.88,r)*gota);}
+  return b;}
+void main(){vec2 px=v*S;vec3 a=texture(A,cam(px)).rgb;vec2 q=px-C;float d=length(q)/R;
+  // sombra que la lupa deja en el azulejo
+  vec2 qs=px-(C+vec2(16.,46.));float ds=length(qs)/R;float sh=smoothstep(1.32,.84,ds)*.62*on;vec3 col=a*(1.-sh);
+  float lc=smoothstep(1.24,1.0,d)*smoothstep(.98,1.02,d);
+  // luz que el cristal concentra debajo
+  float ca=smoothstep(.22,.0,abs(length(px-(C+vec2(10.,30.)))/R-1.03))*smoothstep(.2,1.,normalize(q+.001).y)*.20*on;col+=vec3(1.,.93,.8)*ca;
+  if(d<1.02&&on>0.){
+    float e=smoothstep(.62,1.,d);float f=e*e*e;vec2 n=normalize(q+.0001);
+    float mg=1.10;vec2 b0=C+q/mg;                         // aumento
+    vec2 off=-n*f*R*.52;                                   // el borde dobla la imagen hacia dentro
+    vec3 g;g.r=muroB(b0+off*1.06).r;g.g=muroB(b0+off).g;g.b=muroB(b0+off*.94).b;
+    // difusión suave en el canto
+    vec3 m=vec3(0.);for(int i=0;i<20;i++){float w=float(i)*2.39996,rr=sqrt((float(i)+.5)/20.);m+=muroB(b0+off+vec2(cos(w),sin(w))*rr*(4.+46.*f));}g=mix(g,m/20.,smoothstep(.60,.90,d));
+    g*=1.06;g=mix(g,vec3(dot(g,vec3(.3,.59,.11))),-.10);
+    // aro de cristal: el canto recoge y dobla el azulejo de fuera
+    float ar=smoothstep(.895,.925,d);if(ar>0.){float k=(d-.895)/.105;vec3 w3=vec3(0.);for(int i=0;i<10;i++){float j=float(i)/9.-.5;vec2 pp=C+n*R*(1.34-.62*k+.10*j)+vec2(-n.y,n.x)*j*26.;w3.r+=texture(A,cam(pp+n*5.)).r;w3.g+=texture(A,cam(pp)).g;w3.b+=texture(A,cam(pp-n*5.)).b;}w3/=10.;w3=w3*(.80+.32*sin(k*3.1416))+vec3(.015,.02,.028);g=mix(g*(1.-.35*smoothstep(.86,.90,d)),w3,ar);}
+    // brillos del cristal
+    float an=dot(n,normalize(vec2(-.62,-.78)));float li=smoothstep(.014,.0,abs(d-.985))+.55*smoothstep(.010,.0,abs(d-.903));float s1=pow(max(0.,an),3.),s2=pow(max(0.,-an),5.);
+    g+=li*(.16+1.0*s1+.62*s2);g+=smoothstep(.80,.97,d)*(.20*s1+.12*s2);
+    vec2 sp=(q-vec2(-.44,-.60)*R)/vec2(R*.36,R*.10);float an2=-.90;sp=mat2(cos(an2),-sin(an2),sin(an2),cos(an2))*((q-vec2(-.52,-.56)*R)/R);float br=smoothstep(1.,.0,length(sp/vec2(.30,.052)));g+=br*br*.42;
+    float al=smoothstep(1.006,.992,d)*on;col=mix(col,g,al);}
+  // grano fino, como el resto de planos
+  float gr=(h(px+fract(T)*vec2(91.7,37.3))-.5)*.028;col+=gr;
+  vec2 vg=(v-.5)*vec2(.9,1.);col*=1.-.30*smoothstep(.36,.80,length(vg));
+  o=vec4(clamp(col,0.,1.),1.);}`;
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x};
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(P,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(P,n);const tex=(im,i)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)};
+const im=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=s});
+window.lista=async(a,b)=>{const[x,y]=await Promise.all([im(a),im(b)]);tex(x,0);tex(y,1);gl.uniform1i(U('A'),0);gl.uniform1i(U('B'),1)};
+window.pinta=o=>{gl.uniform2f(U('C'),o.x,o.y);gl.uniform1f(U('R'),o.r);gl.uniform1f(U('T'),o.t);gl.uniform1f(U('Z'),o.z);gl.uniform1f(U('on'),o.on);gl.uniform2f(U('J'),o.j[0],o.j[1]);gl.uniform1f(U('gota'),o.g);gl.uniform1f(U('gy'),o.gy);gl.uniform2f(U('dr'),o.dx||0,o.dy||0);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish()};
+</script>
