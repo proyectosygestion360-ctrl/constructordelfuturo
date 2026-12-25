@@ -17,6 +17,7 @@ import { saludo } from './guia.js';
 import { paraMi } from './encaje.js';
 import { lista, nuevas } from './novedades.js';
 import { filaPildoras } from './pildoras.js';
+import { tiraPuntos } from './puntos.js';
 import { cartasInicio, cuantas, porDecidir, propuestas } from './peticiones.js';
 
 const R = () => modo.real;
@@ -44,7 +45,7 @@ function secciones() {
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
-    ['comunidad', 'chat', 'Comunidad', ['comunidad'], nuevas()],
+    ['comunidad', 'chat', 'Comunidad', ['comunidad', 'ranking'], nuevas()],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
     ['obras', 'doc', 'Obras', ['obras', 'contrato']],
     ['mensajes', 'mail', 'Mensajes', ['mensajes', 'chat'], sinLeer()],
@@ -54,7 +55,7 @@ function secciones() {
     ['panel', 'home', 'Inicio', ['panel']],
     ['calendario', 'calendar', 'Agenda', ['calendario']],
     ['reuniones', 'handshake', 'Reuniones', ['reuniones'], inv],
-    ['comunidad', 'chat', 'Comunidad', ['comunidad'], nuevas()],
+    ['comunidad', 'chat', 'Comunidad', ['comunidad', 'ranking'], nuevas()],
     ['socios', 'users', 'Socios', ['socios', 'socio']],
     ['trabajos', 'briefcase', 'Trabajos', ['trabajos', 'trabajo', 'publicar']],
     ...(R() ? [['obras', 'doc', 'Mis obras', ['obras', 'contrato'], porFirmar()]] : []),
@@ -275,7 +276,7 @@ export function panel() {
         <ul class="st-stats">
           ${dato('#reuniones', reel(reus, 'reus'), 'Reuniones', 'en camino')}
           ${dato('#trabajos', reel(libres.length, 'jobs'), 'Obras', 'que puedes coger')}
-          ${dato('#clientes', lvl < 1 ? `<span class="reel lock">${icon('lock', 26)}</span>` : reel(openReqs().length, 'reqs'), 'Clientes', lvl < 1 ? 'con Premium' : 'piden presupuesto')}
+          ${dato('#clientes', lvl < 1 ? `<span class="reel lock">${icon('lock', 26)}</span>` : reel(openReqs().length, 'reqs'), 'Clientes', lvl < 1 ? 'con Premium o 100 trofeos' : 'piden presupuesto')}
         </ul>
       </header>
       ${u.unsigned ? avisoFirma() : ''}${nota}
@@ -283,6 +284,7 @@ export function panel() {
       <div class="st-grid">
         <div class="st-main">
           ${filaPildoras()}
+          ${tiraPuntos()}
           ${nuevo ? primeros([
             [comp.todo.length < 4, 'Completa tu ficha', 'Con fotos y teléfono. Es lo que verán clientes y socios.', 'a href="#mi-ficha"'],
             [publicado, 'Preséntate', 'Di en la comunidad quién eres y qué haces.', 'button type="button" data-act="escribir" data-cat="presentaciones"'],
@@ -292,7 +294,7 @@ export function panel() {
         </div>
         <aside class="st-side">
           <button class="vent" type="button" data-act="ver-alex" aria-label="Ver el vídeo de Alex Castells, fundador del club">
-            <img src="video/saludo.jpg?v=47" alt="" width="960" height="640"><video src="video/saludo.mp4?v=47" muted loop playsinline preload="none" data-vent></video>
+            <img src="video/saludo.jpg?v=48" alt="" width="960" height="640"><video src="video/saludo.mp4?v=48" muted loop playsinline preload="none" data-vent></video>
             <span class="v-top"><i></i>Alex Castells · fundador</span>
             <span class="v-play">${icon('play', 20)}</span>
             <span class="v-sub" data-sub></span>

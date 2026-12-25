@@ -57,6 +57,16 @@ function deDonde(o) {
 export const CLASES = { listo: 'Listo para llamar', falta: 'Le falta algo', mira: 'Solo mira' };
 const veredicto = (f) => (CLASES[f?.clase] ? `<div class="filtro-ia ${f.clase}"><b><i></i>${CLASES[f.clase]}</b><p>${esc(f.motivo)}</p>${f.falta?.length ? `<p class="fi-falta">Pregúntale: ${f.falta.map((x) => `<span>${esc(x)}</span>`).join('')}</p>` : ''}</div>` : '');
 
+/** A quién le toca: cuánto hace que no recibe un cliente del club, y si paga plan o se ha ganado el turno ayudando. */
+const hace = (d) => (d < 1 ? 'hoy' : d < 2 ? 'ayer' : `hace ${Math.floor(d)} días`);
+export function turnoDe(c) {
+  const suyos = nube.admin.todas.filter((r) => !r.directa && (r.tomadaPor || []).includes(c.id));
+  const dias = suyos.length ? (Date.now() - Math.max(...suyos.map((r) => r.asignadaEn?.toMillis?.() || new Date(r.creada).getTime()))) / 864e5 : Infinity;
+  const nivel = PLANS.find((p) => p.id === c.plan)?.level || 0, ganado = (nube.admin.puntos[c.id]?.turnoHasta?.toMillis?.() || 0) > Date.now();
+  return { puntos: (nivel ? 0.6 + 0.4 * Math.min(nivel, 2) : ganado ? 1 : 0) + (dias === Infinity ? 1 : Math.min(1, dias / 60)) - 0.3 * Math.min(4, suyos.length),
+    t: dias === Infinity ? 'Aún no ha recibido ninguno' : `Último cliente ${hace(dias)}`, plan: nivel ? planName(c.plan) : ganado ? 'Turno por ayudar' : '' };
+}
+
 /** Socios ordenados de más a menos adecuados para una obra: quién la quiere, su oficio, su zona y sus estrellas.
     Quien aún no tiene opiniones cuenta como un 3,5: ser nuevo no es ser malo. */
 export function candidatos(r) {
@@ -64,7 +74,7 @@ export function candidatos(r) {
   const quiere = (c) => (r?.interesados || []).includes(c.id), antes = (c) => (r?.anteriores || []).includes(c.id);
   const esOficio = (c) => (c.gremios || []).includes(oficio) || (c.gremios || []).includes(o.gremio);
   const puntos = (c) => (quiere(c) ? 4 : 0) + (r?.propuesto === c.id ? 3 : 0) - (antes(c) ? 20 : 0) + (rating(c.id).avg || 3.5) / 5 + (esOficio(c) ? 2 : 0) + (c.zona === o.zona ? 1.2 : llega(c, o.zona) ? 1 : 0)
-    + (c.available ? 0.6 : -1.5) - 0.7 * enObra(c.id) + (c.verified ? 0.5 : 0) - (r?.autor === c.id ? 30 : 0);
+    + turnoDe(c).puntos + (c.available ? 0.6 : -1.5) - 0.7 * enObra(c.id) + (c.verified ? 0.5 : 0) - (r?.autor === c.id ? 30 : 0);
   const l = nube.admin.usuarios.filter((u) => u.estado === 'activo' && !ya.includes(u.id)).map((u) => ficha(u.id)).filter(Boolean).sort((a, b) => puntos(b) - puntos(a));
   return { l, quiere, antes, esOficio };
 }
@@ -73,7 +83,7 @@ function propuestos(r) {
   const { l, quiere, antes, esOficio } = candidatos(r);
   const tres = l.filter((c) => !antes(c) && (esOficio(c) || quiere(c))).slice(0, 3);
   if (!tres.length) return '';
-  return `<div class="propuestos"><p>${tres.length === 1 ? 'Quien mejor encaja' : `Los ${tres.length} que mejor encajan`}</p>${tres.map((c) => `<button type="button" data-act="adm-pasar" data-id="${r.id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${[quiere(c) ? 'Quiere este cliente' : '', esOficio(c) ? 'Hace este trabajo' : '', c.zona === r.obra.zona ? `Está en ${esc(c.zona)}` : llega(c, r.obra.zona) ? `Está en ${esc(c.zona)} y llega a ${esc(r.obra.zona)}` : `Está en ${esc(c.zona)}`, rating(c.id).n ? `★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''].filter(Boolean).join(' · ')}</small></span><em>Elegir</em></button>`).join('')}</div>`;
+  return `<div class="propuestos"><p>${tres.length === 1 ? 'Quien mejor encaja' : `Los ${tres.length} que mejor encajan`}</p>${tres.map((c) => `<button type="button" data-act="adm-pasar" data-id="${r.id}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${[quiere(c) ? 'Quiere este cliente' : '', esOficio(c) ? 'Hace este trabajo' : '', c.zona === r.obra.zona ? `Está en ${esc(c.zona)}` : llega(c, r.obra.zona) ? `Está en ${esc(c.zona)} y llega a ${esc(r.obra.zona)}` : `Está en ${esc(c.zona)}`, rating(c.id).n ? `★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : '', turnoDe(c).plan, turnoDe(c).t].filter(Boolean).join(' · ')}</small></span><em>Elegir</em></button>`).join('')}</div>`;
 }
 
 /** Tarjeta de un cliente que pide presupuesto. En la página de clientes va entera; en el inicio, resumida. */
@@ -112,7 +122,7 @@ export function listaSocios(r, act, { zona, propuesto = '', vacio }) {
   return `${l.length > 1 ? `<div class="chips catbar" role="group" aria-label="Filtrar socios">${ver.map(([k, t, n]) => `<button type="button" data-act="rep-ver" data-ver="${k}" aria-pressed="${on.includes(k)}">${esc(t)}<em>${n}</em></button>`).join('')}</div>
     ${l.length > 7 ? `<input class="rep-q" type="search" data-rep-q aria-label="Buscar un socio por su nombre" placeholder="Buscar por nombre" autocomplete="off">` : ''}
     <p class="rep-n" aria-live="polite" data-de="${l.length}">${cuantosSalen(dan(on), l.length)}</p>` : ''}
-    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}" data-q="${esc(sinTildes(c.name))}" ${sale(c) ? '' : 'hidden'}><button type="button" data-act="${act}" data-id="${esc(r.id || '')}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small>${encajeHtml(c, o)}</span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : c.id === propuesto ? '<em>Lo propone el socio</em>' : quiere(c) ? '<em>Le interesa</em>' : ''}</button></li>`).join('')}</ul>` : `<p>${vacio}</p>`}`;
+    ${l.length ? `<ul>${l.map((c) => `<li data-es="${es(c).join(' ')}" data-q="${esc(sinTildes(c.name))}" ${sale(c) ? '' : 'hidden'}><button type="button" data-act="${act}" data-id="${esc(r.id || '')}" data-uid="${esc(c.id)}">${avatar(c, 'nc')}<span><b>${esc(c.name)}</b><small>${(c.gremios || []).slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}${rating(c.id).n ? ` · ★ ${rating(c.id).avg.toFixed(1).replace('.', ',')}` : ''}</small><small>${[turnoDe(c).plan, r?.obra ? turnoDe(c).t : ''].filter(Boolean).join(' · ')}</small>${encajeHtml(c, o)}</span>${antes(c) ? '<em class="ya">Ya la tuvo</em>' : c.id === propuesto ? '<em>Lo propone el socio</em>' : quiere(c) ? '<em>Le interesa</em>' : ''}</button></li>`).join('')}</ul>` : `<p>${vacio}</p>`}`;
 }
 export const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const cuantosSalen = (n, de) => (n === de ? `Los ${de} socios, el que mejor encaja primero.` : n ? `${n === 1 ? 'Encaja 1' : `Encajan ${n}`} de ${de}. Quita un filtro para ver más.` : `Ninguno de los ${de} encaja con todo. Quita un filtro.`);
@@ -146,7 +156,7 @@ export function clientes() {
   const l = nube.admin.todas;
   const n = (e) => l.filter((r) => r.estado === e).length;
   const tabs = [['', 'Todos', l.length], ['nueva', 'Sin empresa', n('nueva')], ['publicada', 'Preguntando', n('publicada')], ['completa', 'Con empresa', n('completa')], ['descartada', 'Descartados', n('descartada')]];
-  return pagina('Clientes', 'Piden presupuesto en la web. Elige tú una empresa para cada uno. Si dudas, pregunta antes a los socios de pago quién lo quiere. Si no va bien, la cambias.',
+  return pagina('Clientes', 'Piden presupuesto en la web. Elige tú una empresa para cada uno. Si dudas, pregunta antes a los socios del turno quién lo quiere. Si no va bien, la cambias.',
     `${l.length ? `<div class="catbar ag-tabs" role="group" aria-label="Filtrar">${tabs.map(([v, t, k]) => `<button type="button" data-act="adm-ver" data-ver="${v}" aria-pressed="${filtro.obra === v}">${t}${k ? `<em>${k}</em>` : ''}</button>`).join('')}</div>` : ''}
     ${!n('nueva') && l.length ? `<p class="hint">No hay solicitudes nuevas.</p>` : ''}
     ${l.length > 1 ? `<div class="filtrar cuatro" role="search"><input type="search" data-admfiltro="cq" aria-label="Buscar un cliente" placeholder="Buscar: baño, cocina, tejado…" value="${esc(filtro.cq)}">${elegir('cgremio', GREMIOS, 'Todos los oficios')}${elegir('czona', ZONAS, 'Toda Mallorca')}${elegir('cclase', Object.entries(CLASES).map(([id, name]) => ({ id, name })), 'Listos y no listos')}</div>` : ''}
@@ -201,7 +211,7 @@ export function personas(us) {
       return `<tr>
         <td><b>${c ? `<a class="textlink" href="#socio-${u.id}">${esc(c.name)}</a>` : '<i>Sin ficha</i>'}</b><small>${esc(u.email)}</small>${c ? `<small>${c.gremios.slice(0, 2).map((g) => esc(gremio(g).name)).join(', ')} · ${esc(c.zona)}</small>` : ''}</td>
         <td data-t="Estado"><span class="est ${esc(u.estado)}">${ESTADOS[u.estado] || esc(u.estado || '—')}</span></td>
-        <td data-t="Plan">${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP' }) : '—'}</td>
+        <td data-t="Plan">${u.rol ? sel(u, 'plan', { gratis: 'Gratis', premium: 'Premium', vip: 'VIP', total: 'Total' }) : '—'}</td>
         <td data-t="Rol">${u.rol ? u.rol === 'admin' ? '<span class="fijo unico">Administrador</span>' : sel(u, 'rol', u.rol === 'pausado' ? ROLES : { socio: 'Socio', moderador: 'Ayudante' }) : '—'}</td>
         <td class="acc">${accion}</td>
       </tr>`;

@@ -129,10 +129,10 @@ const RAZONES = {
 /** Lo que Alex deja en manos del asistente. */
 const MANDOS = [
   ['Entrar', [['alta', 'Dar de alta a quien se apunta', 'Entra solo y te aviso. Si algo huele mal, te lo dejo a ti.'], ['ficha', 'Cambios en su ficha y fotos', 'Miro que las fotos sean de obras y no haya nada raro.']]],
-  ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.']]],
+  ['Comunidad', [['publicacion', 'Publicaciones', 'Presentaciones, obras y dudas.'], ['comentario', 'Comentarios', 'Las respuestas a lo que publica otro.'], ['foro', 'Contestar en la comunidad', 'A los pocos minutos, si tú no has contestado. Sale como «Asistente de Alex», con la marca IA.', 'Yo contesto', 'No contesto']]],
   ['Lo demás', [['valoracion', 'Valoraciones', 'Las estrellas y lo que cuentan.'], ['web', 'Páginas web', 'La página pública de cada empresa.'], ['cartas', 'Tus cartas a los nuevos', 'Cuatro correos de tu parte en sus dos primeras semanas.', 'Encendidas', 'Apagadas']]],
 ];
-const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true, cartas: true };
+const DE_SERIE = { alta: true, ficha: true, publicacion: true, comentario: true, foro: true, cartas: true };
 export const lleva = (k) => ({ ...DE_SERIE, ...nube.admin.solo })[k] === true;
 export const mandos = () => `<article class="neo block pt-m"><h2>Qué hago yo solo</h2>
     <p class="hint">Encendido: si lo veo bien, sale sin molestarte. Lo que no vea claro te lo paso siempre. Quién hace cada trabajo y quién habla con quién lo decides siempre tú.</p>

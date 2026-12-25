@@ -1,10 +1,11 @@
 // Pantallas. Cada función devuelve el HTML de una vista.
 import { esperando } from './peticiones.js';
+import { tiraPuntos, comoSumar, tarjetaRanking, chapa } from './puntos.js';
 import { encaje, paraMi } from './encaje.js';
 import { tratoHtml } from './trato.js';
 import { botonContrato, deTrabajo, deCliente } from './contrato.js';
-import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, COMPARA, CATS, HERO_WORDS } from './data.js';
-import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, earlyLeft, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
+import { GREMIOS, ZONAS, SISTEMAS, SIZES, PLANS, VALORES, DECALOGO, RAZONES, COMPARA, REPARTO, CATS, HERO_WORDS } from './data.js';
+import { state, me, company, job, rating, reviewsOf, underReview, myThreads, threadWith, completeness, level, nivelPlan, earlyLeft, MAX_TAKERS, modo, soyAlex, hablamos } from './store.js';
 import { nube } from './nube.js';
 import * as G from './agenda.js';
 
@@ -42,7 +43,7 @@ const kindChip = (j) =>
     : `<span class="kind pers">${icon('users', 14)}Busco personal</span>`;
 const statusChip = (j) =>
   ({ abierto: '<span class="st open">Abierto</span>', asignado: '<span class="st busy">Asignado</span>', terminado: '<span class="st done">Terminado</span>' }[j.status]);
-const planTag = (id) => (id === 'gratis' ? '<span class="ptag free">Gratis</span>' : `<span class="ptag ${id}">${id === 'vip' ? icon('crown', 12) : ''}${planName(id)}</span>`);
+const planTag = (id) => (id === 'gratis' ? '<span class="ptag free">Gratis</span>' : `<span class="ptag ${id}">${['vip', 'total'].includes(id) ? icon('crown', 12) : ''}${planName(id)}</span>`);
 
 /** Solicitudes de clientes que el socio puede ver ahora mismo con su plan. */
 export const openReqs = () => state.clientReqs.filter((r) => r.takers.length < MAX_TAKERS);
@@ -397,24 +398,26 @@ export function landing() {
 }
 
 // Cada mención a BASIS enlaza a su web, por si alguien quiere ir a verlo.
-const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener"><img src="img/web/basis-cabeza.webp" width="122" height="132" alt="">BASIS</a>');
+const conBasis = (s) => String(s).replace(/\bBASIS\b/g, '<a class="basis-link" href="https://iabasis.com" target="_blank" rel="noopener"><span class="sr">BASIS</span></a>');
 
+const CTA = { gratis: 'line', premium: 'negro', vip: 'dark', total: 'negro' };
 function plansSection(onLanding) {
   const u = me();
   const cards = PLANS.map((p) => {
     const current = u && u.plan === p.id;
     let cta;
     if (current) cta = `<span class="current">${icon('check', 16)}Tu plan actual</span>`;
-    else if (u && R()) cta = p.level > level(u)
-      ? `<button class="btn block ${p.id === 'vip' ? 'dark' : 'negro'}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Avísame cuando abra</span><i class="chip">${icon('arrow', 15)}</i></button>`
+    else if (u && R()) cta = p.level > nivelPlan(u)
+      ? `<button class="btn block ${CTA[p.id]}" type="button" data-act="pedir-plan" data-plan="${p.id}"><span>Avísame cuando abra</span><i class="chip">${icon('arrow', 15)}</i></button>`
       : `<span class="current muted">Incluido en tu plan</span>`;
-    else if (u) cta = `<button class="btn block ${p.id === 'vip' ? 'dark' : p.id === 'premium' ? 'negro' : 'line'}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
-    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${p.id === 'premium' ? 'negro' : 'dark'}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
+    else if (u) cta = `<button class="btn block ${CTA[p.id]}" type="button" data-act="set-plan" data-plan="${p.id}"><span>Probar ${p.name} en la demo</span><i class="chip">${icon('arrow', 15)}</i></button>`;
+    else cta = p.id === 'gratis' ? linkBtn('Entrar gratis', '#alta', 'block') : `<a class="btn block ${CTA[p.id]}" href="#alta"><span>Entrar gratis mientras llega</span><i class="chip">${icon('arrow', 15)}</i></a>`;
     return `<article class="plan ${p.id} ${p.id === 'gratis' ? 'neo' : ''}${p.pronto ? ' pronto' : ''}">
-        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><h3>${p.lema}</h3>${p.sub ? `<p class="pl-s">${p.sub}</p>` : ''}${p.id === 'vip' ? '<img class="pl-a" src="img/web/alex-senala.webp" width="640" height="831" alt="" loading="lazy">' : ''}</header>
+        ${p.id === 'vip' ? `<p class="pl-top">${icon('crown', 16)}La mejor opción</p>` : ''}${p.id === 'total' ? '<figure class="pl-f"><img src="img/web/alex-basis.webp" width="900" height="978" alt="El avatar de Alex Castells abrazado a BASIS, la IA para constructores" loading="lazy"></figure>' : ''}
+        <header><p class="pl-n"><b>${p.name}${p.id === 'vip' ? icon('crown', 18) : ''}</b><span>${p.estado}</span></p><p class="pl-m">El mejor para <b>${p.mejor}</b></p><h3>${p.id === 'total' ? conBasis(p.lema) : p.lema}</h3>${p.sub ? `<p class="pl-s">${p.sub}</p>` : ''}${p.id === 'vip' ? '<img class="pl-a" src="img/web/alex-senala.webp" width="640" height="831" alt="" loading="lazy">' : ''}</header>
         <div class="pl-b"><p>${conBasis(p.intro)}</p>
           <ul>${p.caja.map(([i, t, x]) => `<li><i>${typeof i === 'number' ? i : icon(i, 20)}</i><span><b>${t}</b>${x}</span></li>`).join('')}</ul></div>
-        <div class="pl-l"><p>${p.base}</p><ul>${p.perks.map(([t, x]) => `<li>${icon('check', 16)}<span><b>${t}</b> ${x}</span></li>`).join('')}</ul></div>
+        <div class="pl-l">${p.base ? `<p>${p.base}</p>` : ''}<ul>${p.perks.map(([t, x]) => `<li>${icon('check', 16)}<span><b>${t}</b> ${x}</span></li>`).join('')}</ul></div>
         ${cta}
       </article>`;
   }).join('');
@@ -422,23 +425,33 @@ function plansSection(onLanding) {
     <div class="wrap">
       <header class="sec-h">
         <h2>El club te busca clientes. <mark>Tú haces la obra.</mark></h2>
-        <p class="lead">Hoy entras gratis. Premium y VIP llegan pronto, y te avisamos cuando abran.</p>
+        <p class="lead">Hoy entras gratis. Los demás planes llegan pronto, y te avisamos cuando abran.</p>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Premium y VIP todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Premium, VIP y Total todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
 
+/** Cómo se reparte un cliente, y cómo se gana el turno quien no paga. */
+const reparto = () => `<section class="sec tight" id="reparto">
+    <div class="wrap">
+      <header class="sec-h"><h2>Así se reparte <mark>un cliente</mark></h2></header>
+      <ol class="rep">${REPARTO.map(([i, t, x, p], n) => `<li class="${p || (n === REPARTO.length - 1 ? 'fin' : '')}"><i>${icon(i, 22)}</i><b>${t}</b><span>${x}</span></li>`).join('')}</ol>
+      <div class="gana neo"><div><h3>¿Estás en Gratis? <mark>Gánate el turno.</mark></h3><p>Ayudar en el club da trofeos. Con 100 entras 30 días a recibir clientes, sin pagar.</p></div>${comoSumar()}</div>
+    </div>
+  </section>`;
+
 export function planes() {
   const cell = (ok, plan) => (ok ? `<td class="yes">${icon('check', 17)}<em aria-hidden="true">${plan}</em><span class="sr">Incluido</span></td>` : `<td class="no">${icon('lock', 15)}<em aria-hidden="true">${plan}</em><span class="sr">No incluido</span></td>`);
-  const rows = COMPARA.map(([t, l, nota]) => `<tr><th scope="row"><span>${t}${nota ? `<small>Con ${conBasis(nota)}</small>` : ''}</span></th>${cell(l < 1, 'Gratis')}${cell(l < 2, 'Premium')}${cell(true, 'VIP')}</tr>`).join('');
+  const rows = COMPARA.map(([t, l, nota, gratis]) => `<tr><th scope="row"><span>${t}${nota ? `<small>Con ${conBasis(nota)}</small>` : ''}</span></th>${gratis ? `<td class="yes pt"><b>${gratis}</b><em aria-hidden="true">Gratis, con </em></td>` : cell(l < 1, 'Gratis')}${cell(l < 2, 'Premium')}${cell(l < 3, 'VIP')}${cell(true, 'Total')}</tr>`).join('');
   return `${plansSection(false)}
+  ${reparto()}
   <section class="sec tight">
     <div class="wrap">
       <header class="sec-h"><h2>Qué entra en <mark>cada plan</mark></h2></header>
       <div class="neo matrix-box"><table class="matrix">
-        <thead><tr><th scope="col">Lo que tienes</th><th scope="col">${planTag('gratis')}</th><th scope="col">${planTag('premium')}</th><th scope="col">${planTag('vip')}</th></tr></thead>
+        <thead><tr><th scope="col">Lo que tienes</th><th scope="col">${planTag('gratis')}</th><th scope="col">${planTag('premium')}</th><th scope="col">${planTag('vip')}</th><th scope="col">${planTag('total')}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </div>
@@ -1068,8 +1081,8 @@ function notFound(title, href, label) {
 /* =========================================================
    Comunidad
    ========================================================= */
-export const author = (id) => (id === 'club' ? { id: 'club', name: 'El Club del Constructor', club: true } : company(id) || { id, name: 'Socio del club' });
-export const authorAvatar = (a, cls = 'sm') => (a.club ? `<span class="avatar ${cls} club">${emblem(24)}</span>` : avatar(a, cls));
+export const author = (id) => (id === 'asistente' ? { id, name: 'Asistente de Alex', ia: true } : id === 'club' ? { id: 'club', name: 'El Club del Constructor', club: true } : company(id) || { id, name: 'Socio del club' });
+export const authorAvatar = (a, cls = 'sm') => (a.ia ? `<span class="avatar ${cls} de-ia"><img src="img/web/alex-ia.webp" width="200" height="200" alt=""></span>` : a.club ? `<span class="avatar ${cls} club">${emblem(24)}</span>` : avatar(a, cls));
 const cat = (id) => CATS.find((c) => c.id === id) || CATS[0];
 
 export function postCard(p) {
@@ -1079,7 +1092,7 @@ export function postCard(p) {
   const liked = p.likes.includes(u.id);
   const name = a.club || !company(a.id) ? `<b>${esc(a.name)}</b>` : `<a href="#socio-${a.id}"><b>${esc(a.name)}</b></a>`;
   return `<article class="post neo" id="post-${p.id}">
-      <header>${authorAvatar(a, 'md')}<div>${name}<small>${a.club ? 'Equipo del club' : esc(a.zona || '')} · ${ago(p.date)}</small></div><span class="tag">${icon(c.icon, 14)}${c.tag}</span></header>
+      <header>${authorAvatar(a, 'md')}<div><span class="qn">${name}${chapa(p.by)}</span><small>${a.club ? 'Equipo del club' : esc(a.zona || '')} · ${ago(p.date)}</small></div><span class="tag">${icon(c.icon, 14)}${c.tag}</span></header>
       <p class="about">${esc(p.text)}</p>
       ${fotosDe(p).length ? `<div class="p-fotos n${fotosDe(p).length}">${fotosDe(p).map((f, i) => `<button type="button" data-act="ver-foto" data-id="${p.id}" data-i="${i}" aria-label="Ver la foto ${i + 1}"><img src="${f}" alt="Foto ${i + 1} de ${esc(a.name)}" loading="lazy"></button>`).join('')}</div>` : ''}
       <footer>
@@ -1087,7 +1100,8 @@ export function postCard(p) {
         <span class="cc">${icon('chat', 16)}${p.comments.length} ${p.comments.length === 1 ? 'respuesta' : 'respuestas'}</span>
         ${p.by === u.id || (R() && esStaff()) ? `<button type="button" class="p-x" data-act="borrar-post" data-id="${p.id}" aria-label="Borrar esta publicación">${icon('trash', 16)}</button>` : ''}
       </footer>
-      ${p.comments.length ? `<ul class="comments">${p.comments.map((m) => { const ma = author(m.by); return `<li>${authorAvatar(ma, 'xs')}<div><b>${esc(ma.name)}</b><small>${ago(m.date)}</small><p>${esc(m.text)}</p></div></li>`; }).join('')}</ul>` : ''}
+      ${p.comments.length ? `<ul class="comments">${p.comments.map((m) => { const ma = author(m.by); return `<li>${authorAvatar(ma, 'xs')}<div><b>${esc(ma.name)}${ma.ia ? '<abbr class="ia" title="Contesta una inteligencia artificial">IA</abbr>' : ''}</b>${chapa(m.by)}<small>${ago(m.date)}</small>${m.id && R() && (m.by === u.id || esStaff()) ? `<button type="button" class="c-x" data-act="borrar-com" data-post="${p.id}" data-id="${m.id}" aria-label="Borrar esta respuesta">${icon('trash', 14)}</button>` : ''}<p>${esc(m.text)}</p></div></li>`; }).join('')}</ul>` : ''}
+      ${soyAlex() ? nube.admin.respuestas.filter((r) => r.post === p.id).map((r) => `<div class="va-ia">${authorAvatar(author('asistente'), 'xs')}<div><p><b>Tu asistente va a contestar</b> sobre las ${new Date(new Date(r.sale).getTime() + 6e4).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}, si no contestas tú antes.</p><blockquote>${esc(r.texto)}</blockquote><div class="row"><button class="btn line sm" type="button" data-act="foro-ia" data-que="cancelar" data-id="${esc(r.id)}"><span>Que no conteste</span></button><button class="btn sm" type="button" data-act="foro-ia" data-que="ya" data-id="${esc(r.id)}"><span>Enviar ya</span></button></div></div></div>`).join('') : ''}
       <form class="reply" data-form="comment" data-id="${p.id}" novalidate>
         <label class="sr" for="cm-${p.id}">Responder a ${esc(a.name)}</label>
         <input id="cm-${p.id}" name="text" type="text" maxlength="400" placeholder="Responder…" autocomplete="off" required>
@@ -1171,16 +1185,6 @@ function bienvenida(u) {
   </section>`;
 }
 
-/** Quien más responde a los demás en el último mes. Solo sale cuando hay al menos tres. */
-function ayudan() {
-  const desde = new Date(Date.now() - 30 * 864e5).toISOString();
-  const n = {};
-  state.posts.forEach((p) => p.comments.forEach((c) => { if (c.by !== p.by && c.date > desde && company(c.by)) n[c.by] = (n[c.by] || 0) + 1; }));
-  const l = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  if (l.length < 3) return '';
-  return `<div class="neo block"><h2>Quién más ayuda</h2><p class="hint">Respuestas a otros en el último mes.</p><ul class="ayudan">${l.map(([id, k]) => `<li><a href="#socio-${id}">${avatar(company(id), 'xs')}<b>${esc(company(id).name)}</b><em>${k}</em></a></li>`).join('')}</ul></div>`;
-}
-
 export function comunidad(f, fotos = [], elegida) {
   const u = me();
   const chips = [{ id: '', name: 'Todo', icon: 'grid' }, OTROS.trabajos, ...CATS.slice(0, -1), OTROS.reuniones, CATS[CATS.length - 1]].map((c) => {
@@ -1198,6 +1202,7 @@ export function comunidad(f, fotos = [], elegida) {
       <div class="feed-grid">
         <div class="feed-main">
           ${bienvenida(u)}
+          ${tiraPuntos()}
           <form class="neo block composer" data-form="post" novalidate>
             <div class="c-top">${avatar(u, 'md')}
               <div class="f"><label class="sr" for="co-text">Escribe a la comunidad</label><textarea id="co-text" name="text" rows="3" maxlength="900" placeholder="${esc(pide(actual))}" required></textarea></div></div>
@@ -1214,6 +1219,7 @@ export function comunidad(f, fotos = [], elegida) {
           <div id="results" class="feed">${feed(f)}</div>
         </div>
         <aside class="feed-side">
+          ${tarjetaRanking()}
           <div class="neo block dentro">
             <h2>${socios.length === 1 ? '1 socio dentro' : `${socios.length} socios dentro`}</h2>
             ${socios.length ? `<div class="caras">${socios.slice(0, 10).map((c) => `<a href="#socio-${c.id}" title="${esc(c.name)}" aria-label="${esc(c.name)}">${avatar(c, 'sm')}</a>`).join('')}</div>` : '<p class="hint">Los primeros están a punto de entrar.</p>'}
@@ -1221,7 +1227,6 @@ export function comunidad(f, fotos = [], elegida) {
           </div>
           <div class="neo block prox-c"><h2>Próxima reunión</h2>${prox ? `<p>${G.resumen(prox)}</p><button class="btn line sm" type="button" data-act="ev-ver" data-id="${prox.id}"><span>Ver y apuntarme</span></button>`
             : G.convoca() ? '<p class="hint">No hay ninguna. Un café es un buen comienzo.</p><button class="btn line sm" type="button" data-act="ev-nuevo"><span>Convocar una</span></button>' : '<p class="hint">No hay ninguna todavía. Cuando el club convoque una, sale aquí.</p>'}</div>
-          ${ayudan()}
           <div class="neo block norms">
             <h2>${icon('shield', 19)}Aquí se viene a sumar</h2>
             <ol>${norms}</ol>
@@ -1276,8 +1281,8 @@ export function clientes() {
     ? `<div class="gate premium">
         <div class="glow" aria-hidden="true"><i></i><i></i></div>
         <span class="ic">${icon('lock', 26)}</span>
-        <div><h2>Las solicitudes de clientes son del plan ${planTag('premium')}</h2>
-          <p>El club elige una sola empresa para cada cliente. Si te toca, no compites con nadie.</p></div>
+        <div><h2>Para ver estos clientes necesitas ${planTag('premium')} o 100 trofeos</h2>
+          <p>El club elige una sola empresa para cada cliente. Si te toca, no compites con nadie. Los trofeos se ganan ayudando en la comunidad.</p></div>
         ${linkBtn('Ver planes', '#planes', 'lg negro')}
       </div>`
     : `<ul class="tiles three">
@@ -1289,13 +1294,13 @@ export function clientes() {
     <div class="wrap">
       <header class="page-h"><div><h1>Clientes que piden presupuesto</h1>
         <p class="sub">Llegan al club por la web. Apúntate a los que te interesen: el club elige una empresa para cada uno.</p></div>
-        ${mine && lvl < 1 ? '' : planTag(lvl === 2 ? 'vip' : 'premium')}</header>
+        ${mine && lvl < 1 ? '' : mine && lvl && nivelPlan(u) < 1 ? '<span class="ptag premium">Turno ganado</span>' : planTag(nivelPlan(u) >= 2 ? u.plan : 'premium')}</header>
       ${mine && lvl < 1 ? '' : gate}
       ${R() && !list.length && nube.solicitudes.cargando ? '<p class="note" role="status">Mirando si hay clientes para ti…</p>' : ''}
       ${R() && nube.solicitudes.fallo ? `<div class="aviso-red" role="alert"><p><b>No hemos podido traer tus clientes.</b> Parece la conexión. No se ha perdido nada.</p>${btn('Volver a probar', 'data-act="recargar-clientes"', 'sm')}</div>` : ''}
       <div class="grid reqs">${list.map(reqCard).join('')}</div>
       ${mine && lvl < 1 ? `<div class="tras">${gate}</div>` : ''}
-      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. El club elige una empresa para cada cliente.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
+      <p class="note">${R() ? 'Los VIP las ven 48 horas antes que el resto. Después, Premium y quien tiene 100 trofeos. El club elige una empresa para cada cliente.' : 'Solicitudes de ejemplo. Los VIP las ven 48 horas antes que el resto.'}</p>
       ${publicidad(false)}
     </div>
   </section>`;

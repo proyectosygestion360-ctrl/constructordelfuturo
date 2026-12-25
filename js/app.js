@@ -7,11 +7,12 @@ import * as C from './cuenta.js';
 import * as L from './legal.js';
 import * as A from './admin.js';
 import * as S from './secretaria.js';
+import * as PU from './puntos.js';
 import * as N from './novedades.js';
 import * as P from './peticiones.js';
 import * as TR from './trato.js';
 import { toast, openModal, closeModal, readImage } from './ui.js';
-import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=47';
+import { startInicio, stopInicio, irA, pausaScroll } from './inicio.js?v=48';
 import { seleccion, volar } from './escenas.js';
 import { startPanel, stopPanel, startBarra, repintarBarra } from './panel.js';
 import * as T from './tablero.js';
@@ -47,7 +48,7 @@ const LEGAL = ['aviso-legal', 'privacidad', 'cookies', 'condiciones'];
 const PUBLIC = ['confirmar', 'correo', 'cartas', 'inicio', 'decalogo', 'razones', 'planes', 'alta', 'entrar', ...LEGAL];
 // Pantallas del equipo del club (administrador y moderador).
 const EQUIPO = ['asistente', 'altas', 'medidas', 'registro', 'directorio'];
-const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
+const SIMPLE = [...PUBLIC, ...EQUIPO, 'mis-datos', 'admin', 'panel', 'calendario', 'reuniones', 'comunidad', 'ranking', 'socios', 'trabajos', 'obras', 'publicar', 'clientes', 'mensajes', 'mi-ficha', 'mi-web'];
 const R = () => modo.real;
 const staff = () => ['admin', 'moderador'].includes(nube.rol);
 
@@ -134,6 +135,7 @@ function render() {
     panel: () => T.panel(),
     calendario: () => G.calendario(),
     reuniones: () => G.reuniones(),
+    ranking: () => PU.ranking(),
     comunidad: () => V.comunidad(filters.posts, postFotos, drafts['co-cat']),
     socios: () => (club ? A.socios() : V.socios(filters.socios)),
     directorio: () => V.socios(filters.socios),
@@ -238,7 +240,7 @@ function conTira(html, route) {
 function titleFor(r) {
   const base = 'El Club del Constructor';
   const t = {
-    decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', socios: 'Socios',
+    decalogo: 'Decálogo', razones: '30 razones', planes: 'Planes', alta: 'Entrar al club', panel: 'Inicio', calendario: 'Calendario', reuniones: 'Reuniones', comunidad: 'Comunidad', ranking: 'Ranking', socios: 'Socios',
     trabajos: 'Trabajos', obras: 'Mis obras', contrato: 'Contrato', publicar: 'Subir un trabajo', clientes: 'Solicitudes de clientes', mensajes: 'Mensajes', chat: 'Mensajes', 'mi-ficha': 'Mi ficha', 'mi-web': 'Mi página web',
     entrar: 'Entrar', 'mis-datos': 'Mis datos', altas: 'Altas', asistente: 'Asistente', confirmar: 'Confirma tu alta', correo: 'Confirma tu correo', cartas: 'Las cartas de Alex', registro: 'Cambios', directorio: 'Socios', 'aviso-legal': 'Aviso legal', privacidad: 'Política de privacidad',
     cookies: 'Política de cookies', condiciones: 'Condiciones de uso',
@@ -682,6 +684,8 @@ const actions = {
     refreshResults('jobs');
   },
 
+  'ver-ranking'(el) { PU.verRanking(!!el.dataset.siempre); render(); },
+
   'post-cat'(el) {
     filters.posts.cat = el.dataset.cat;
     el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
@@ -750,6 +754,15 @@ const actions = {
     if (!p) return;
     openModal(`<div class="post-m">${V.postCard(p)}</div>`, { mid: true });
     if ('escribe' in el.dataset) setTimeout(() => $('.post-m .reply input')?.focus({ preventScroll: true }), 60);
+  },
+
+  async 'foro-ia'(el) {
+    const r = await servidor(() => acc.respuestaForo(el.dataset.id, el.dataset.que), { el });
+    if (r) toast(el.dataset.que === 'cancelar' ? 'Vale, no contesta.' : r.queda === 'salio' ? 'Ya está contestado.' : 'No ha hecho falta: ya habías contestado.');
+  },
+  async 'borrar-com'(el) {
+    if (!confirm('¿Borras esta respuesta?')) return;
+    if (await servidor(async () => { await acc.borrarComentario(el.dataset.post, el.dataset.id); return true; }, { el })) toast('Borrada.');
   },
 
   async 'borrar-post'(el) {

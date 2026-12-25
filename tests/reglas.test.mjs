@@ -269,3 +269,15 @@ test('las medidas del club solo las lee Alex y no las escribe nadie desde la web
   await assertFails(getDocs(collection(jefe, 'cola')));
   await assertFails(updateDoc(doc(ana, 'socios/ana'), { verificado: true }));
 });
+
+test('puntos y respuestas del asistente: cada uno lee los suyos y nadie los escribe desde el navegador', async () => {
+  await env.withSecurityRulesDisabled(async (c) => { const d = c.firestore(); await setDoc(doc(d, 'puntos/ana'), { saldo: 10 }); await setDoc(doc(d, 'ranking/club'), { l: {} }); await setDoc(doc(d, 'respuestas/r1'), { estado: 'esperando' }); });
+  await assertSucceeds(getDoc(doc(persona('ana'), 'ranking/club'))); await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'ranking/club'))); await assertFails(setDoc(doc(persona('ana'), 'ranking/club'), { l: {} }));
+  await assertSucceeds(getDoc(doc(persona('ana'), 'puntos/ana')));
+  await assertFails(getDoc(doc(persona('otra'), 'puntos/ana')));
+  await assertSucceeds(getDocs(collection(persona('jefa', 'admin'), 'puntos')));
+  await assertSucceeds(getDocs(query(collection(persona('jefa', 'admin'), 'respuestas'), where('estado', '==', 'esperando'))));
+  for (const p of [persona('ana'), persona('jefa', 'admin')]) await assertFails(setDoc(doc(p, 'puntos/ana'), { saldo: 100 }));
+  for (const p of [anonimo(), persona('ana'), persona('m', 'moderador')]) await assertFails(getDoc(doc(p, 'respuestas/r1')));
+  await assertFails(updateDoc(doc(persona('jefa', 'admin'), 'respuestas/r1'), { estado: 'cancelada' }));
+});

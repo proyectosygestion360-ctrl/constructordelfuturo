@@ -92,7 +92,7 @@ const PC = [
   ['¿Cuánto cuesta entrar?', 'Nada. Entrar es gratis.'],
   ['Soy autónomo y trabajo solo. ¿Puedo entrar?', 'Sí. El club es para empresas y para autónomos de la construcción que trabajan en Mallorca.'],
   ['¿Qué me pedís para entrar?', 'Cuatro preguntas sobre ti y tu oficio, y tu firma en las 10 normas del club. Se hace desde el móvil.'],
-  ['¿El club me pasa clientes?', 'Hoy, gratis, puedes coger la obra que otro socio no puede hacer. Los planes Premium y VIP, para recibir clientes que piden presupuesto al club, llegan pronto.'],
+  ['¿El club me pasa clientes?', 'Hoy, gratis, puedes coger la obra que otro socio no puede hacer. Y si ayudas a otros socios juntas trofeos: con 100 entras 30 días en el turno de clientes del club. Los planes de pago, para estar siempre en el turno, llegan pronto.'],
   ['¿Tengo que pagar comisión?', 'En los trabajos que pasa un socio, las condiciones se dicen antes de que aceptes. Tú decides si te interesa.'],
 ];
 guarda('constructores', marco({
@@ -106,7 +106,7 @@ guarda('constructores', marco({
 <section class="s suena"><div class="w"><h2>¿Te <b>suena</b>?</h2><ul><li>Dices «no puedo» y ese cliente se va con otro.</li><li>Un mes no das abasto y al siguiente estás parado.</li><li>Te piden un oficio que no haces y no sabes a quién llamar.</li></ul>
   <div class="filtro"><img src="/img/web/club-cuadrilla-2.webp" alt="Cuadrilla con chaleco y casco en una calle de pueblo de Mallorca" loading="lazy" width="1360" height="768"><div><h3>Solos no damos abasto. <b>Juntos, sí.</b></h3><p>Dentro tienes la lista de socios por oficio, los trabajos que se pasan y un sitio para preguntar.</p><a class="lk" href="/#decalogo">Leer las 10 normas ${i('flecha', 17)}</a></div></div></div></section>
 <section class="s"><div class="w"><h2>Para <b>todos los oficios</b></h2><ul class="go">${OFICIOS.map((o) => `<li>${o}</li>`).join('')}</ul></div></section>
-<section class="s junto"><div class="w gv"><div><h2>Y lo que <b>viene</b></h2><p class="gs">Clientes ya filtrados. Presupuestos con IA y tu propio libro de precios. Y la gestión de tus obras con IA.</p><p class="gb">Con <a href="https://iabasis.com"><img src="/img/web/basis-cabeza.webp" alt="" width="31" height="34">BASIS</a>, la IA para constructores. <span>Próximamente</span></p></div><img src="/img/web/alex-senala.webp" alt="Alex Castells, en dibujo 3D, con casco y señalando" loading="lazy" width="640" height="831"></div></section>
+<section class="s junto"><div class="w gv"><div><h2>Y lo que <b>viene</b></h2><p class="gs">Clientes ya filtrados. Presupuestos con IA y tu propio libro de precios. Y la gestión de tus obras con IA.</p><p class="gb">Con <a class="basis" href="https://iabasis.com"><img src="/img/web/basis-claro.webp" alt="BASIS" width="103" height="26"></a>, la IA para constructores. <span>Próximamente</span></p></div><img src="/img/web/alex-senala.webp" alt="Alex Castells, en dibujo 3D, con casco y señalando" loading="lazy" width="640" height="831"></div></section>
 <section class="s gz"><div class="w"><h2>Tres de las <b>10 normas</b></h2><ol>${[2, 5, 9].map((n) => `<li><h3>${DECALOGO[n][0].replace(/\.$/, '')}</h3><p>${DECALOGO[n][1]}</p></li>`).join('')}</ol></div></section>
 ${faq(PC)}
 ${cierre({ para: 'constructor' })}

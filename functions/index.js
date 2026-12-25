@@ -11,13 +11,14 @@ import { getStorage } from 'firebase-admin/storage';
 import { createHash } from 'node:crypto';
 import { db, auth, admins, conCorreo, ahora, sesion, verificada, staff, admin, texto, opcional, correo, deLista, orden, auditar, correosDe, correosStaff, limitar } from './base.js';
 import { WEB_URL, enviar, plantilla, esc, NO_SALE, sinCupo } from './correo.js';
-import { GREMIOS, ZONAS, HORAS_VIP, PLANES } from './club.js';
+import { GREMIOS, ZONAS, HORAS_VIP, PLANES, PRIMEROS } from './club.js';
 import { marcarCharla } from './charlas.js';
 import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
 import { sitio, alEntrar } from './medidas.js';
 import { HACER, pedir, socioActivo } from './aprobaciones.js';
+import { suma, restar, planCon, fueraDelRanking } from './puntos.js';
 
 export { proponerContrato, verContrato, responderContrato, firmarContrato, avanzarContrato, descargarContrato } from './contratos.js';
 export { hablar, contestarDuda, mandarDuda, filtrarCliente } from './asistente.js';
@@ -29,6 +30,7 @@ export { mandarCartas, cartas } from './cartas.js';
 export { proponer, revisarPeticion, decidirPeticion, retirarPeticion } from './aprobaciones.js';
 export { cambiarConversacion, avisarMensaje } from './conversaciones.js';
 export { apuntar, recordar, repartirCorreos } from './medidas.js';
+export { contestarPublicacion, contestarComentario, sacarRespuestas, respuestaForo } from './foro.js';
 
 // ── Sesión y altas ──────────────────────────────────────────────────────
 
@@ -175,16 +177,16 @@ export const cambiarRol = onCall(async (req) => {
 export const pedirPlan = onCall(conCorreo, async (req) => {
   const a = verificada(req);
   if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
-  const plan = deLista(req.data?.plan, ['premium', 'vip'], 'plan');
+  const plan = deLista(req.data?.plan, ['premium', 'vip', 'total'], 'plan'), nombrePlan = { premium: 'Premium', vip: 'VIP', total: 'Total' }[plan];
   const socio = (await db.doc(`socios/${a.uid}`).get()).data() || {};
   await db.doc(`usuarios/${a.uid}`).update({ planPedido: { plan, cuando: ahora() } });
   await auditar(a.uid, 'pedir-plan', { plan });
   await correosStaff().then((to) => enviar({
     a: to,
-    asunto: `${socio.nombre || a.token.email} quiere el plan ${plan === 'vip' ? 'VIP' : 'Premium'}`,
+    asunto: `${socio.nombre || a.token.email} quiere el plan ${nombrePlan}`,
     html: plantilla({
       titulo: 'Petición de plan',
-      parrafos: [`<b>${esc(socio.nombre || '')}</b> (${esc(a.token.email)}) pide el plan <b>${plan === 'vip' ? 'VIP' : 'Premium'}</b>.`,
+      parrafos: [`<b>${esc(socio.nombre || '')}</b> (${esc(a.token.email)}) pide el plan <b>${nombrePlan}</b>.`,
         'Cuando esté hecho el cobro, actívalo desde el panel de administración.'],
       boton: { texto: 'Abrir administración', url: `${WEB_URL.value()}/#admin` },
     }),
@@ -285,7 +287,7 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
   await auditar(a.uid, 'publicar-solicitud', { id: ref.id });
 
   const { gremio, zona, descripcion } = snap.data().obra;
-  const vip = await db.collection('socios').where('estado', '==', 'activo').where('plan', '==', 'vip').where('gremios', 'array-contains', gremio).get();
+  const vip = await db.collection('socios').where('estado', '==', 'activo').where('plan', 'in', PRIMEROS).where('gremios', 'array-contains', gremio).get();
   const avisados = vip.docs.map((d) => d.id);
   const prefs = await Promise.all(avisados.map((u) => db.doc(`usuarios/${u}`).get()));
   const quieren = avisados.filter((_, i) => prefs[i].data()?.avisos?.solicitudes !== false);
@@ -305,12 +307,12 @@ export const publicarSolicitud = onCall(conCorreo, async (req) => {
 /**
  * Solicitudes que este socio puede ver según su plan.
  * VIP: todas las publicadas. Premium: las que llevan más de 48 h (y un aviso de las que vienen).
- * Gratis: solo cuántas hay. La empresa que elige el club recibe además el contacto.
+ * Gratis: solo cuántas hay, salvo que haya ganado el turno con sus puntos: entonces, como Premium. La empresa que elige el club recibe además el contacto.
  */
 export const verSolicitudes = onCall(async (req) => {
   const a = verificada(req);
   if (!['socio', 'moderador', 'admin'].includes(a.token.rol)) throw new HttpsError('permission-denied', 'Solo para socios del club.');
-  const plan = a.token.plan || 'gratis';
+  const plan = await planCon(a);
   const snap = await db.collection('solicitudes').where('estado', 'in', ['publicada', 'completa'])
     .orderBy('publicadaEn', 'desc').limit(60).get();
   const ahoraMs = Date.now();
@@ -320,7 +322,7 @@ export const verSolicitudes = onCall(async (req) => {
     const s = d.data();
     const horas = (ahoraMs - s.publicadaEn.toMillis()) / 36e5;
     const mia = s.tomadaPor.includes(a.uid); // la ha cogido, o el club se la ha pasado
-    const visible = mia || plan === 'vip' || (plan === 'premium' && horas >= HORAS_VIP);
+    const visible = mia || PRIMEROS.includes(plan) || (plan === 'premium' && horas >= HORAS_VIP);
     if (s.estado === 'completa' && !mia) continue; // ya tiene empresa
     const base = { id: d.id, gremio: s.obra.gremio, zona: s.obra.zona, publicadaEn: s.publicadaEn.toDate().toISOString(),
       apuntado: (s.interesados || []).includes(a.uid), contrato: mia ? s.contrato || null : null, ...(mia && s.directa ? { directa: true } : {}) };
@@ -340,13 +342,13 @@ export const verSolicitudes = onCall(async (req) => {
 });
 
 /**
- * Un socio Premium o VIP dice que le interesa un cliente. No recibe sus datos:
+ * Un socio Premium, VIP o con el turno ganado por ayudar dice que le interesa un cliente. No recibe sus datos:
  * el club mira quién se ha apuntado y elige una sola empresa (repartirSolicitud).
  */
 export const interesaSolicitud = onCall(async (req) => {
   const a = verificada(req);
-  const plan = a.token.plan;
-  if (!['premium', 'vip'].includes(plan)) throw new HttpsError('permission-denied', 'Las solicitudes de clientes son para Premium y VIP.');
+  const plan = await planCon(a);
+  if (plan === 'gratis') throw new HttpsError('permission-denied', 'Para apuntarte a clientes necesitas Premium, VIP o 100 trofeos.');
   const socio = await db.doc(`socios/${a.uid}`).get();
   if (socio.data()?.estado !== 'activo') throw new HttpsError('failed-precondition', 'Tu ficha tiene que estar aprobada.');
   const ref = db.doc(`solicitudes/${texto(req.data?.id, 'solicitud', { max: 64 })}`);
@@ -460,6 +462,7 @@ export const borrarTrabajo = onCall(conCorreo, async (req) => {
   if (!t) throw new HttpsError('not-found', 'Ese trabajo ya no está.');
   await anularSiEstaAMedias(`t_${id}`);
   await db.recursiveDelete(ref); // con lo que mandó cada interesado
+  if (t.estado === 'abierto') await restar(t.autor, 'pasar', id);
   // Lo que esperaba su visto bueno sobre este trabajo ya no tiene sentido.
   const esperan = (await db.collection('aprobaciones').where('estado', '==', 'pendiente').get()).docs
     .filter((d) => ['oferta', 'valoracion'].includes(d.data().tipo) && [d.data().datos?.trabajo, d.data().datos?.id].includes(id));
@@ -498,6 +501,7 @@ HACER.valoracion = async (uid, { id, para, estrellas, comentario }) => {
     tx.set(valRef, { de: uid, trabajo: id, estrellas, texto: comentario, creado: ahora() });
     tx.update(socioRef, { valoracion, orden: orden(s.plan || 'gratis', valoracion) });
   });
+  if (estrellas === 5) await suma(para, 'estrellas', `${id}_${uid}`);
   return { id };
 };
 
@@ -629,13 +633,18 @@ const contar = (campo, n) => (e) => db.doc(`foro/${e.params.id}`).update({ [camp
 export const likeSuma = onDocumentCreated('foro/{id}/likes/{uid}', contar('likes', 1));
 export const likeResta = onDocumentDeleted('foro/{id}/likes/{uid}', contar('likes', -1));
 export const comentarioSuma = onDocumentCreated('foro/{id}/comentarios/{c}', contar('comentarios', 1));
-export const comentarioResta = onDocumentDeleted('foro/{id}/comentarios/{c}', contar('comentarios', -1));
+export const comentarioResta = onDocumentDeleted('foro/{id}/comentarios/{c}', async (e) => {
+  await contar('comentarios', -1)(e);
+  const c = e.data?.data();
+  if (c?.autor) await restar(c.autor, 'ayudar', e.params.id);
+});
 
 /** Al borrar una publicación se van también sus respuestas, sus «buen trabajo» y sus fotos. */
 export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
   const id = e.params.id;
   await db.recursiveDelete(db.doc(`foro/${id}`));
   const autor = e.data?.data()?.autor;
+  if (autor) await restar(autor, 'obra', id);
   if (autor) await getStorage().bucket().deleteFiles({ prefix: `foro/${autor}/${id}` }).catch(() => null);
 });
 
@@ -645,7 +654,7 @@ export const publicacionBorrada = onDocumentDeleted('foro/{id}', async (e) => {
 export const exportarMisDatos = onCall(async (req) => {
   const a = sesion(req);
   const json = (snap) => snap.docs.map((d) => ({ id: d.id, ...limpiarProfundo(d.data()) }));
-  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, paginas, dudas, peticiones, revisiones] = await Promise.all([
+  const [usuario, socio, foro, trabajos, conv, agenda, invitaciones, contratos, paginas, dudas, peticiones, revisiones, puntos, apuntes] = await Promise.all([
     db.doc(`usuarios/${a.uid}`).get(),
     db.doc(`socios/${a.uid}`).get(),
     db.collection('foro').where('autor', '==', a.uid).get(),
@@ -658,6 +667,8 @@ export const exportarMisDatos = onCall(async (req) => {
     a.token.email_verified ? db.collection('dudas').where('email', '==', a.token.email).get() : { docs: [] },
     db.collection('aprobaciones').where('autor', '==', a.uid).get(),
     db.collection('revisiones').where('autor', '==', a.uid).get(),
+    db.doc(`puntos/${a.uid}`).get(),
+    db.collection(`puntos/${a.uid}/apuntes`).get(),
   ]);
   const mensajes = [];
   for (const c of conv.docs) {
@@ -669,6 +680,7 @@ export const exportarMisDatos = onCall(async (req) => {
     cuenta: { uid: a.uid, email: a.token.email },
     usuario: usuario.exists ? limpiarProfundo(usuario.data()) : null,
     ficha: socio.exists ? limpiarProfundo(socio.data()) : null,
+    puntos: puntos.exists ? { ...limpiarProfundo(puntos.data()), apuntes: json(apuntes) } : null,
     publicaciones: json(foro),
     trabajos: json(trabajos),
     calendario: json(agenda),
@@ -721,7 +733,9 @@ export const borrarMiCuenta = onCall(conCorreo, async (req) => {
   });
   // Lo que dejó por el asistente de la web: sus dudas y su petición de alta.
   for (const c of ['dudas', 'altas']) (await db.collection(c).where('email', '==', email).get()).forEach((d) => writer.delete(d.ref));
-  for (const c of ['aprobaciones', 'revisiones']) (await db.collection(c).where('autor', '==', uid).get()).forEach((d) => writer.delete(d.ref));
+  await db.recursiveDelete(db.doc(`puntos/${uid}`));
+  await fueraDelRanking(uid);
+  for (const c of ['aprobaciones', 'revisiones', 'respuestas']) (await db.collection(c).where('autor', '==', uid).get()).forEach((d) => writer.delete(d.ref));
   (await paginasDe(uid)).forEach((d) => writer.delete(d.ref));
   writer.delete(db.doc(`socios/${uid}`));
   writer.delete(db.doc(`usuarios/${uid}`));

@@ -20,6 +20,7 @@ import { preguntar, calentar } from './gemini.js';
 import { quedaIA, tapar } from './asistente.js';
 import { REVISION, OFICIOS } from './saber.js';
 import { alex, juntar, abierta, nombreDe } from './conversaciones.js';
+import { suma, porPublicar, porContestar } from './puntos.js';
 import { leerTrato, enLetra, puedeHacerlo, entregar, comoSeAcordo } from './trabajos.js';
 
 /** Qué es cada petición: cómo se cuenta («Rosa quiere …»), y si al autor se le escribe cuando Alex la aprueba. */
@@ -373,17 +374,21 @@ export const proponer = onCall({ timeoutSeconds: 90, ...conCorreo }, async (req)
 
 HACER.publicacion = async (uid, { id, ...d }) => {
   await db.doc(`foro/${id}`).create({ autor: uid, ...d, creado: ahora(), likes: 0, comentarios: 0 });
+  const r = porPublicar(id, d);
+  if (r) await suma(uid, ...r);
   return { id };
 };
 HACER.comentario = async (uid, d) => {
   const p = db.doc(`foro/${d.post}`), x = (await p.get()).data();
   if (!x) throw new HttpsError('not-found', 'Esa publicación ya no está.');
   const { id } = await p.collection('comentarios').add({ autor: uid, post: d.post, texto: d.texto, creado: ahora() });
+  const r = porContestar(d.post, d.texto, x.autor, uid);
+  if (r) await suma(uid, ...r);
   await teContestan(x.autor, uid, d).catch((e) => logger.warn('Aviso de comentario', { error: String(e.message).slice(0, 200) }));
   return { id };
 };
 /** A quien publicó le llega un correo cuando le contestan. Si no ha vuelto a entrar desde el último, como mucho uno cada tres horas. */
-async function teContestan(autor, quien, { post, texto: t }) {
+export async function teContestan(autor, quien, { post, texto: t }, firma) {
   if (!autor || autor === quien) return;
   const freno = db.doc(`limites/contestan_${autor}`), u = (await db.doc(`usuarios/${autor}`).get()).data();
   if (!u?.email || u.avisos?.comunidad === false) return;
@@ -394,7 +399,7 @@ async function teContestan(autor, quien, { post, texto: t }) {
     return true;
   });
   if (!manda) return;
-  const nombre = await nombreDe(quien);
+  const nombre = firma || await nombreDe(quien);
   await enviar({ a: u.email, asunto: `${nombre} te ha contestado en la comunidad`, html: plantilla({ titulo: `${esc(nombre)} te ha contestado`, parrafos: [`«${esc(t.slice(0, 300))}${t.length > 300 ? '…' : ''}»`], boton: { texto: 'Verlo y contestar', url: `${WEB_URL.value()}/#comunidad` } }) });
 }
 /** Un trabajo nuevo en la comunidad: correo a los de ese oficio que llegan a ese municipio. */
@@ -410,6 +415,7 @@ async function avisarOficio(id, uid, d, menos) {
 HACER.trabajo = async (uid, { invitado, para, ...d }, por) => {
   const va = !para && invitado && invitado !== uid && (await db.doc(`socios/${invitado}`).get()).exists;
   const { id } = await db.collection('trabajos').add({ autor: uid, ...d, ...(va ? { invitado } : {}), estado: 'abierto', creado: ahora() });
+  await suma(uid, 'pasar', id);
   if (!para) await avisarOficio(id, uid, d, va ? invitado : '').catch((e) => logger.warn('Aviso de trabajo', { error: String(e.message).slice(0, 200) }));
   if (para) { await entregar(id, { para, porcentaje: d.porcentaje, porcentajeClub: d.porcentajeClub }, por); return { id }; }
   if (va) {

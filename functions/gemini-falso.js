@@ -22,6 +22,12 @@ function contesta(tarea, mensajes, antes) {
     if (sabe(t, /estafador/)) return { resumen: 'Se queja de otro socio.', motivo: 'Acusa a otro socio sin contar qué pasó.', consejo: 'mirar' };
     return { resumen: 'Todo se entiende.', motivo: 'Está claro y es de construcción.', consejo: 'aprobar' };
   }
+  if (tarea === 'foro') {
+    const t = mensajes.at(-1).t.toLowerCase(), ult = t.split('\n').findLast((x) => x.startsWith('- ')) || t;
+    if (sabe(ult, /gracias/) || sabe(t, /ia caída/)) return { contesta: false, respuesta: '' };
+    if (sabe(ult, /precio trampa/)) return { contesta: true, respuesta: 'Eso te sale por unos 900 €, ¿no?' };
+    return { contesta: true, respuesta: 'Bienvenido. Un baño antiguo siempre guarda alguna sorpresa detrás del azulejo. ¿Qué fue lo más difícil?' };
+  }
   if (tarea === 'filtro') {
     const t = mensajes.at(-1).t.toLowerCase();
     if (sabe(t, /ia caída/)) return null;

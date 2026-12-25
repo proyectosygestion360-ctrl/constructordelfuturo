@@ -4,6 +4,7 @@
 // Camino: propuesto → (cambios → propuesto) → aceptado (firma B) → firmado (firma A) → terminado.
 // Al firmar B, el texto queda cerrado con su huella. Si A lo toca después, la firma de B se anula y hay que volver a firmar.
 // El cliente no tiene cuenta: entra con un enlace secreto que solo le llega a su correo.
+import { suma } from './puntos.js';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -228,6 +229,8 @@ export const firmarContrato = onCall(conCorreo, async (req) => {
   await Promise.all([[c.a, c.b, enlaceSocio(ref.id)], [c.b, c.a, c.b.uid ? enlaceSocio(ref.id) : '']]
     .map(([a, otro, url]) => enviar({ urgente: true, a: a.email, asunto: `Contrato firmado: ${c.titulo}`, html: copia(otro.nombre, url), responderA: otro.email, adjuntos })));
   await auditar(quien, 'contrato-firmado', { id: ref.id, huella: c.huella });
+  // Un trabajo entre socios con el contrato firmado: puntos para quien lo pasó.
+  if (ref.id.startsWith('t_')) { const t = (await db.doc(`trabajos/${ref.id.slice(2)}`).get()).data(); if (t?.autor) await suma(t.autor, 'acuerdo', ref.id.slice(2)); }
   return { ok: true, estado: 'firmado' };
 });
 

@@ -18,11 +18,15 @@ export const DECALOGO = [
 
 export const HORAS_VIP = 48;
 
+/** Los que ven primero a los clientes del club. */
+export const PRIMEROS = ['vip', 'total'];
+
 // orden: cuánto suben en el directorio.
 export const PLANES = {
   gratis: { orden: 0 },
   premium: { orden: 1 },
   vip: { orden: 2 },
+  total: { orden: 3 },
 };
 
 export const GREMIOS = [

@@ -5,6 +5,7 @@
 // Si no la hay, sigue en modo demo con datos de ejemplo en el navegador.
 //
 // Las pantallas no cambian: este archivo rellena el mismo `state` que usa la demo.
+import { celebra, olvida } from './puntos.js';
 import { state, modo } from './store.js';
 import { conLoMio } from './peticiones.js';
 import { deDonde } from './medidas.js';
@@ -19,7 +20,9 @@ export const nube = {
   perfil: null,      // usuarios/{uid}: rol, plan, estado, decálogo
   rol: '',
   plan: 'gratis',
-  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, metricas: [], correos: null },
+  admin: { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, respuestas: [], puntos: {}, metricas: [], correos: null },
+  puntos: null,      // lo que ha sumado ayudando: { saldo, total, turnoHasta }
+  ranking: null,     // los trofeos de cada socio, para el ranking
   pildoras: [],      // los vídeos de Alex, en su orden
   peticiones: [],    // lo que he mandado y pasa por el asistente de Alex
   pagina: null,      // su página web, si la ha preparado: { slug, activa, frase, fondo, color }
@@ -101,8 +104,8 @@ async function sesion(u) {
   subs.forEach((f) => f()); subs = []; chats = new Set();
   raw = { equipo: [], socios: {}, valoraciones: [], trabajos: {}, ofertas: {}, foro: {}, likes: new Set(), comentarios: [], conv: {}, mensajes: {}, eventos: { todos: {}, mios: {}, invitado: {} }, contratos: [] };
   nube.user = u; nube.perfil = null; nube.rol = ''; nube.plan = 'gratis'; nube.pagina = null;
-  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, metricas: [], correos: null };
-  nube.peticiones = []; nube.pildoras = [];
+  nube.admin = { solicitudes: [], todas: [], usuarios: [], charlas: [], dudas: [], altas: [], auditoria: [], contactos: {}, peticiones: [], revisiones: {}, solo: {}, respuestas: [], puntos: {}, metricas: [], correos: null };
+  nube.peticiones = []; nube.pildoras = []; nube.puntos = null; nube.ranking = null; olvida();
   nube.solicitudes = { plan: 'gratis', lista: [], bloqueadas: 0, cargando: false, fallo: false }; pedida++;
   nube.listo = false; nube.contratosListos = false;
   vaciar();
@@ -180,8 +183,11 @@ function escuchar() {
     raw.likes = new Set(s.docs.map((d) => d.data().post)); refrescar();
   });
   on(query(collectionGroup(db, 'comentarios'), orderBy('creado', 'desc'), limit(600)), (s) => {
-    raw.comentarios = s.docs.map((d) => d.data()).reverse(); refrescar();
+    raw.comentarios = s.docs.map((d) => ({ id: d.id, ...d.data() })).reverse(); refrescar();
   });
+  // Mis puntos por ayudar. Los pone el servidor; aquí solo se enseñan y se celebran.
+  if (nube.rol !== 'admin') on(fb.doc(db, 'puntos', u.uid), (d) => { if (d.metadata.fromCache && !d.exists()) return; nube.puntos = d.data() || { saldo: 0 }; celebra(nube.puntos); refrescar(); });
+  on(fb.doc(db, 'ranking', 'club'), (d) => { nube.ranking = d.data() || { l: {} }; refrescar(); });
   // Los vídeos de Alex, en el orden que él ha puesto.
   on(query(collection(db, 'pildoras'), orderBy('orden', 'desc'), limit(100)), (s) => {
     nube.pildoras = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, publicada: x.publicada ? iso(x.publicada) : '' }; }); refrescar();
@@ -224,6 +230,9 @@ function escuchar() {
     on(query(collection(db, 'aprobaciones'), where('estado', 'in', ['pendiente', 'haciendo'])), pon('a'));
     on(query(collection(db, 'aprobaciones'), orderBy('decidida', 'desc'), limit(20)), pon('b'));
     on(query(collection(db, 'revisiones'), orderBy('cuando', 'desc'), limit(300)), (s) => { nube.admin.revisiones = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
+    // Lo que su asistente va a contestar en la comunidad, y quién se ha ganado el turno ayudando.
+    on(query(collection(db, 'respuestas'), where('estado', '==', 'esperando')), (s) => { nube.admin.respuestas = s.docs.map((d) => ({ id: d.id, ...d.data(), sale: iso(d.data().sale) })); refrescar(); });
+    on(query(collection(db, 'puntos'), limit(500)), (s) => { nube.admin.puntos = Object.fromEntries(s.docs.map((d) => [d.id, d.data()])); refrescar(); });
     on(fb.doc(db, 'club', 'asistente'), (d) => { nube.admin.solo = d.data()?.solo || {}; refrescar(); });
     const lista = (n, campo, max) => on(query(collection(db, n), orderBy(campo, 'desc'), limit(max)), (s) => {
       nube.admin[n] = s.docs.map((d) => ({ id: d.id, ...d.data(), creada: iso(d.data().creada), actualizada: iso(d.data().actualizada || d.data().creada) })); refrescar();
@@ -252,6 +261,7 @@ function volcar() {
   const equipoYo = me && ['admin', 'moderador'].includes(nube.rol);
   state.equipo = [...new Set([...(raw.equipo || []), ...(equipoYo ? [me] : [])])].filter((id) => !raw.socios[id]);
   state.me = me && (raw.socios[me] || equipoYo) ? me : null;
+  state.turnoHasta = nube.puntos?.turnoHasta?.toMillis?.() || 0;
   state.alex = nube.rol === 'admin' ? me : raw.alex || '';
 
   state.companies = Object.entries(raw.socios).map(([id, d]) => ({
@@ -283,7 +293,7 @@ function volcar() {
     return {
       id, autor: d.autor, by: d.categoria === 'avisos' ? 'club' : d.autor, cat: d.categoria, date: iso(d.creado),
       likes: [...(mio ? [me] : []), ...Array(Math.max(0, n - (mio ? 1 : 0))).fill('·')],
-      comments: raw.comentarios.filter((c) => c.post === id).map((c) => ({ by: c.autor, text: c.texto, date: iso(c.creado) })),
+      comments: raw.comentarios.filter((c) => c.post === id).map((c) => ({ id: c.id, by: c.autor, text: c.texto, date: iso(c.creado) })),
       text: d.texto, photos: d.fotos || [],
     };
   });
@@ -581,6 +591,8 @@ export const acc = {
   },
   descartarSolicitud: (id) => fb.updateDoc(fb.doc(db, 'solicitudes', id), { estado: 'descartada', actualizada: ts() }),
 
+  respuestaForo: (id, accion) => llamar('respuestaForo', { id, accion }),
+  borrarComentario: (post, id) => fb.deleteDoc(fb.doc(db, 'foro', post, 'comentarios', id)),
   pedirPlan: (plan) => llamar('pedirPlan', { plan }),
 
   // Protección de datos

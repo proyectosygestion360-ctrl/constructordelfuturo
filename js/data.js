@@ -110,7 +110,7 @@ export const RAZONES = [
       ['Que te encuentren por lo que sabes hacer', 'Quien busque una empresa podrá encontrarte por tu experiencia en construcción tradicional, hormigón modular, steel frame, entramado o módulos de madera, hormigón celular tipo Ytong, paneles industrializados o contenedores.'],
       ['Mejora cómo te ven en internet', 'Podrás solicitar apoyo para ordenar tus fotos, preparar una ficha de empresa, actualizar la web y facilitar que un cliente te pida una visita. Cada servicio opcional tendrá presupuesto previo.'],
       ['Promociona una oferta puntual', '¿Tienes dos huecos en febrero para reformas de baño? Podrás proponer una campaña limitada por fechas y zona, con el alcance, las exclusiones y la inversión definidos desde el principio.'],
-      ['Recibe solicitudes de clientes', 'El club te podrá pasar clientes que piden presupuesto, según tu oficio, tu zona y el trabajo que puedas coger. Antes de aceptar sabrás qué obra es y qué condiciones tiene.', 'premium'],
+      ['Recibe solicitudes de clientes', 'El club te podrá pasar clientes que piden presupuesto, según tu oficio, tu zona y a quién le toque. Antes de aceptar sabrás qué obra es y qué condiciones tiene.', 'premium'],
     ],
   },
   {
@@ -137,67 +137,89 @@ export const RAZONES = [
   },
 ];
 
-// Premium y VIP aún no están abiertos: sin precios hasta que el club los anuncie.
-// Los tres se cuentan igual: «lema» es lo que ganas, en grande, y «sub», cómo; «caja» son las tres cosas importantes
-// y «perks», lo demás (lo primero, en negrita). Un número en la caja es un paso.
+// Los planes de pago aún no están abiertos: sin precios hasta que el club los anuncie.
+// Lo que cambia de uno a otro es de dónde te llega el cliente: de otro socio (Gratis), del club cuando te toca (Premium)
+// o del club, eligiendo tú antes (VIP). El que se recomienda es el VIP. Total es el más completo: toda la empresa con BASIS.
+// «mejor» es para quién es, «lema» lo que ganas, en grande, y «sub», cómo; «caja» son las cosas importantes y «perks», lo demás.
 export const PLANS = [
   {
-    id: 'gratis', level: 0, name: 'Gratis', estado: '0 €', lema: 'Te pasan obra', sub: 'El socio que no da abasto te la puede pasar a ti.',
+    id: 'gratis', level: 0, name: 'Gratis', estado: '0 €', mejor: 'empezar', lema: 'Te pasan obra', sub: 'El cliente te llega de otro socio que no da abasto.',
     intro: 'Hoy ya puedes:',
     caja: [
-      ['briefcase', 'Coger obra', 'La que a otro no le cabe.'],
+      ['briefcase', 'Coger obra', 'La pides. El club elige por oficio y zona.'],
       ['swap', 'Pasar obra', 'La que no te cabe a ti.'],
-      ['web', 'Tu web gratis', 'Se hace sola, al instante.'],
+      ['star', 'Ganarte el turno', 'Ayuda a otros y entras a recibir clientes.'],
     ],
     base: 'También tienes:',
     perks: [
+      ['Tu web gratis,', 'hecha al instante.'],
       ['Lista de socios', 'de todos los oficios.'],
       ['Comunidad y reuniones', 'para preguntar y conoceros.'],
-      ['Opiniones', 'de quien ha trabajado contigo.'],
     ],
   },
   {
-    id: 'premium', level: 1, name: 'Premium', estado: 'Próximamente', lema: 'Te entran clientes', sub: 'El club te los pasa: gente que quiere hacer obra.', pronto: true,
-    intro: 'Así te llega un cliente:',
+    id: 'premium', level: 1, name: 'Premium', estado: 'Próximamente', mejor: 'llenar la agenda', lema: 'Te tocan clientes', sub: 'El cliente te llega del club, cuando es tu turno.', pronto: true,
+    intro: 'Así funciona el turno:',
     caja: [
-      [1, 'Pide presupuesto al club', 'Nos cuenta qué obra quiere.'],
-      [2, 'El club elige una empresa', 'Una sola: no hay subasta.'],
+      [1, 'Entras en la lista', 'Con tu oficio y tu zona.'],
+      [2, 'Te toca un cliente', 'Es solo tuyo: no hay subasta.'],
       [3, 'Le llamas y firmas', 'Sin obra, no hay comisión.'],
     ],
     base: 'Todo lo de Gratis, y además:',
     perks: [
+      ['Siempre en el turno,', 'sin juntar trofeos.'],
       ['Más visible:', 'sales destacado en la lista de socios.'],
       ['Compras en grupo', 'para negociar mejor el material.'],
     ],
   },
   {
-    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', lema: 'Clientes solo para ti', sub: '', pronto: true,
-    intro: 'Con la IA de BASIS:',
+    id: 'vip', level: 2, name: 'VIP', estado: 'Próximamente', mejor: 'crecer', lema: 'Eliges primero', sub: 'Ves los clientes 48 horas antes que Premium.', pronto: true,
+    intro: 'Y con la IA de BASIS:',
     caja: [
       ['users', 'Clientes ya filtrados', 'Nuestra IA habla antes con ellos.'],
       ['doc', 'Presupuestos con IA', 'Con tu propio libro de precios.'],
-      ['hammer', 'Gestión de obra con IA', 'Lo hecho, lo que falta y los costes.'],
+      ['hammer', 'Gestión de obra con IA', 'Lo hecho, lo que falta y los costes.'],
     ],
     base: 'Todo lo de Premium, y además:',
     perks: [
-      ['Llegas primero:', 'ves los clientes del club 48 horas antes.'],
       ['Menos comisión', 'por cada obra que firmes.'],
       ['Máxima visibilidad:', 'el primero de la lista y una promoción cada tres meses.'],
     ],
   },
+  {
+    id: 'total', level: 3, name: 'Total', estado: 'Próximamente', mejor: 'empresas con equipo', lema: 'Toda tu empresa, con BASIS', sub: 'El más completo: todo lo del VIP y, además, el día a día de tu empresa en un solo sitio.', pronto: true,
+    intro: 'Además del VIP, llevas aquí:',
+    caja: [
+      ['doc', 'Certificaciones', 'Lo hecho en cada obra, listo para cobrar.'],
+      ['users', 'Control de equipo', 'Quién está en cada obra.'],
+      ['euro', 'Facturación', 'Tus facturas, en el mismo sitio.'],
+      ['briefcase', 'Gestión', 'La empresa entera, de un vistazo.'],
+    ],
+    base: '', perks: [['Y más módulos', 'conforme los vayas necesitando.']],
+  },
 ];
 
-// La tabla de «Planes»: qué entra en cada uno. El número es el plan desde el que se tiene.
+/** Cómo se reparte un cliente que llega al club: [icono, título, texto, plan]. */
+export const REPARTO = [
+  ['megaphone', 'Pide presupuesto', 'Un cliente cuenta su obra en la web del club.'],
+  ['crown', 'Primero, VIP', 'Durante 48 horas solo lo ven ellos.', 'vip'],
+  ['clock', 'Luego, el turno', 'Lo ven Premium y quien ha juntado 100 trofeos.', 'premium'],
+  ['check', 'Una sola empresa', 'El club elige por oficio, zona, opiniones y a quién le toca.'],
+];
+
+// La tabla de «Planes»: qué entra en cada uno. El número es el plan desde el que se tiene; el cuarto dato, lo que pone en Gratis.
 export const COMPARA = [
-  ['Lista de socios, comunidad y reuniones', 0],
   ['Trabajos que se pasan los socios', 0],
+  ['Lista de socios, comunidad y reuniones', 0],
   ['Tu web gratis, hecha al instante', 0],
-  ['Clientes que piden presupuesto al club', 1],
+  ['Entrar en el turno de clientes del club', 1, '', '100 trofeos'],
   ['Compras de material en grupo', 1],
-  ['Clientes ya filtrados, solo para tu empresa', 2, 'BASIS'],
-  ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
-  ['Gestión de tus obras con IA', 2, 'BASIS'],
   ['Ver los clientes 48 horas antes', 2],
+  ['Clientes ya filtrados', 2, 'BASIS'],
+  ['Presupuestos con IA y tu propio libro de precios', 2, 'BASIS'],
+  ['Gestión de tus obras con IA', 2, 'BASIS'],
+  ['Certificaciones, control de equipo y facturación', 3, 'BASIS'],
+  ['Gestión de toda la empresa y más módulos', 3, 'BASIS'],
 ];
 
 export const CATS = [

@@ -127,6 +127,7 @@ export function cover(c, cls = '') {
 }
 
 export function planBadge(c) {
+  if (c.plan === 'total') return `<span class="badge vip">${icon('crown', 13)}Total</span>`;
   if (c.plan === 'vip') return `<span class="badge vip">${icon('crown', 13)}VIP</span>`;
   if (c.plan === 'premium') return `<span class="badge premium">Premium</span>`;
   return '';

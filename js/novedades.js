@@ -28,7 +28,7 @@ export function novedades() {
   for (const p of state.posts) {
     const mia = p.autor ? p.autor === u : p.by === u;
     if (!mia) l.push({ id: p.id, clave: p.id, fecha: p.date, quien: [p.by], que: (FRASE[p.cat] || FRASE.obras)[0], texto: p.text, pide: (FRASE[p.cat] || FRASE.obras)[1], foto: (p.photos || [p.photo])[0] });
-    const otros = p.comments.filter((c) => c.by !== u);
+    const otros = p.comments.filter((c) => c.by !== u && (mia || c.by !== 'asistente')); // lo del asistente solo avisa a quien preguntó
     if (!otros.length) continue;
     const nuevos = otros.filter((c) => c.date > v), ver = nuevos.length ? nuevos : otros.slice(-1), ult = ver[ver.length - 1];
     const quien = [...new Set(ver.map((c) => c.by).reverse())];

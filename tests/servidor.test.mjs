@@ -879,3 +879,84 @@ test('lo que se mide: visitas sin nombre, cuántas veces vuelve cada socio y un 
   const [luego, ...mas] = await de();
   assert.ok(luego.id !== antes.id && !mas.length && luego.data().recordado, 'enlace nuevo y el de antes ya no vale');
 });
+
+test('puntos por ayudar: suman una vez, con tope al día, y con 100 se entra en el turno de clientes', async () => {
+  const p = await como('ayuda-a@x.test'), q = await como('ayuda-b@x.test');
+  for (const [s, n] of [[p, 'Ayuda Uno'], [q, 'Ayuda Dos']]) { await s.call('miSesion'); await s.call('completarAlta', ficha(n)); await s.refrescar(); }
+  const saldo = async (s) => (await D.doc(`puntos/${s.uid}`).get()).data() || {};
+  await p.call('proponer', { tipo: 'publicacion', datos: { id: 'puntosuno', categoria: 'presentaciones', texto: 'Hola, soy Uno, hago reformas en Palma.' } });
+  await espera(async () => (await saldo(p)).saldo === 10, 'los 10 puntos de presentarse');
+  const post = (await D.collection('foro').where('autor', '==', p.uid).get()).docs[0].id;
+  await q.call('proponer', { tipo: 'comentario', datos: { post, texto: 'Bienvenido, yo también estoy por Palma.' } });
+  await espera(async () => (await saldo(q)).saldo === 2, 'los 2 puntos de contestar');
+  await q.call('proponer', { tipo: 'comentario', datos: { post, texto: 'Y si un día te hace falta un oficial, dímelo.' } });
+  await p.call('proponer', { tipo: 'comentario', datos: { post, texto: 'Gracias, lo mismo te digo a ti.' } });
+  await espera(async () => (await D.collection(`foro/${post}/comentarios`).get()).size >= 3, 'los tres comentarios');
+  assert.equal((await saldo(q)).saldo, 2, 'dos veces en la misma publicación cuenta como una');
+  assert.equal((await saldo(p)).saldo, 10, 'contestarse a uno mismo no suma');
+
+  await falla(p.call('interesaSolicitud', { id: 'x' }), 'permission-denied');
+  assert.equal((await p.call('verSolicitudes', {})).plan, 'gratis');
+  await D.doc(`puntos/${q.uid}`).update({ saldo: 99 });
+  const otra = (await D.collection('foro').add({ autor: p.uid, categoria: 'dudas', texto: 'Gracias de antemano: ¿qué mortero usáis?', fotos: [], creado: Timestamp.now(), likes: 0, comentarios: 0 })).id;
+  await q.call('proponer', { tipo: 'comentario', datos: { post: otra, texto: 'Yo uso siempre el flexible para exterior.' } });
+  await espera(async () => (await saldo(q)).turnos === 1, 'el turno ganado');
+  const s = await saldo(q);
+  assert.equal(s.saldo, 1);
+  assert.ok(Math.abs(s.turnoHasta.toMillis() - Date.now() - 30 * 864e5) < 6e4, 'treinta días');
+  assert.equal((await q.call('verSolicitudes', {})).plan, 'premium', 've los clientes como un Premium');
+  assert.equal((await q.call('exportarMisDatos', {})).puntos.saldo, 1);
+  const suyo = (await D.collection(`foro/${otra}/comentarios`).where('autor', '==', q.uid).get()).docs[0];
+  await suyo.ref.delete();
+  await espera(async () => (await saldo(q)).saldo === 0, 'borrar la respuesta quita los puntos');
+  // El ranking que ven todos lleva lo mismo que la cuenta de cada uno.
+  const { l } = (await D.doc('ranking/club').get()).data(), yo = await saldo(q);
+  assert.deepEqual([l[q.uid].t, l[q.uid].n, l[q.uid].k], [yo.total, yo.mes.n, yo.hoy.n]); assert.ok(l[p.uid].t >= 10);
+});
+
+test('el Asistente de Alex contesta en la comunidad a los minutos, si Alex no lo ha hecho ni lo ha quitado', async () => {
+  const p = await como('foro-ia@x.test');
+  await p.call('miSesion'); await p.call('completarAlta', ficha('Foro Ia')); await p.refrescar();
+  const publica = async (texto, autor = p.uid, categoria = 'obras') => (await D.collection('foro').add({ autor, categoria, texto, fotos: [], creado: Timestamp.now(), likes: 0, comentarios: 0 })).id;
+  const hilo = async (id) => (await D.collection(`foro/${id}/comentarios`).orderBy('creado').get()).docs.map((d) => d.data());
+  const reloj = (minutos) => admin.call('respuestaForo', { accion: 'reloj', minutos });
+  const lista = (id) => espera(async () => (await D.doc(`respuestas/${id}`).get()).exists, `la respuesta de ${id}`);
+
+  const a = await publica('Acabo de terminar un baño antiguo en Sóller.');
+  await lista(a);
+  const r = (await D.doc(`respuestas/${a}`).get()).data(), falta = r.sale.toMillis() - Date.now();
+  assert.ok(falta > 100e3 && falta < 5 * 60e3, 'sale entre 2 y 5 minutos después');
+  await reloj(0);
+  assert.equal((await hilo(a)).length, 0, 'antes de su hora no sale');
+  await reloj(6);
+  const [c] = await hilo(a);
+  assert.deepEqual([c.autor, c.ia], ['asistente', true], 'firma como el asistente y marcada como IA');
+
+  await D.collection(`foro/${a}/comentarios`).add({ autor: p.uid, post: a, texto: 'La bajante, estaba podrida.', creado: Timestamp.now() });
+  await espera(async () => (await D.collection('respuestas').where('post', '==', a).get()).size === 2, 'sigue la conversación');
+  await reloj(6);
+  assert.equal((await hilo(a)).length, 3);
+  await D.collection(`foro/${a}/comentarios`).add({ autor: p.uid, post: a, texto: 'Vale, gracias.', creado: Timestamp.now() });
+
+  const b = await publica('Otro baño, este en Inca.'); await lista(b);
+  await D.collection(`foro/${b}/comentarios`).add({ autor: admin.uid, post: b, texto: 'Muy buen trabajo.', creado: Timestamp.now() });
+  await reloj(6);
+  assert.deepEqual([(await hilo(b)).length, (await D.doc(`respuestas/${b}`).get()).data().estado], [1, 'contesto-alex'], 'si Alex contesta, el asistente se calla');
+
+  const d = await publica('Y este en Manacor.'); await lista(d);
+  await falla(p.call('respuestaForo', { id: d, accion: 'cancelar' }), 'permission-denied');
+  await admin.call('respuestaForo', { id: d, accion: 'cancelar' });
+  await falla(admin.call('respuestaForo', { id: d, accion: 'cancelar' }), 'failed-precondition');
+  await reloj(6);
+  assert.equal((await hilo(d)).length, 0, 'lo que Alex quita no sale');
+
+  const e = await publica('Uno más en Petra.'); await lista(e);
+  assert.equal((await admin.call('respuestaForo', { id: e, accion: 'ya' })).queda, 'salio');
+  const [mal, suya, aviso] = [await publica('precio trampa'), await publica('Lo mío', admin.uid), await publica('Aviso', p.uid, 'avisos')];
+  await D.doc('club/asistente').set({ solo: { foro: false } }, { merge: true });
+  const off = await publica('Con el asistente apagado.');
+  await new Promise((z) => setTimeout(z, 4000));
+  for (const x of [mal, suya, aviso, off]) assert.equal((await D.doc(`respuestas/${x}`).get()).exists, false, 'ni con precios, ni a Alex, ni a los avisos, ni apagado');
+  assert.equal((await D.collection('respuestas').where('post', '==', a).get()).size, 2, 'a un «gracias» no se contesta');
+  await D.doc('club/asistente').set({ solo: { foro: true } }, { merge: true });
+});
