@@ -1,6 +1,8 @@
 // Medir los anuncios. Hoy no carga nada: sin identificadores no hay píxel, ni cookies, ni aviso.
 // Para encenderlo: poner aquí los identificadores (son públicos), y antes actualizar la política de
 // cookies en js/legal.js. Aun así, no se carga nada hasta que la persona pulsa «Aceptar».
+import { contarUna } from './contador.js';
+
 export const IDS = {
   meta: '',            // píxel de Meta (Instagram y Facebook), solo números
   google: '',          // etiqueta de Google Ads, AW-…
@@ -48,6 +50,7 @@ export function iniciar() {
 
 /** Alguien ha enviado su obra: es lo que cuenta un anuncio como «cliente conseguido». */
 export function solicitudEnviada() {
+  contarUna('obra', 'enviada');
   if (!encendida) return;
   window.fbq?.('track', 'Lead');
   if (IDS.googleSolicitud) window.gtag?.('event', 'conversion', { send_to: IDS.googleSolicitud });

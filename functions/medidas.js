@@ -10,18 +10,53 @@ import { avisarEntrada } from './alta.js';
 import { WEB_URL, enviar, plantilla, esc, vaciarCola } from './correo.js';
 
 /** De dónde llega la gente. Lo que no esté aquí es «otra». */
-const SITIOS = ['grupo', 'whatsapp', 'google', 'instagram', 'facebook', 'linkedin', 'correo', 'directo'];
+const SITIOS = ['grupo', 'whatsapp', 'google', 'instagram', 'facebook', 'linkedin', 'tiktok', 'youtube', 'ia', 'tarjeta', 'correo', 'directo'];
 export const sitio = (v) => (SITIOS.includes(v) ? v : 'otra');
 const hoyEs = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
-/** Suma uno a las visitas del día o a quien abre el formulario de alta. No guarda quién ha sido. */
+const NOMBRE = /^[a-z0-9][a-z0-9-]{0,39}$/, uno = (l) => (v) => l.includes(v);
+/** Qué se puede sumar, en qué cajón y qué nombres valen. Nada más entra. */
+const CAJONES = {
+  pagina: ['paginas', (v) => NOMBRE.test(v)], dentro: ['dentro', (v) => NOMBRE.test(v)],
+  alta: ['pasos', uno(['escribe', 'correo', 'ficha'])], obra: ['obra', uno(['abre', 'datos', 'enviada'])], chat: ['chat', uno(['abre', 'escribe'])],
+  carga: ['carga', uno(['rapida', 'normal', 'lenta'])], fallo: ['fallos', (v) => /^[a-z0-9-]{1,40}\|[\w.-]{1,40}:\d{1,6}$/.test(v)],
+};
+const TOPE = 60; // nombres distintos por cajón y día: si alguien manda basura, cae en «otra»
+
+/** Suma lo que ha pasado en una visita a los totales del día. No guarda quién ha sido, ni su conexión. */
 export const apuntar = onCall({ maxInstances: 3 }, async (req) => {
-  const que = { visita: 'visitas', empezar: 'empiezan' }[req.data?.que], de = sitio(req.data?.de);
-  if (!que) throw new HttpsError('invalid-argument', 'No sé qué apuntar.');
+  const d = req.data || {}, l = (Array.isArray(d.l) ? d.l : [d]).slice(0, 40), de = sitio(d.de), suma = {}, ref = db.doc(`metricas/${hoyEs()}`);
   if (/bot|crawl|spider|headless|lighthouse|preview/i.test(req.rawRequest?.headers?.['user-agent'] || '') && process.env.FUNCTIONS_EMULATOR !== 'true') return { ok: true };
-  await db.doc(`metricas/${hoyEs()}`).set({ dia: hoyEs(), [que]: FieldValue.increment(1), [que === 'visitas' ? 'de' : 'deAlta']: { [de]: FieldValue.increment(1) } }, { merge: true });
+  const mas = (k, n = 1) => { suma[k] = (suma[k] || 0) + n; }, en = (c, k, n = 1) => { (suma[c] ||= {})[k] = (suma[c][k] || 0) + n; };
+  for (const x of l) {
+    const cual = typeof x?.cual === 'string' ? x.cual : '';
+    if (x?.que === 'visita') {
+      mas('visitas'); en('de', de); en('horas', new Date().toLocaleTimeString('en-GB', { hour: '2-digit', timeZone: 'Europe/Madrid' }).slice(0, 2));
+      if (NOMBRE.test(cual)) en('entra', cual);
+      if (['movil', 'tableta', 'ordenador'].includes(d.aparato)) en('aparatos', d.aparato);
+      if (NOMBRE.test(d.campana || '')) en('campanas', d.campana);
+    } else if (x?.que === 'empezar') { mas('empiezan'); en('deAlta', de); }
+    else if (x?.que === 'queda') { mas('quedan'); en('deQueda', de); }
+    else if (x?.que === 'minuto') mas('minutos', Math.min(30, Math.max(1, Math.round(Number(x.n) || 1))));
+    else if (CAJONES[x?.que]?.[1](cual)) en(CAJONES[x.que][0], cual);
+  }
+  if (!Object.keys(suma).length) throw new HttpsError('invalid-argument', 'No sé qué apuntar.');
+  const hay = (await ref.get()).data() || {}, pon = { dia: hoyEs() };
+  for (const [k, v] of Object.entries(suma)) {
+    if (typeof v === 'number') { pon[k] = FieldValue.increment(v); continue; }
+    const caja = {}, van = new Set(Object.keys(hay[k] || {}));
+    for (const [c, n] of Object.entries(v)) { const x = van.has(c) || van.size < TOPE ? c : 'otra'; van.add(x); caja[x] = (caja[x] || 0) + n; }
+    pon[k] = Object.fromEntries(Object.entries(caja).map(([c, n]) => [c, FieldValue.increment(n)]));
+  }
+  await ref.set(pon, { merge: true });
   return { ok: true };
 });
+
+/** Un socio que entra hoy por primera vez: suma uno a «socios que han entrado» del día. */
+export const socioHoy = async (uid, u) => {
+  if (!['socio', 'moderador'].includes(u.rol) || u.visto === hoyEs()) return;
+  await db.batch().update(db.doc(`usuarios/${uid}`), { visto: hoyEs() }).set(db.doc(`metricas/${hoyEs()}`), { dia: hoyEs(), activos: FieldValue.increment(1) }, { merge: true }).commit().catch((e) => logger.warn('Socio hoy', e.message));
+};
 
 /** Al abrir la plataforma: la última vez que ha entrado y cuántas veces ha vuelto. Volver es entrar otra vez pasada media hora. */
 export const alEntrar = (u, token) => {

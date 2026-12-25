@@ -21,6 +21,7 @@ import * as V from './views.js';
 import { leerCampos, alDia, llega } from './campos.js';
 import * as Pil from './pildoras.js';
 import * as M from './medidas.js';
+import * as Cu from './contador.js';
 import * as G from './agenda.js';
 import { guia, abre as abrirGuia } from './guia.js';
 import * as K from './contrato.js';
@@ -176,6 +177,9 @@ function abreMenu(nav, open, quieto = false) {
   pausaScroll(open);
 }
 
+let dibujado = '', dibujadoNav = '', llegan = false;
+/** Lo que llega de la base de datos: se vuelve a dibujar solo si cambia algo de lo que se ve. */
+const alLlegar = () => { llegan = true; try { render(); } finally { llegan = false; } };
 /** Pone la pantalla sin perder el campo en el que se estaba escribiendo. */
 function pintar(route, html, shell) {
   const activo = document.activeElement;
@@ -184,7 +188,10 @@ function pintar(route, html, shell) {
   const changed = key !== lastRoute;
   const y = window.scrollY;
   // Mientras prepara su página web no se repinta: se perdería lo escrito y la vista previa volvería a cargar.
-  if (!(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = conTira(html, route);
+  // Y si llegan datos que no cambian lo que se ve, tampoco se toca: volver a dibujar corta el dedo a medias al bajar.
+  const nuevo = conTira(html, route), igual = llegan && !changed && nuevo === dibujado;
+  if (igual && route.name === 'inicio') { const nav = V.nav(route, shell); if (nav !== dibujadoNav && !$('#nav .nav.open')) $('#nav').innerHTML = dibujadoNav = nav; return; }
+  if (!igual && !(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = dibujado = nuevo;
   repinta = false;
   document.documentElement.classList.remove('pre');
   view.dataset.route = route.name;
@@ -193,10 +200,11 @@ function pintar(route, html, shell) {
   const menuAbierto = !changed && shell !== 'app' && $('#nav .nav.open'); // llegan datos con el menú abierto: sigue abierto
   const popAbierto = !changed && [...document.querySelectorAll('#nav .tb-pop .pop')].findIndex((p) => !p.hidden); // llega algo con la campana abierta: sigue abierta
   if (route.name === 'comunidad') N.vistas();
-  $('#nav').innerHTML = shell === 'app' ? T.armazon(route) : V.nav(route, shell);
+  $('#nav').innerHTML = dibujadoNav = shell === 'app' ? T.armazon(route) : V.nav(route, shell);
   const pop = popAbierto !== false && popAbierto >= 0 && document.querySelectorAll('#nav .tb-pop .pop')[popAbierto];
   if (pop) { pop.hidden = false; pop.style.animation = 'none'; pop.parentElement.querySelector('[data-act="abrir-pop"]')?.setAttribute('aria-expanded', 'true'); }
   const recien = shell === 'app' ? N.reciente(route.name) : '';
+  mide();
   if (recien) toast(recien, { href: /ha subido un vídeo\.$/.test(recien) ? '#panel' : '#comunidad', label: 'Verlo' });
   if (menuAbierto) abreMenu($('#nav .nav'), true, true);
   $('#tabbar').innerHTML = shell === 'app' ? T.tabbar(route) : '';
@@ -560,6 +568,11 @@ const actions = {
   },
   'md-ver'(el) { M.ui.abierto = M.ui.abierto === el.dataset.ver ? '' : el.dataset.ver; render(); },
   'md-dias'(el) { M.ui.dias = Number(el.dataset.dias); render(); },
+  'md-tab'(el) { M.ui.tab = el.dataset.tab; M.ui.abierto = ''; render(); window.scrollTo(0, 0); const n = $('.mt-g'), b = $('.mt-g [aria-pressed="true"]'); if (n && b) n.scrollLeft = b.offsetLeft - 20; },
+  async 'md-enlace'(el) {
+    const url = `https://elclubdelconstructor.org/?de=${el.dataset.de}`;
+    try { await navigator.clipboard.writeText(url); toast(`Enlace para ${el.textContent.trim()} copiado.`); } catch { toast(url.replace('https://', '')); }
+  },
   'as-charla'(el) { S.ui.abierta = S.ui.abierta === el.dataset.id ? '' : el.dataset.id; render(); },
   'as-ver'(el) { S.ui.ver = el.dataset.ver; render(); },
   async 'pt-si'(el) {
@@ -1526,22 +1539,27 @@ function start(data) {
   render();
 }
 
-/** Cuántas veces se abre la web y cuántas el alta, y desde dónde. Una vez por visita, sin guardar nada en el navegador ni saber quién es. */
+/** Qué se abre y hasta dónde se llega, por fuera y por dentro. Solo totales por día, sin saber quién es (js/contador.js). Quien administra no cuenta. */
+let mide = () => {};
 function medirWeb() {
-  const hecho = {};
-  const mira = () => {
-    if (!nube.listo) return setTimeout(mira, 400);
-    if (nube.user) return undefined;
-    if (!hecho.visita) { hecho.visita = true; acc.apunta('visita'); }
-    if (!hecho.empezar && ['alta', 'confirmar'].includes(parse().name)) { hecho.empezar = true; acc.apunta('empezar'); }
-    return undefined;
+  let antes = '', activo = Date.now();
+  mide = () => {
+    if (!nube.listo || nube.rol === 'admin') return;
+    const r = parse().name, dentro = document.body.dataset.shell === 'app', primera = !antes, cambia = antes !== `${dentro}${r}`;
+    antes = `${dentro}${r}`;
+    if (dentro) { if (cambia) Cu.pantalla(r); return; }
+    if (!nube.user && cambia) { Cu.pagina(r); if (['alta', 'confirmar'].includes(r) && !(primera && Cu.recarga)) Cu.contarUna('empezar'); } // recargar el formulario no es empezarlo otra vez
+    if (r === 'alta') { const n = [...document.querySelectorAll('#view .pasos li')].findIndex((x) => x.classList.contains('ahora')); if (n > 0) Cu.contarUna('alta', ['', 'correo', 'ficha'][n]); }
   };
-  mira();
-  addEventListener('hashchange', mira);
+  document.addEventListener('input', () => { if (parse().name === 'alta' && !nube.user) Cu.contarUna('alta', 'escribe'); });
+  // El rato que se usa la plataforma: minutos con la página delante y tocando algo.
+  for (const ev of ['pointerdown', 'keydown', 'scroll']) addEventListener(ev, () => { activo = Date.now(); }, { passive: true });
+  setInterval(() => { if (!document.hidden && nube.user && nube.rol !== 'admin' && document.body.dataset.shell === 'app' && Date.now() - activo < 12e4) Cu.contar('minuto', '', true); }, 6e4);
+  mide();
 }
 
 // Con base de datos real, arranca conectado; si no la hay, se queda la demo de siempre.
-arrancar(render).then((real) => {
+arrancar(alLlegar).then((real) => {
   arrancada = true;
   if (real) {
     render();

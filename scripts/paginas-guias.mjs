@@ -48,6 +48,7 @@ ${enlaza(cuerpo)}
   <nav aria-label="Obras">${TIPOS.map((x) => `<a href="/reformas/${x.slug}/">${x.corto}</a>`).join('')}</nav>
   <nav aria-label="Guías">${GUIAS.map((g) => `<a href="/guias/${g.slug}/">${g.corto}</a>`).join('')}</nav>
   <nav class="lg" aria-label="Legal"><a href="/#aviso-legal">Aviso legal</a><a href="/#privacidad">Privacidad</a><a href="/#cookies">Cookies</a><a href="/constructores/">¿Eres constructor?</a></nav><small>Las fotos son de ejemplo.</small></div></footer>
+<script type="module">import { paginaSuelta } from '/js/contador.js'; paginaSuelta(${indexar ? '' : "'no-existe'"});</script>
 </body>
 </html>
 `;

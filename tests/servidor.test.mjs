@@ -852,7 +852,19 @@ test('lo que se mide: visitas sin nombre, cuántas veces vuelve cada socio y un 
   const nadie = async (d) => (await fetch(`http://127.0.0.1:5001/${P}/europe-southwest1/apuntar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: d }) })).json();
   await nadie({ que: 'visita', de: 'grupo' }); await nadie({ que: 'visita', de: 'cosa-rara' }); await nadie({ que: 'empezar', de: 'grupo' });
   assert.ok((await nadie({ que: 'borrar' })).error);
-  assert.deepEqual((await met.get()).data(), { dia, visitas: 2, empiezan: 1, de: { grupo: 1, otra: 1 }, deAlta: { grupo: 1 } });
+  const sin = ({ horas, ...r }) => r, hoyMide = async () => sin((await met.get()).data());
+  assert.equal(Object.values((await met.get()).data().horas).reduce((s, v) => s + v, 0), 2, 'cada visita, con su hora');
+  assert.deepEqual(await hoyMide(), { dia, visitas: 2, empiezan: 1, de: { grupo: 1, otra: 1 }, deAlta: { grupo: 1 } });
+  // Varias cosas en un solo envío; lo que no está en la lista no entra, ni un texto escrito por nadie.
+  await met.delete();
+  await nadie({ de: 'instagram', aparato: 'movil', campana: 'reforma-bano', l: [{ que: 'visita', cual: 'inicio' }, { que: 'pagina', cual: 'inicio' }, { que: 'pagina', cual: 'planes' }, { que: 'queda' }, { que: 'empezar' }, { que: 'alta', cual: 'escribe' }, { que: 'alta', cual: 'otra-cosa' },
+    { que: 'pagina', cual: 'ana@correo.test' }, { que: 'dentro', cual: 'comunidad' }, { que: 'minuto', n: 9999 }, { que: 'fallo', cual: 'inicio|app.js:12' }, { que: 'fallo', cual: 'Mi clave es 1234' }, { que: 'carga', cual: 'lenta' }, { que: 'obra', cual: 'abre' }, { que: 'chat', cual: 'abre' }, null, 7] });
+  assert.deepEqual(await hoyMide(), { dia, visitas: 1, empiezan: 1, quedan: 1, minutos: 30, de: { instagram: 1 }, deAlta: { instagram: 1 }, deQueda: { instagram: 1 }, entra: { inicio: 1 }, aparatos: { movil: 1 }, campanas: { 'reforma-bano': 1 },
+    paginas: { inicio: 1, planes: 1 }, pasos: { escribe: 1 }, dentro: { comunidad: 1 }, fallos: { 'inicio|app.js:12': 1 }, carga: { lenta: 1 }, obra: { abre: 1 }, chat: { abre: 1 } });
+  // Quien mande nombres inventados no llena la ficha del día.
+  for (const p of [0, 1]) await nadie({ l: Array.from({ length: 40 }, (_, i) => ({ que: 'pagina', cual: `falsa-${p}-${i}` })) });
+  const pags = (await hoyMide()).paginas;
+  assert.ok(Object.keys(pags).length <= 61 && pags.otra > 0, String(Object.keys(pags).length));
 
   const m = await como('medias@x.test'), u = async () => (await D.doc(`usuarios/${m.uid}`).get()).data();
   await m.call('miSesion', { de: 'instagram' });
@@ -863,6 +875,10 @@ test('lo que se mide: visitas sin nombre, cuántas veces vuelve cada socio y un 
   await m.call('miSesion');
   assert.equal((await u()).veces, 2);
 
+  const activos = async () => (await met.get()).data().activos || 0, soc = await como('activo@x.test');
+  await soc.call('miSesion'); await soc.call('completarAlta', ficha('Activo Hoy')); await soc.refrescar();
+  const habia = await activos(); await soc.call('miSesion'); await soc.call('miSesion');
+  assert.equal(await activos(), habia + 1, 'cada socio cuenta una vez al día');
   await falla(m.call('recordar', { a: [{ tipo: 'cuenta', id: m.uid }] }), 'permission-denied');
   const toca = { a: [{ tipo: 'cuenta', id: m.uid }] };
   assert.deepEqual([(await admin.call('recordar', toca)).van, (await admin.call('recordar', toca)).van], [1, 0], 'como mucho uno al día');

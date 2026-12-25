@@ -16,7 +16,7 @@ import { marcarCharla } from './charlas.js';
 import { anularContrato, anularSiEstaAMedias, contratoDeTrabajo, contratosDe } from './contratos.js';
 import { empresaDe, paginasDe } from './paginas.js';
 import { pasarEsperando } from './alta.js';
-import { sitio, alEntrar } from './medidas.js';
+import { sitio, alEntrar, socioHoy } from './medidas.js';
 import { HACER, pedir, socioActivo } from './aprobaciones.js';
 import { suma, restar, planCon, fueraDelRanking } from './puntos.js';
 
@@ -56,6 +56,7 @@ export const miSesion = onCall(async (req) => {
   const espera = data.rol === 'admin' ? (await db.collection('usuarios').where('estado', '==', 'pendiente').get()).docs : data.estado === 'pendiente' ? [await ref.get()] : [];
   const sinMirar = espera.filter((d) => !d.data().espera && d.data().decalogo).map((d) => d.id).slice(0, 20);
   if (sinMirar.length) { await pasarEsperando(sinMirar); data = (await ref.get()).data(); }
+  await socioHoy(a.uid, data);
   // Si el equipo cambió su plan o su rol, la sesión se pone al día al momento.
   const cambio = (data.rol || '') !== (a.token.rol || '') || (data.rol && (data.plan || 'gratis') !== (a.token.plan || 'gratis'));
   return { ...limpiar(data), refrescar: !!cambio };

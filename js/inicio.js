@@ -101,7 +101,7 @@ export function pausaScroll(on) {
 export function irA(el) {
   if (!el) return;
   let y = null;
-  if (el.dataset?.s != null && L.story) y = L.story.offsetTop + Number(el.dataset.s) * (L.vh / 900);
+  if (el.dataset?.s != null && L.story) y = L.story.offsetTop + Number(el.dataset.s) * L.k;
   if (S.lenis) S.lenis.scrollTo(y ?? el, { duration: 1.4 });
   else if (y != null) scrollTo({ top: y, behavior: reduce() ? 'auto' : 'smooth' });
   else el.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth' });
@@ -129,22 +129,39 @@ function suave() {
 }
 
 // ——— medidas: lienzo de diseño escalado a la pantalla ———
-function medir() {
+const dedo = () => matchMedia('(pointer: coarse)').matches;
+/** Alto de la pantalla del móvil con la barra de direcciones a la vista (svh) y escondida (lvh). */
+function alto(unidad) {
+  const d = document.createElement('div');
+  d.style.cssText = `position:fixed;top:0;width:0;visibility:hidden;height:100vh;height:100${unidad}`;
+  document.body.append(d);
+  const h = d.offsetHeight;
+  d.remove();
+  return h || innerHeight;
+}
+function medir(e) {
   if (!S.on) return;
   const vw = document.documentElement.clientWidth;
-  const vh = innerHeight;
+  // En el móvil la barra de direcciones se esconde y vuelve al bajar y subir. Eso no cambia nada: recalcular entonces
+  // alargaba la página de golpe y parecía que el scroll se disparaba.
+  if (e?.type === 'resize' && dedo() && vw === L.vw) {
+    if (innerHeight > L.vt) { L.vt = innerHeight; L.stage.style.height = L.panel.style.height = `${L.vt}px`; L.rig.setAttribute('viewBox', `0 0 ${vw} ${L.vt}`); } // navegador que no dijo su alto de verdad
+    return;
+  }
+  const vh = dedo() ? alto('svh') : innerHeight, vt = dedo() ? Math.max(vh, alto('lvh')) : vh; // se dibuja para la pequeña y se cubre la grande
   const pt = vw < 820 && vh > 1.1 * vw;
   const C = { ...(pt ? ESC.p : ESC.d) };
   let u, ox, oy, FH;
   if (pt) { u = Math.min(vw / 600, vh / 1150); ox = (vw - 600 * u) / 2; oy = 0; FH = vh / u; C.reposo = FH / 2; C.by = 0.5 * FH; C.s2y = 0.36 * FH; }
   else { u = Math.min(vw / 1440, vh / 900); ox = (vw - 1440 * u) / 2; oy = (vh - 900 * u) / 2; FH = 900; }
-  Object.assign(L, { vw, vh, pt, C, u, ox, oy, FH });
+  const k = (vh / 900) * (pt ? 1.25 : 1); // píxeles de scroll por píxel de diseño: con el dedo se avanza a tirones largos, así que cada escena dura más
+  Object.assign(L, { vw, vh, vt, k, pt, C, u, ox, oy, FH });
   L.root.classList.toggle('pt', pt);
-  L.stage.style.height = `${vh}px`;
-  L.panel.style.height = `${vh}px`;
+  L.stage.style.height = `${vt}px`;
+  L.panel.style.height = `${vt}px`;
   const total = T.franja + C.franja + 250;
   L.total = total;
-  L.story.style.height = `${total * (vh / 900) + vh}px`;
+  L.story.style.height = `${total * k + vt}px`;
 
   // camión: perfil de largo L; frente y tres cuartos a la misma altura de cabina
   const perfilH = C.camionL * CAMION[2];
@@ -174,7 +191,7 @@ function medir() {
 
   // franja
   L.track.style.setProperty('--ph', String(FH - C.reposo));
-  L.rig.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
+  L.rig.setAttribute('viewBox', `0 0 ${vw} ${vt}`);
   S.ultimo = -1;
 }
 
@@ -194,13 +211,13 @@ function colocarMarca() {
 
 // ——— cada fotograma ———
 function frame(dt) {
-  const { C, u, ox, oy, vh, FH } = L;
+  const { C, u, ox, oy, vt, k, FH } = L;
   if (!C) return;
   // la animación sigue al scroll con un pelín de inercia, para que la rueda del ratón no vaya a saltos
   const yReal = Math.max(0, scrollY - L.story.offsetTop);
-  S.ys = S.ys == null || reduce() || Math.abs(yReal - S.ys) < 0.4 ? yReal : S.ys + (yReal - S.ys) * (1 - Math.exp(-dt * 14));
+  S.ys = S.ys == null || reduce() || Math.abs(yReal - S.ys) < 0.4 ? yReal : S.ys + (yReal - S.ys) * (1 - Math.exp(-dt * (L.pt ? 10 : 14)));
   const y = S.ys;
-  const Sv = y / (vh / 900);
+  const Sv = y / k;
   marquesina(dt);
   navArriba(y);
   if (Math.abs(Sv - S.ultimo) < 0.01) return;
@@ -225,7 +242,7 @@ function frame(dt) {
 
   // 3. horizonte: el camión y la mitad oscura suben desde abajo
   const truckH = L.frenteH;
-  const hz = lerp(FH + truckH + 20, C.reposo, quadOut(seg(Sv, T.camion, T.panel)));
+  const hz = lerp(Math.max(FH, (vt - oy) / u) + truckH + 20, C.reposo, quadOut(seg(Sv, T.camion, T.panel)));
   L.panel.style.transform = `translate3d(0,${(oy + hz * u).toFixed(1)}px,0)`;
   const pOn = Sv >= T.revela;
   if (pOn !== S.pOn) { S.pOn = pOn; L.panel.classList.toggle('on', pOn); }
@@ -324,7 +341,7 @@ function marquesina(dt) {
 }
 
 function navArriba(y) {
-  const top = y < L.total * (L.vh / 900) + L.vh * 0.6;
+  const top = y < L.total * L.k + L.vh * 0.6;
   if (top !== S.top) { S.top = top; L.nav?.classList.toggle('ox-top', top); }
 }
 

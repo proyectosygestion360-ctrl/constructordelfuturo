@@ -8,7 +8,7 @@
 import { celebra, olvida } from './puntos.js';
 import { state, modo } from './store.js';
 import { conLoMio } from './peticiones.js';
-import { deDonde } from './medidas.js';
+import { deDonde } from './contador.js';
 
 export const nube = {
   activa: false,     // hay base de datos real
@@ -37,7 +37,7 @@ let timer = 0;
 
 const iso = (t) => (t?.toDate ? t.toDate().toISOString() : typeof t === 'string' ? t : new Date().toISOString());
 const hue = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-// Lo que llega mientras se arrastra el dedo se pinta al soltar (como mucho 2 segundos después): repintar a medias corta el gesto.
+// Lo que llega mientras se baja con el dedo se pinta al parar (como mucho 8 segundos después): repintar a medias corta el gesto.
 let dedo = false, movida = 0, espera = 0;
 if (typeof addEventListener === 'function') {
   addEventListener('touchstart', () => { dedo = true; }, { passive: true, capture: true });
@@ -45,7 +45,7 @@ if (typeof addEventListener === 'function') {
   addEventListener('scroll', () => { movida = Date.now(); }, { passive: true });
 }
 const repinta = () => {
-  if ((dedo || Date.now() - movida < 160) && Date.now() - espera < 2000) { timer = setTimeout(repinta, 80); return; }
+  if ((dedo || Date.now() - movida < 220) && Date.now() - espera < 8000) { timer = setTimeout(repinta, 80); return; }
   espera = 0; dedo = false; volcar(); pintar();
 };
 const refrescar = () => { clearTimeout(timer); espera ||= Date.now(); timer = setTimeout(repinta, 40); };
@@ -565,7 +565,6 @@ export const acc = {
   comunidadVista: (t) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { 'avisos.comunidadVista': t }).catch((e) => console.warn('avisos', e.code)),
   guiaVista: (k) => fb.updateDoc(fb.doc(db, 'usuarios', uid()), { [`avisos.${k}`]: true }).catch((e) => console.warn('guia', e.code)),
 
-  apunta: (que) => { if (!emulado || /probar-medidas/.test(location.search)) llamar('apuntar', { que, de: deDonde() }).catch(() => {}); },
   recordar: (a) => llamar('recordar', { a }),
   comprobado: (id, si) => fb.updateDoc(fb.doc(db, 'socios', id), { verificado: si }),
   cartas: () => llamar('cartas', { accion: 'ver' }),

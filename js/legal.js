@@ -108,7 +108,7 @@ const T = {
           <li><span>Sesión de tu cuenta</span><b>Recuerda que has entrado para no pedirte la contraseña cada vez. La guarda el sistema de cuentas de Firebase (Google) en el almacenamiento del navegador hasta que sales.</b></li>
         </ul>`],
       ['Lo que no usamos', '<p>Ni Google Analytics, ni píxeles de redes sociales, ni cookies de publicidad. Las tipografías están alojadas en la propia web, sin llamar a servidores externos.</p>'],
-      ['Cómo contamos las visitas', '<p>Sumamos uno cada vez que alguien abre la web o el formulario de alta, y apuntamos si venía de un buscador, de una red social o de un enlace nuestro. Solo guardamos el total de cada día. No guardamos nada en tu navegador, ni tu dirección IP, ni nada que diga quién eres.</p>'],
+      ['Cómo contamos las visitas', '<p>Sumamos uno cada vez que alguien abre la web, una página, un formulario o un apartado de la plataforma. Apuntamos también si llegó desde un buscador, una red social o un enlace nuestro, si usa móvil u ordenador, a qué hora, si se queda a mirar, si la página tarda y si algo falla. <b>Solo guardamos el total de cada día.</b> No guardamos nada en tu navegador, ni tu dirección IP, ni nada que diga quién eres.</p>'],
       ['Cómo borrarlo', '<p>Al pulsar <b>Salir</b> se borra la sesión. También puedes borrar los datos de esta web desde la configuración de tu navegador.</p>'],
       ['Si esto cambia', '<p>Si algún día añadimos cualquier cookie que no sea imprescindible, te pediremos permiso antes con un aviso claro, con la opción de rechazarla igual de fácil que de aceptarla.</p>'],
     ],

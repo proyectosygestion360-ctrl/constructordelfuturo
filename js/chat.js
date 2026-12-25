@@ -2,6 +2,8 @@
 // Resuelve dudas, deja preparada la obra de un cliente y prepara el alta de un constructor.
 // Los datos de contacto no pasan por la IA: se escriben en una ficha aparte y van directos al club.
 // Nada se guarda en el navegador: al recargar, empieza de cero.
+import { contarUna } from './contador.js';
+
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ico = (d, t = 20) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -123,6 +125,7 @@ export function crearCharla(raiz, o) {
     vuela(pon(h(`<p class="ch-m yo">${esc(t)}</p>`)), de);
     campo.value = ''; alto();
     if (espera) { const n = leeNombre(t); if (n === null) cola.push(t); return espera(n || ''); }
+    contarUna('chat', 'escribe');
     if (ocupado) { cola.push(t); return; } // se puede seguir escribiendo mientras contesta
     ocupado = true;
     raiz.classList.add('pensando');
@@ -305,6 +308,7 @@ export function crearCharla(raiz, o) {
     empieza(saludo, l, varias) {
       if (!despierto) { despierto = true; o.llamar('hablar', { hola: true }).catch(() => {}); }
       if (lista.childElementCount) return;
+      contarUna('chat', 'abre');
       if (o.titulo) escena(o.titulo, saludo, l); else { dice(saludo); opciones(l, varias); }
     },
   };

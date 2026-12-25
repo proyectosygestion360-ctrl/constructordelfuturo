@@ -2,6 +2,7 @@
 // Se dibuja con su ficha (fotos, servicios, opiniones) y lo que ha elegido en «Mi página web».
 // Con ?previa se pinta lo que manda el editor de la plataforma, sin publicar nada.
 import { GREMIOS, ZONAS, DECALOGO } from './data.js';
+import { pagina } from './contador.js';
 import { alcance, llegaLejos } from './campos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -200,6 +201,7 @@ if (q.has('previa')) {
   parent.postMessage({ previaLista: true }, location.origin);
 } else {
   const nada = (t, x) => { $('#e').innerHTML = `<div class="nada"><img src="/img/emblema-128.png" alt="" width="56" height="56"><h1>${t}</h1><p>${x}</p><a class="bt" href="/reformas/"><span>Buscar empresa para mi obra</span><i>${ico(FLE, 16)}</i></a></div>`; };
+  pagina('empresa');
   cargar().then((d) => { if (d) pintar(d); else nada('Esta página ya no está', 'Puede que la empresa la haya apagado o cambiado de dirección.'); if (location.hash) $(location.hash)?.scrollIntoView(); },
     () => nada('No se ha podido abrir', 'Mira tu conexión y vuelve a cargar la página.'));
 }

@@ -1,5 +1,6 @@
 // Páginas para quien busca una reforma: diapositivas, buscador (qué, dónde, cuándo) y ficha para pedir presupuesto.
 import { iniciar, solicitudEnviada } from './medicion.js';
+import { paginaSuelta, contarUna } from './contador.js';
 import { montarChat, crearCharla, cuerpoCharla, LUZ, esfera } from './chat.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -24,6 +25,8 @@ const origen = {
   medio: q.get('utm_medium') || '', campana: q.get('utm_campaign') || '', anuncio: q.get('utm_content') || '',
 };
 $$('a[data-ir]').forEach((a) => { if (location.search) a.search = location.search; });
+
+paginaSuelta();
 
 /* ---------- diapositivas ---------- */
 let actual = $('.dp.on').dataset.dp;
@@ -136,7 +139,7 @@ const DE_QUE = { integral: 'reformar tu casa', banos: 'reformar el baño', cocin
 function ficha() {
   const clave = JSON.stringify(sel);
   if (abierta === clave && $('.charla', dlg)) { dlg.showModal(); return; } // vuelve a la misma charla
-  abierta = clave;
+  abierta = clave; contarUna('obra', 'abre');
   const t = tipo(sel.slug) || { foto: 'casa', corto: otros.find(([g]) => g === sel.otro)[1], chips: [], ej: 'Cuéntalo con tus palabras: qué hay ahora y qué quieres.' };
   dlg.innerHTML = `<div class="fi">
     <figure><img src="/img/web/reformas/${t.foto}.webp" alt=""><figcaption><b>${esc(t.corto)}</b><span>${esc(sel.zona)}</span><span>${esc(sel.cuando || 'Cuando se pueda')}</span><ul class="sabe" aria-hidden="true"></ul></figcaption></figure>
@@ -191,6 +194,7 @@ function formulario() {
 }
 const fallo = (sec, txt, campo) => { const p = $('.er', sec); p.textContent = txt; p.hidden = false; campo?.focus(); };
 function paso(n) {
+  if (n === 2) contarUna('obra', 'datos');
   $$('[data-paso]', dlg).forEach((s) => { s.hidden = s.dataset.paso !== String(n); });
   $$('.fp i', dlg).forEach((x, i) => x.classList.toggle('on', i < n));
   const s = $(`[data-paso="${n}"]`, dlg);
