@@ -136,9 +136,9 @@ export function celebra(p) {
 export const olvida = () => { antes = undefined; };
 
 function sumaUno(p) {
-  document.querySelector('.mas')?.remove();
+  document.querySelector('.tro-mas')?.remove();
   const x = proximo(p), y = proximo({ total: antes.total, saldo: antes.saldo }), el = document.createElement('div');
-  el.className = 'mas'; el.setAttribute('role', 'status');
+  el.className = 'tro-mas'; el.setAttribute('role', 'status');
   el.innerHTML = `${Array.from({ length: 10 }, (_, i) => `<i class="ch" style="--a:${i * 36}deg;--r:${(i % 3) * 0.04}s"></i>`).join('')}${copa()}<div><p>${GRACIAS[p.ultimo.que] || 'Bien hecho'}</p><b>+${p.ultimo.n}</b><div class="tro-b"><i style="--p:${Math.max(x.p, 0).toFixed(3)};--de:${Math.min(y.p, x.p).toFixed(3)}"></i></div><small>${x.falta ? `Te faltan ${x.falta} para ${x.para}` : trofeos(p.total)}</small></div>`;
   document.body.append(el);
   setTimeout(() => el.remove(), 4200);
@@ -148,7 +148,7 @@ function sumaUno(p) {
 const escribiendo = () => document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select') && !!document.activeElement.value;
 function fiesta(x) { if (escribiendo()) setTimeout(() => nube.user && fiesta(x), 1500); else abreFiesta(x); }
 function abreFiesta({ clase, img, arriba, titulo, texto, ir, boton }) {
-  document.querySelectorAll('.fiesta, .mas').forEach((x) => x.remove());
+  document.querySelectorAll('.fiesta, .tro-mas').forEach((x) => x.remove());
   const el = document.createElement('div');
   el.className = `fiesta ${clase}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', arriba);
   const papel = Array.from({ length: 48 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}vw;--g:${Math.round(Math.random() * 720 - 360)}deg;--t:${(1.8 + Math.random() * 1.6).toFixed(2)}s;--r:${(Math.random() * 0.6).toFixed(2)}s;--c:${['#F3B111', '#FFD35A', '#FFF1C4', '#fff'][i % 4]}"></i>`).join('');
