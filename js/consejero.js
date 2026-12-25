@@ -59,7 +59,7 @@ const globo = (m, i) => (m.de === 'persona' ? `<div class="cj-m cj-yo"><p>${PT.e
 function entrada() {
   const x = datos(7), l = mejoras(x), k = cuantas(), sin = x.socios.filter(({ u }) => !((u.veces || 0) > 1)).length, S = x.socios.length;
   const urge = k ? [`Tienes ${k} ${k === 1 ? 'cosa' : 'cosas'} por decidir`, 'Te digo qué haría yo con cada una.'] : l[0] ? [`${String(l[0].dato).replace(/^./, (y) => y.toUpperCase())} ${l[0].t}`, 'Es lo que más conviene mirar hoy.'] : ['Hoy no hay nada urgente', 'Te cuento cómo va el club.'];
-  return `<div class="cj-e">${esfera()}<h2>Hola, Alex.<br><b>¿Qué necesitas?</b></h2>
+  return `<div class="cj-e">${esfera()}<h2>Hola, Alex. <br><b>¿Qué necesitas?</b></h2>
     <div class="cj-g"><button type="button" class="una" data-cj="di" data-t="¿Qué hago hoy?"><b>${esc(urge[0])}</b><small>${esc(urge[1])}</small><em>¿Qué hago hoy?${icon('arrow', 16)}</em></button>
       <button type="button" data-cj="di" data-t="${S && sin ? '¿Quién no ha vuelto a entrar?' : '¿Cómo va el club?'}"><b>${S && sin ? '¿Quién no ha vuelto?' : '¿Cómo va el club?'}</b><small>${S && sin ? `${sin} de ${S} ${S === 1 ? 'socio' : 'socios'}` : `${S} ${S === 1 ? 'socio' : 'socios'} dentro`}</small></button>
       <button type="button" data-cj="di" data-t="Escríbeme un mensaje para el grupo"><b>Escríbeme un mensaje</b><small>Para el grupo de WhatsApp</small></button></div></div>`;
