@@ -21,7 +21,7 @@ Una idea por portada, contada con un objeto de obra. Fotografía seria, no dibuj
 - Que no sea todo amarillo y negro: blanco de verdad y colores de la isla (cal, verde persiana, barro, mar). Personas en unas cuantas.
 - **Nada de título en bloque arriba a la izquierda.** El título vive dentro de la foto: se apoya, se mete detrás o sigue una línea de la escena. Letra fina y centrada (Inter Tight 530 y 640).
 - La palabra clave lleva el color de la pieza que manda en la foto.
-- Arriba, pequeño: emblema y para quién es («Tu reforma», «Del oficio», «El club»).
+- Arriba, solo el emblema: centrado por su peso (no por su caja), a 50 px de la primera línea y sin etiqueta al lado. Emblema, título y objeto forman un bloque: nada de huecos muertos entre ellos.
 - Las personas están creadas por ordenador: no se presentan como socios ni como clientes.
 
 ## Cómo se hacen
