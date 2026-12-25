@@ -165,7 +165,7 @@ export const PLANS = [
     caja: [
       ['check', 'Ya filtrados', 'Sabes qué quieren antes de llamar.'],
       ['user', 'Solo tuyos', 'El club no se los da a nadie más.'],
-      ['calendar', 'Una cuota al mes', 'Es una suscripción, como la del móvil.'],
+      ['calendar', 'Se paga cada mes', 'Como el móvil.'],
     ],
     base: 'Todo lo de Gratis, y además:',
     perks: [

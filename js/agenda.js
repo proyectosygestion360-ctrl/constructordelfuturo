@@ -263,7 +263,7 @@ export function pista() {
   return `${[10, 12, 14, 16, 18].map((h) => `<span class="tk" style="left:${pct(h * 60)}%">${h}:00</span>`).join('')}
     ${l.map((e) => { const [a, b] = minutos(e); const x = Math.max(a, H0), y = Math.min(Math.max(b, a + 45), H1); return y <= H0 || a >= H1 ? '' : `<button type="button" class="pv ${clase(e)} ${e === act ? 'on' : ''}" style="left:${pct(x)}%;width:${pct(y) - pct(x)}%" data-act="ev-ver" data-id="${e.id}" title="${esc(e.title)}, ${horas(e)}"><i>${icon(e.para === 'yo' ? 'clock' : e.tipo === 'club' ? 'flag' : 'handshake', 15)}</i><span>${esc(e.title)}</span></button>`; }).join('')}
     ${l.length ? '' : `<span class="libre" style="${pct(m) < 50 ? `left:max(58px, calc(${pct(m)}% + 34px))` : `right:calc(${100 - pct(m)}% + 34px)`}">${sig ? `Lo próximo: ${esc(sig.title)}, ${falta(sig).toLowerCase()}` : 'Día libre. Toca una hora y apunta algo'}</span>`}
-    <span class="mk" style="left:${pct(m)}%"><b>${reloj(m)}</b></span>`;
+    <span class="mk" style="left:max(24px, ${pct(m)}%)"><b>${reloj(m)}</b></span>`;
 }
 export const barraFecha = () => {
   const f = fecha(barraDia());

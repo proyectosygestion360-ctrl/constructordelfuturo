@@ -432,7 +432,7 @@ function plansSection(onLanding) {
         <p class="lead">El club te busca clientes y tú haces la obra. Hoy entras gratis. Los demás planes llegan pronto, y te avisamos cuando abran.</p>
       </header>
       <div class="plans">${cards}</div>
-      <p class="note">Premium, VIP y Empresa son una suscripción: una cuota al mes. Todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
+      <p class="note">Premium, VIP y Empresa se pagan cada mes, como el móvil. Todavía no tienen precio.${u && !R() ? ' En esta demo cambias de plan con un clic y sin pagar, para ver qué abre cada uno.' : ''}</p>
     </div>
   </section>`;
 }
@@ -1279,9 +1279,10 @@ const tresVias = () => {
     : linkBtn('Ver el plan', '#planes'));
   const via = (id, pronto, t, x, lista, pie) => `<article class="v3 ${id}">${escena(id)}<p class="v3-t">${planTag(id)}${pronto ? '<em>Próximamente</em>' : ''}</p><div class="v3-x"><h2>${t}</h2><p>${x}</p>${lista.length ? `<ul>${lista.map((y) => `<li>${icon('check', 16)}<span>${y}</span></li>`).join('')}</ul>` : ''}<div class="v3-p">${pie}</div></div></article>`;
   return `<div class="tres">
-      ${via('gratis', false, 'Gánate uno', 'Ayuda a otros socios. Con 100 trofeos te ganas un cliente.', ['Te presentas: <b>+10</b>', 'Pasas una obra: <b>+20</b>'], `${haciaCliente()}<a class="btn" href="#ranking"><span>Cómo se ganan</span><i class="chip">${icon('arrow', 15)}</i></a>`)}
-      ${via('premium', true, 'Recíbelos siempre', 'El club te pasa todos los que te toquen.', ['<b>Ya filtrados:</b> sabes qué quieren', '<b>Solo tuyos:</b> de nadie más', '<b>Sin trofeos:</b> te entran solos', 'Una cuota al mes'], cuando('premium'))}
+      ${via('gratis', false, 'Gánate uno', '<span class="v3-g">Ayuda a otros socios.</span> Con 100 trofeos te ganas un cliente.', ['Te presentas: <b>+10</b>', 'Pasas una obra: <b>+20</b>'], `${haciaCliente()}<a class="btn" href="#ranking"><span>Cómo se ganan</span><i class="chip">${icon('arrow', 15)}</i></a>`)}
+      ${via('premium', true, 'Recíbelos siempre', 'El club te pasa todos los que te toquen.', ['<b>Ya filtrados:</b> sabes qué quieren', '<b>Solo tuyos:</b> de nadie más', '<b>Sin trofeos:</b> te entran solos', '<b>Se paga cada mes,</b> como el móvil'], cuando('premium'))}
       ${via('vip', true, 'Olvida el papeleo', `Los mismos clientes, y ${conBasis('BASIS')} te lleva los papeles.`, ['<b>Presupuestos</b> con IA', '<b>Gestión de obra</b> con IA'], cuando('vip'))}
+      <article class="v3 total"><p class="v3-t">${planTag('total')}<em>Próximamente</em></p><h2>Toda tu empresa<span class="v3-g">, con ${conBasis('BASIS')}</span></h2><p class="v3-m">Todo lo del VIP, y además certificaciones, equipo y facturas.</p>${cuando('total')}</article>
     </div>`;
 };
 
@@ -1298,7 +1299,7 @@ export function clientes() {
   if (lvl < 1) return `<section class="page clis">
     <div class="wrap">
       ${mine ? `${cabeza('Este cliente es solo tuyo. Llámale cuanto antes.')}<div class="grid reqs">${list.filter((r) => r.takers.includes(u.id)).map(reqCard).join('')}</div><h2 class="v3-h">¿Quieres más clientes?</h2>`
-    : cabeza(`Cada cliente va a una sola empresa. <b>Hay tres formas de que sea la tuya:</b>${hay ? ` <mark class="hay">${hay === 1 ? '1 cliente espera' : `${hay} clientes esperan`} empresa ahora</mark>` : ''}`)}
+    : cabeza(`Cada cliente va a una sola empresa. <b>Hay cuatro formas de que sea la tuya:</b>${hay ? ` <mark class="hay">${hay === 1 ? '1 cliente espera' : `${hay} clientes esperan`} empresa ahora</mark>` : ''}`)}
       ${tresVias()}
     </div>
   </section>`;
@@ -1323,6 +1324,7 @@ export function takeModal(r) {
       <ul class="terms">
         <li>${icon('users', 17)}<span>El club mira quién se apunta y elige <b>una sola empresa</b>.</span></li>
         <li>${icon('phone', 17)}<span>Si eres tú, te llega el <b>teléfono del cliente</b> y nadie más le llama.</span></li>
+        <li>${icon('percent', 17)}<span>El club puede llevarse una comisión. Te la decimos antes, y <b>solo se paga si firmas la obra</b>.</span></li>
       </ul>
       ${btn('Sí, me interesa', 'type="submit"', 'block')}
     </form>`;
