@@ -300,10 +300,7 @@
 "f": {
 "a": 15.0,
 "bl": 0,
-"som": 0.3,
-"col": "#15120B",
-"neg": 1,
-"flc": "#15120B",
+"som": 1.0,
 "k": [
 0.1,
 0.24,
@@ -317,7 +314,7 @@
 112
 ],
 [
-"<b class=\"k\" style=\"font-size:138px\">sin fantasmas.</b>",
+"<b class=\"k\" style=\"color:#FFC42E;font-size:138px\">sin fantasmas.</b>",
 138
 ]
 ],

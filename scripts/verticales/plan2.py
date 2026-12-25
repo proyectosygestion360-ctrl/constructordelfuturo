@@ -75,7 +75,7 @@ if quiero('luz'):
       panel=dict(t0=4.55,t1=19.4,A='img/L0.png',B='img/L2.png',C='img/L3.png',w=430,h=1230,cy=930,hk=[[12.36,1230],[12.4,2300]],pa=[[4.55,1420],[5.0,1420],[5.95,824,'s'],[8.0,824],[8.62,352,'s'],[9.75,352],[10.36,905,'s'],[11.7,905],[12.35,1500,'e'],[12.45,1500],[14.45,-460,'s']],nuevo=12.4,zoom=[1.0,1.05],dy=[[14.3,0],[15.9,96,'s']],
         gancho=dict(t0=0,t1=2.0,fondo='b_luz0/',w=440,h=1010,cy=1046,pa=[[0,326],[.85,318],[1.95,-330,'s']])),
       tr=[],cr=[15.2,16.9,'Imagen recreada',1520],crc='#15120B',
-      f=dict(a=14.72,bl=0,som=.34,col='#15120B',neg=1,flc='#15120B',k=[.16,.10,2.36,3.3],esc=.42,t=[['Reforma integral,',112],['<b class="k" style="font-size:98px">por dentro y por fuera.</b>',98]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=640,fy=752),
+      f=dict(a=14.72,bl=0,som=1.0,k=[.16,.10,2.36,3.3],esc=.42,t=[['Reforma integral,',112],[f'<b class="k" style="{Y};font-size:98px">por dentro y por fuera.</b>',98]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=640,fy=752),
       voz=V,dial=[dict(f='voz/age.mp3',a=.12,b=1.44,t=2.02,sala='pasillo')],nat=[dict(f='clip/luz1.mp4',a=.3,b=1.95,t=.3,g=10,fb=.1),dict(f='clip/luz1.mp4',a=3.4,b=4.9,t=3.4,g=8,fa=.05,fb=.4)],
       sfx=[['rayosx',.4,2.3,.02,5,1],['chispa',.3,.62,.30,8,2],['rayosx',0,4.6,4.62,7],['chispa',.3,.62,6.44,9],['chispa',1.0,1.22,6.86,7],['rayosx',.6,3.4,7.9,6,-1],['chispa',.6,.95,7.62,5,3],['gota',0,2.0,8.95,3,-3],['rayosx',.3,3.0,9.75,6,1],['gota',0,2.0,10.55,2,-6],['rayosx',.2,3.0,12.3,7,3],tk(11.46,3),tk(14.76),tk(17.08,5)],
       mus=dict(f='mus/luz_a.mp3',cortes=[[0,2.143],[0,1.21]],t=0,g=-7,f2='mus/luz_b.mp3',otra2=[[0,8,12.4]],g2=1)))
@@ -151,7 +151,7 @@ if quiero('bah'):
       planos=[cl('muevo0',0,4.65,0,1.0),cl('muevo1',4.65,10.3,3.99,.70),cl('muevo1',10.3,14.7,7.99,.735,baja=136),cl('muevo1',14.7,21.0,11.23,.115,baja=136)],
       llamada=dict(a=-1.0,z=4.55,top=286,quien='Carmen',que='Cambiar la bañera por una ducha',para=2.42),
       tr=[dict(t=4.65,n=20,tipo='empareja',a=[.87,.885],b=[.44,.46],s=3.6),dict(t=10.3,n=18,tipo='brillo')],
-      f=dict(a=15.0,bl=0,som=.30,col='#15120B',neg=1,flc='#15120B',k=[.10,.24,2.72,3.7],esc=.95,t=[['Tu ducha,',112],['<b class="k" style="font-size:138px">sin fantasmas.</b>',138]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=652,fy=764),
+      f=dict(a=15.0,bl=0,som=1.0,k=[.10,.24,2.72,3.7],esc=.95,t=[['Tu ducha,',112],[f'<b class="k" style="{Y};font-size:138px">sin fantasmas.</b>',138]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=652,fy=764),
       voz=V1+V2+V3+V4,nat=[dict(f='clip/muevo0.mp4',a=0,b=4.7,t=0,g=-1),dict(f='clip/muevo1.mp4',a=4.3,b=7.9,t=5.0,g=16),dict(f='clip/muevo1.mp4',a=8.2,b=11.2,t=10.6,g=-3,fa=.05,fb=.8)],
       sfx=[tk(10.6,3),tk(15.1),tk(17.84,5)],
       mus=dict(f='mus/bah_a.mp3',cortes=[[0,2.3],[0,2.4]],t=0,g=-5,f2='mus/bah_b.mp3',otra2=[[0,11,10.3]],g2=-1)))
@@ -159,15 +159,15 @@ if quiero('bah'):
 # ───────── DUCHA · LUPA/REGLA · «El muro de cada mañana»
 if quiero('muro'):
     V,P=vz('mu',[(0,4,.16),(5,8,3.0),(9,12,5.55),(13,22,7.45),(23,31,10.45),(32,36,13.35)])
-    PI=dict(top=934,x=54,ancho=640,tra='skewY(-11deg)',col='#20282B',tinta=1,sig=1)
+    PI=dict(top=936,x=56,ancho=640,tra='skewY(-11deg)',som=0,sb=1,sig=1)
     guarda('muro',dict(dur=16.2,marca=[[10.44,13.02,290]],
-      g=[T(P,0,'Cada mañana… | saltas | *un *muro.',-.5,2.85,pre=2,fs=88,**PI),T(P,5,'Medio | metro. | Y *mojado.',2.92,5.2,fs=98,**PI),T(P,9,'¿Y si no | *estuviera?',5.45,6.62,fs=100,**PI),
+      g=[T(P,0,'Cada | mañana… | saltas | *un *muro.',-.5,2.85,pre=2,fs=100,**PI),T(P,5,'Medio | metro. | Y *mojado.',2.92,5.2,fs=112,**PI),T(P,9,'¿Y si no | *estuviera?',5.45,6.62,fs=104,**PI),
          T(P,13,'Cambia tu bañera | por una *ducha | a ras de suelo.',7.4,10.36,fs=100),T(P,27,'te busca | *quién *lo *haga.',11.5,13.02,fs=106,top=430)],
-      regla=dict(a=2.86,z=5.35,x=962,y0=1286,y1=662,tx=-200,ty=-160,txt='50 cm'),
-      planos=[cl('muro1',0,6.9,.02,.71),cl('muro1',6.9,10.6,5.02,.98),cl('muro1',10.6,16.2,8.65,.055)],
+      regla=dict(a=2.86,z=5.35,x=984,y0=1072,y1=690,tx=-200,ty=-160,txt=''),
+      planos=[cl('muro0',0,6.9,0,.855),cl('muro1',6.9,10.6,5.02,.98),cl('muro1',10.6,16.2,8.65,.055)],
       tr=[dict(t=6.9,n=20,tipo='mueve',dir=[0,1])],cr=[10.7,12.9,'Escena recreada',700],
       f=dict(a=13.02,bl=0,som=.85,k=[.10,.02,.42,1.4],esc=.14,t=[['Una ducha',116],[f'<b class="k" style="{Y};font-size:142px">a ras de suelo.</b>',142]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=664,fy=776),
-      voz=V,nat=[dict(f='clip/muro1.mp4',a=0,b=2.45,t=0,g=7),dict(f='clip/muro1.mp4',a=2.2,b=4.95,t=2.5,g=7,fa=.2,fb=.3),dict(f='clip/muro1.mp4',a=.3,b=2.2,t=5.2,g=6,fa=.2,fb=.3),dict(f='clip/muro1.mp4',a=5.4,b=8.9,t=7.3,g=9,fa=.2,fb=.5)],
+      voz=V,nat=[dict(f='clip/muro0.mp4',a=0,b=5.9,t=0,g=7,fa=.05,fb=.3),dict(f='clip/muro0.mp4',a=1.0,b=2.4,t=5.7,g=5,fa=.3,fb=.3),dict(f='clip/muro1.mp4',a=5.4,b=8.9,t=7.3,g=9,fa=.2,fb=.5)],
       sfx=[['metro',.55,1.55,2.80,3],['metro',.55,1.1,5.15,-6,-3],tk(10.48,3),tk(13.06),tk(13.38,5)],
       mus=dict(f='mus/muro.mp3',cortes=[[0,9]],t=7.05,g=-3)))
 
@@ -182,7 +182,7 @@ if quiero('audio'):
       nota=[dict(a=-.3,z=7.22,hora='Hoy, 7:12',quien='Mamá',on=[.5,6.9],f='voz/mad.mp3',tr=[[.03,3.62,.5],[4.32,6.75,4.4]],dur='0:07'),dict(a=10.0,z=13.75,hora='Hoy, 7:12',quien='Mamá',on=[10.3,13.4],f='voz/mad.mp3',tr=[[7.86,10.95,10.3]],dur='0:03',cae=13.45)],
       planos=[cl('audio1',0,7.2,0,.835),cl('audio1',7.2,10.05,6.02,.67),cl('audio1',10.05,13.75,8.02,1.0),dict(img='img/o3.png',t0=13.75,t1=21.9,zoom=[1.0,1.05,.5,.45],luz=.10,chorros=1,baja=130)],
       tr=[dict(t=10.05,n=24,tipo='amanece'),dict(t=13.75,n=14,tipo='fundido',za=1.05,zb=1.05)],cr=[16.4,18.8,'Escena recreada',1430],crc='#15120B',
-      f=dict(a=18.92,bl=0,som=.30,col='#15120B',neg=1,flc='#15120B',k=[.10,.02,.42,1.4],esc=.14,t=[['Su ducha nueva.',108],['<b class="k" style="font-size:112px">Tu tranquilidad.</b>',112]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=636,fy=1290),
+      f=dict(a=18.92,bl=0,som=1.0,k=[.10,.02,.42,1.4],esc=.14,t=[['Su ducha nueva.',108],[f'<b class="k" style="{Y};font-size:118px">Tu tranquilidad.</b>',118]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=636,fy=1290),
       voz=V,dial=D1,nat=[dict(f='clip/audio1.mp4',a=2.9,b=7.9,t=3.5,g=8),dict(f='clip/audio1.mp4',a=9.0,b=11.9,t=11.1,g=6,fa=.1,fb=.4)],
       sfx=[['burbuja',0,.4,.06,-1,-2],['burbuja',0,.4,10.02,-1,3],['chorro',.2,5.0,13.55,2],['chorro',.6,4.8,17.9,0],tk(16.38,3),tk(18.96),tk(19.18,5)],
       mus=dict(f='mus/audio.mp3',cortes=[[0,6.336],[3.178,12.5]],t=9.95,g=-1)))

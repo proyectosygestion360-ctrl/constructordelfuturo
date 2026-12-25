@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');const L=require('./plan2.js');const o=process.argv[2]?process.argv[2].split(',').map(Number):null;
+(async()=>{const b=await chromium.launch({args:['--allow-file-access-from-files']});const p=await b.newPage({viewport:{width:1080,height:1350}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+__dirname+'/port2.html');await p.evaluate(()=>document.fonts.ready);
+for(const c of L){if(o&&!o.includes(c.n))continue;await p.evaluate(c=>window.pinta(c),c);await p.waitForTimeout(60);await p.screenshot({path:`out2/${String(c.n).padStart(2,'0')}.png`})}await b.close()})();

@@ -42,3 +42,5 @@ Los quince están hechos.
 - Nadie se queda quieto en el cierre: mejor alargar el plano y que siga viviendo.
 - «Escena recreada» va pequeño y abajo a la izquierda. En el centro distrae.
 - Antes de darlos por buenos, enseñarlos a alguien que no sepa nada y que cuente qué ha entendido.
+- La letra nunca va toda en negro: blanco con la palabra clave en amarillo y, si el fondo es claro, una sombra que nazca de la escena (en «El muro», la del borde de la bañera). Solo sobre el amarillo de marca va en negro.
+- Pies de perfil, con el talón a la vista y el tobillo recto. Si algo parece raro parado, moviéndose se nota más.

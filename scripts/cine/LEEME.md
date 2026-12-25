@@ -37,3 +37,12 @@ Con las mismas piedras se hace un muro o una casa. Alex está detrás del muro C
 - Ni risas ni voces de fondo: suenan a lata. Mejor lluvia, madera, piedra y música.
 - La cara de Alex no se corta nunca. En obra, siempre con equipo de seguridad.
 - Probar cada montaje con alguien que no sepa nada: si no entiende la historia, falta un plano.
+
+## «Es para ti» v2 (`casa/`)
+Una sola toma por dentro de una casa abierta como una maqueta: la cámara sigue el móvil de cuarto en cuarto. 43,6 s, 1920×1080.
+1. `guias.py` coloca cada frase para que la boca se genere con su voz; `alinea2.py` y `boca.py` miden dónde habla cada personaje y si va con la voz limpia.
+2. `casa.py f0 f1` pinta la casa: tiempos (`K`), pases por el muro (`PAN`), alejamiento (`ZOOM`) y ático (`ATICO`).
+3. `plan.py` es la fuente de voces, textos y globos → `node casa.cjs f_casa 0 1046`.
+4. `mezcla.py` monta el sonido (el tono del móvil es el tema de la música; al dar la luz entra la banda; en la casa entera, la sierra y el martillo marcan el pulso) y `monta.sh` cierra a −14 LUFS.
+
+Planos: A `1a0d9d20-d7c7-40b7-9873-4e5316e9443a`, B `64f380ae-366f-4ce7-bb0c-3c85212eb54a`, C `a179ea36-ae5d-4ec5-b655-21efef288b24`, D `3af31709-53a1-4bb2-a0b1-05e87a900837`, E `d5c23454-01b3-44d5-b798-b791b8ae2805`, F `df310112-f814-404b-9209-9a1d5723bfa0`, G `c86e3003-2a25-4747-9cb2-c4745d67a156`. Casa entera `ae01d166-9c4b-4d26-9f01-4c5659db66f2`. Música `AAoH91ZqPSUYkR0Mk1Sh`, sierra `ky9DoYKjWO9LcsFhY3gF`, martillo `jw3qJkjreM0ae0Z8eqYW`.

@@ -322,10 +322,7 @@
 "f": {
 "a": 14.72,
 "bl": 0,
-"som": 0.34,
-"col": "#15120B",
-"neg": 1,
-"flc": "#15120B",
+"som": 1.0,
 "k": [
 0.16,
 0.1,
@@ -339,7 +336,7 @@
 112
 ],
 [
-"<b class=\"k\" style=\"font-size:98px\">por dentro y por fuera.</b>",
+"<b class=\"k\" style=\"color:#FFC42E;font-size:98px\">por dentro y por fuera.</b>",
 98
 ]
 ],

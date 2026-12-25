@@ -491,10 +491,7 @@
 "f": {
 "a": 18.92,
 "bl": 0,
-"som": 0.3,
-"col": "#15120B",
-"neg": 1,
-"flc": "#15120B",
+"som": 1.0,
 "k": [
 0.1,
 0.02,
@@ -508,8 +505,8 @@
 108
 ],
 [
-"<b class=\"k\" style=\"font-size:112px\">Tu tranquilidad.</b>",
-112
+"<b class=\"k\" style=\"color:#FFC42E;font-size:118px\">Tu tranquilidad.</b>",
+118
 ]
 ],
 "p": "Pide tu presupuesto. <b>Es gratis.</b>",
