@@ -94,3 +94,35 @@ guarda('despega',dict(dur=23.7,b='b_despega/',g=G,gol=[[3.28,12],[11.37,7],[11.5
        ['plof',.62,.98,11.33,8],['plof',.62,.98,11.49,9,-3],['plof',.62,.98,11.66,10,4],['despega',1.9,3.60,12.18,22,-4],['despega',2.6,3.55,12.42,18,3],
        ['cristal',.3,1.6,16.52,8,4],['fila',0,.45,17.44,4,-2],['cascada',.15,1.45,17.46,13,4],['fila',0,.45,17.99,4,0],['cascada',.15,1.45,18.01,13,6],['fila',0,.45,18.53,4,2],['cascada',.15,1.45,18.55,14,3],['toque',0,1.4,19.42,-3],['toque',0,1.4,21.74,-6,3]],
   mus=dict(f='mus/despega.mp3',cortes=[[0,10.36]],t=0,g=-7,otra=[[13.09,24.5,12.60]],env=[[0,3.2,3.35,10.3,12.6,19.0,19.3,23.7],[0,0,-1,-1,1.5,1.5,-1,-1]])))
+
+# ───────── BAÑO · EL MÓVIL · «Visto, visto, visto»   (los tres puntos de «escribiendo…» se vuelven tres gotas; la gota de oro abre la onda en 12,40 y ahí entra el tema)
+pl=lambda t,g,s:['plics',round(1.05*2**(-s/12)-.05,3),round(1.05*2**(-s/12)+1.3,3),round(t-.05,3),g,s]   # la gota suena justo cuando toca
+V,P=voz('vi',[(.04,2.0,.06),(2.20,3.70,1.80),(4.18,6.30,4.30),(7.28,8.05,7.72),(8.54,10.65,9.15),(11.34,13.80,12.64),(13.95,17.25,15.05),(17.40,19.74,18.80),(19.76,20.56,21.35)])
+s=lambda i:P[i][1]; print('visto',[(i,w,a) for i,(w,a,b) in enumerate(P)])
+G=[dict(a=0,z=1.80,l=[['Pides',-.3],['precio',-.3],['|',0],['para',s(2)],['el',s(3)],['baño…',s(4),1]]),
+   dict(a=1.80,z=4.20,l=[['y',s(5)],['te',s(6)],['dejan',s(7)],['|',0],['en',s(8)],['visto.',s(9),1]]),
+   dict(a=4.26,z=7.42,fs=100,l=[['Espera…',s(10)],['que',s(12)],['está',s(13)],['|',0],['escribiendo.',s(14),1]]),
+   dict(a=7.66,z=9.0,fs=132,l=[['Pues',s(15)],['no.',s(16),1]]),
+   dict(a=9.1,z=12.1,l=[['Y',s(17)],['el',s(18)],['grifo…',s(19)],['|',0],['goteando.',s(20),1]]),
+   dict(a=12.6,z=15.0,fs=94,l=[['En',s(21)],['el',s(22)],['club',s(23)],['sí',s(24),1],['hay',s(25)],['|',0],['alguien',s(26)],['al',s(27)],['otro',s(28)],['lado.',s(29)]]),
+   dict(a=15.04,z=16.62,l=[['Te',s(30)],['decimos',s(31)],['|',0],['qué',s(32)],['empresa',s(33),1],['es…',s(34)]]),
+   dict(a=16.62,z=18.5,l=[['y',s(35)],['te',s(36)],['llama',s(37)],['|',0],['solo',s(38),1],['esa.',s(39),1]])]
+guarda('visto',dict(dur=23.3,b='b_visto/',g=G,yb=1056,planos=[],nat=[],cr=[13.5,15.4,'Imagen recreada',1120],
+  fondo=dict(tex=[['V0','pg/viejo_cel.png'],['V1','pg/viejo_cel_b1.png'],['V2','pg/viejo_cel_b2.png'],['N0','pg/terracota.png'],['N1','pg/terracota_b1.png'],['N2','pg/terracota_b2.png']],
+    cam=[[0,[758,1074,640]],[9.0,[770,1070,612],'l'],[9.80,[790,1160,414],'s'],[12.35,[790,1156,402],'l'],[13.7,[776,1060,602],'s'],[18.4,[770,1050,590],'l'],[19.6,[540,889,1000],'s'],[23.3,[540,878,984],'l']],
+    foco=[[0,.95],[9.05,.95],[9.75,0,'s']],focoN=[[12.4,.1],[13.7,.62,'s'],[18.4,.62],[19.4,0,'s']],onda=[12.40,787,1263]),
+  chat=[dict(t=-.09,lado='d',txt='Hola, ¿me das precio<br>para un baño?',est=[2.66,'Visto el lunes'],z=9.02),
+    dict(t=3.40,lado='d',txt='¿Hola?',est=[3.80,'Visto el martes'],z=9.02),
+    dict(t=4.36,lado='i',tipo='esc',para=6.72,z=7.38),
+    dict(t=8.14,lado='d',txt='¿Sigues ahí?',est=[8.52,'Visto el jueves'],z=9.10),
+    dict(t=8.86,lado='i',tipo='esc',va=[9.10,9.76,530,884],z=9.86,cae=[10.05,10.50,10.95],suelto=1),
+    dict(t=13.0,lado='c',txt='Hola, Marta.<br><b>Ya tenemos tu empresa.</b>',z=18.42),
+    dict(t=15.78,tipo='tarjeta',txt=['Tu empresa','Elegida para tu baño'],llama=16.95,z=18.46)],
+  gotas=[[10.05,434,884,1262,'ag',1],[10.50,530,884,1262,'ag',1],[10.95,626,884,1262,'ag',1],[12.24,787,1240,1263,'or']],
+  f=dict(a=18.5,bl=0,som=.95,k=[.40,.20,.72,1.6],esc=.14,t=[['Aquí sí te',104],['<b class="k" style="color:#FFC42E">contestan.</b>',150]],p='Pide tu presupuesto. <b>Es gratis.</b>',py=652,fy=778),
+  voz=V,
+  sfx=[['burbuja',0,.4,.0,-2,1],pl(1.32,-3,-1),['fila',0,.45,2.64,5,-1],pl(3.20,-4,1),['burbuja',0,.4,3.38,-3],['fila',0,.45,3.78,5,1],['burbuja',0,.4,4.34,-2,-5],pl(6.80,0,-2),['burbuja',0,.4,7.36,-3,-9],
+       ['burbuja',0,.4,8.12,-3,2],['fila',0,.45,8.50,4,3],['burbuja',0,.4,8.84,-4,-5],['tela_baja',.28,1.0,9.12,12,3],
+       pl(10.42,9,4),pl(10.87,9,2),pl(11.32,9,0),pl(12.39,13,-5),['onda',.45,4.2,11.95,6],
+       ['burbuja',0,.4,12.98,6,4],['burbuja',0,.4,15.76,6,7],['cristal',.3,2.2,16.93,12,5],['cristal',.3,2.2,17.80,9,5],['toque',0,1.4,18.86,-3],['toque',0,1.4,21.32,-6,3]],
+  mus=dict(f='mus/visto.mp3',cortes=[],t=0,g=-4,otra=[[2.42,5.4,.03],[9.95,12.35,2.62],[12.45,15.4,7.70]],f2='mus/visto2.mp3',otra2=[[0,13.8,12.40]],g2=-4)))

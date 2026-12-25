@@ -52,9 +52,12 @@
   "mus/senal": "176qO3NwR2LGhlEqlkyJ",
   "mus/toallero": "6ViOf0AqjbsqxpjYAvWD",
   "mus/toallero2": "5Gvoo9RebU38Go2Evcqe",
+  "mus/visto": "KarJb1SfVenQUyL9Atwx",
+  "mus/visto2": "5wxOpF9DEL02Mi2fMOfI",
   "sfx/abre": "bgvYLwLR48jPsjNiErQr",
   "sfx/arranca": "jcAoZ4pHbiutSQ2k59XF",
   "sfx/barra": "fD0n7TM8yaxbATs5xKJV",
+  "sfx/burbuja": "cQj7TCKhDpwokRfg8jDX",
   "sfx/caja": "gXAnBuv6nOJ8q4GXPrSl",
   "sfx/casa": "h2ENRJWxaRGD0QZt0dkz",
   "sfx/cascada": "ea4loNnHQxlyoZ4YLV1U",
@@ -64,6 +67,8 @@
   "sfx/fila": "2ZEP34FCLFZEaq1s6Tm6",
   "sfx/gota": "TpMOqLtpFVlkIHhyeSPY",
   "sfx/latigo": "LJhhN9dYTOYTPOQu7E59",
+  "sfx/onda": "nkVW0QBoigLpqcyxY13X",
+  "sfx/plics": "c8vPQXixToOGzLFUQCYP",
   "sfx/plof": "D5ghKFgmxiwno2DUOftx",
   "sfx/sabana_cae": "RQMLuXYDY3EcAY6OxAwx",
   "sfx/sobre": "ZSIC2p8S5BjsLqYRhoIt",
@@ -92,6 +97,7 @@
   "voz/ma1": "dJmGrJh2dtBKLjqbZb86",
   "voz/ma2": "DIRSbehhSk6ybJ7ZhNcx",
   "voz/ng1": "fU0Vi9dZy6Kx7ZWK5hSy",
-  "voz/ng2": "aEgEYIuivcNGA8uDzPyX"
+  "voz/ng2": "aEgEYIuivcNGA8uDzPyX",
+  "voz/vi": "HolHEfp04i6YOnt64bLI"
  }
 }

@@ -35,6 +35,9 @@ for i,(a,b) in enumerate(m['cortes']):
     if i<len(m['cortes'])-1: y=np.r_[y,x[int(b*SR):int(b*SR)+k]*0]; 
     pon(M,y,t-(k/SR if i else 0)); t+=b-a
 for a,b,s in m.get('otra',[]): pon(M,rec(x,a,b,.012,.3),s)
+if m.get('f2'):
+    x2=ab(m['f2'])
+    for a,b,s in m['otra2']: pon(M,rec(x2,a,b,.004,.3)*g(m.get('g2',0)-m.get('g',0)),s)
 if m.get('brillo'):   # armónicos para que el contrabajo se oiga también en el altavoz de un móvil
     k0,k1,q=m['brillo']; i0,i1=int(k0*SR),int(k1*SR); z=M[i0:i1]; h=np.tanh(z*9); h=eq(eq(h,'highpass',420),'lowpass',4200); M[i0:i1]=z*.8+fund(h,.01,.25)*q
 M=campana(M,2800,-2.,.6)
