@@ -1,4 +1,4 @@
-# mezcla.py : sonido de «Cómo empezó todo». Alex con voz v4 (la suya en «Es para ti»), entera, el ruido real de cada plano y un piano que se cae con él y vuelve cuando llegan los demás.
+# mezcla.py : sonido de «Cómo empezó todo». Alex con su voz clonada (v4), entera, el ruido real de cada plano y un piano que se cae con él y vuelve cuando llegan los demás.
 import sys; sys.path.insert(0,'../cine')
 from son import *
 from casco import R7,LUZ,FIN
@@ -66,8 +66,8 @@ pon(M,grave(36.71,3.6,.4,1.2)*g(-23),12.33); pon(M,grave(41.2,5.6,1.0,.6)*g(-27)
 # el cierre: la cámara se aparta y el botón entra con un toque de madera
 pon(E,aire(1.1,160,620,300,.1,-.5,77,1.4)*g(-21),32.68); pon(E,sala(np.r_[pic(es(tono(golpe(210,.16,31,.25,42),0)[:,0]),-15),np.zeros((int(.5*SR),2))],.8,.16,3800,33),CT['u']+.02); pon(E,sala(np.r_[pic(piano(880.,.9,41),-27),np.zeros((int(.6*SR),2))],1.4,.3,5200,34),CT['u']+.03)
 # ─── la voz de Alex: la toma entera, cortada solo en los silencios
-y0=voz(ab('voz/oscar.mp3',1)); e=env(y0,.005,.05); y0=y0*(g(-17.)/np.sqrt((y0[e>e.max()*.12]**2).mean()))
-GA=dict(una=4.,dos=4.5,nacio=1.,web=.8)
+y0=voz(ab('voz/alex.wav',1)); e=env(y0,.005,.05); y0=y0*(g(-17.)/np.sqrt((y0[e>e.max()*.12]**2).mean()))
+GA=dict(una=5.8,dos=5.8,idea=1.6,nacio=1.,oficio=1.,invito=1.,web=.8)
 for k,a,b,t in TOMA: z=np.repeat(rec(y0,a,b,.03,.12)*g(GA.get(k,0)),2,1); z=np.r_[z,np.zeros((int(.8*SR),2))]; pon(V,sala(z,.6,.055,4600,8)[:len(z)],t)
 V=compr(V,-16,2.6,.005,.10,1.5); ev=env(V,.02,.35); d_=np.clip(ev/.10,0,1); M*=(1-.52*d_)[:,None]; R*=(1-.45*d_)[:,None]; E*=(1-.35*d_)[:,None]
 # mientras habla, lo demás se aparta solo en la zona de las palabras (así no se nota que baja)
@@ -77,5 +77,5 @@ M*=(10**(np.interp(np.arange(N)/SR,[0,10.6,11.0,15.2,16.0,21.9,22.4],[3.5,3.5,0,
 M,E,R=hueco(M,.45),hueco(E,.66),hueco(R,.62)
 fin=np.ones(N); n=int(.7*SR); fin[-n:]=np.cos(np.linspace(0,np.pi/2,n))**2
 if __name__=='__main__':
-    R=compr(R,-17,2.2,.004,.12); E=compr(E,-11,2.0,.004,.14); mix=(V*1.22+R+E+M)*fin[:,None]; mix=eq(mix,'highpass',26); mix=compr(mix,-9,1.8,.006,.18,.6); guarda('mix_casco.wav',np.tanh(mix*.95)/.95)
+    R=compr(R,-17,2.2,.004,.12); E=compr(E,-11,2.0,.004,.14); mix=(V*1.32+R+E+M)*fin[:,None]; mix=eq(mix,'highpass',26); mix=compr(mix,-9,1.8,.006,.18,.6); guarda('mix_casco.wav',np.tanh(mix*.95)/.95)
     for nn,xx in(('voz',V),('rea',R),('efe',E),('mús',M),('TOT',mix)): print('%-4s'%nn,' '.join('%3d'%max(-99,round(db(xx[int(t*SR):int((t+1)*SR)]))) for t in range(37)))

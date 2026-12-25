@@ -78,14 +78,14 @@ Espectador de prueba: entiende la frase, quién firma y qué pide, y oye toda la
 
 ## «Cómo empezó todo» (`casco/`)
 Cine real, 40,4 s, 1920×1080. Un casco con «ALEX» a rotulador no se mueve del sitio y el mundo cambia a su alrededor: de peón, los bañitos, Son Vida, dos caídas, la mesa a solas y la mesa llena. Al final la cámara se aparta y deja el cierre en grande.
-**Segunda versión (la buena):** la primera llevaba la voz real de Alex, sacada de su vídeo y recortada frase a frase: sonaba cortada, y el «Entra gratis» solo se leía pequeño. Ahora la cuenta la voz v4 que ya hace de Alex en «Es para ti» (Óscar, `vKrijaqLdcKyhGkrmwQM`), en una sola toma (`Cj6uxCi4h69vQBQPDTdr`), con las palabras de su vídeo.
+**La voz (tercera versión, la buena):** la primera llevaba la voz de su vídeo, recortada frase a frase, y sonaba cortada; la segunda, la voz v4 que hace de Alex en «Es para ti». Ger pidió la de Alex: ahora habla su voz clonada, que está en la cuenta de ElevenLabs, en v4 y en una sola toma, con las palabras de su vídeo. La clonada sale más aguda que él (124 Hz frente a 98): `baja_tono.py` la baja 2,5 semitonos sin tocar el timbre. `../quien.py` mide el parecido con su voz real: 0,88, y otras grabaciones suyas dan 0,89 y 0,90.
 1. `plan.py` parte la toma **solo en los silencios** (`TOMA`: de silencio a silencio y segundo de la película). La imagen se ajusta a la voz, nunca al revés. La generación ya trae el tiempo de cada palabra: no hace falta transcribir.
 2. `casco.py f0 f1`: tiempos de cada plano (`R1`…`R8`), el mundo que nace del casco (`onda`), las luces de los demás que se apagan mientras habla de ir separados y vuelven con la idea (`LUZ`), y la cámara que se aparta en el 32,7.
 3. `mezcla.py`: cada acorde del piano cae donde cae la historia; al final entra la banda (se repite medio compás en 6,15 s, donde no se nota). `pinta.sh` pinta y `monta.sh` cierra a −14 LUFS.
 4. El cierre se dice y se ve: «¿Eres del oficio? Te invito. Entra gratis: elclubdelconstructor.org».
 
 Planos: C1 `8a81fcb1-e9c0-4a5c-9c5d-dfa6fc8f9e16`, C2 `0086e00d-3f76-4e40-8ef2-248291878905`, C3 `e88ecddc-8922-4d82-8031-44e760c1febc`, C4 `d4caff5c-25dc-4770-a9db-189edb32cb35`, C6 `4cfad996-9ce7-4149-92c3-a30d506136ac`, C7 `d03d6334-28ae-49cb-882f-cb66bdd2e13b`, C8 `ca63037f-2eeb-4334-82d4-bfcf483074af`. Piano `MiBpIabIi62zxl0qQscC`, final `LQ6wMpeuFm4IdArJU4jL`.
-**Antes de publicarla:** visto bueno de Alex al texto, porque habla en su nombre.
+**Antes de publicarla:** visto bueno de Alex al texto y a usar su voz clonada, y marcarla como hecha con IA al subirla.
 
 ## Antes de dar por buena una voz
 `python mide_voz.py carpeta 1.15 1 1` mide, frase a frase, cuánto sobresale la voz de la música y los ruidos entre 300 y 4000 Hz (los tres números son los volúmenes de voz, rodaje y música que usa su `mezcla.py`). Tiene que quedar en 8 dB o más; por debajo de 6, en un móvil se pierde. Para los anuncios, `verticales/mide_ads.py`.
