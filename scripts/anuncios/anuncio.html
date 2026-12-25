@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Motor de anuncios</title>
+<style>
+@font-face{font-family:IT;src:url(../../fonts/inter-tight-latin-wght.woff2);font-weight:100 900}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;font-family:IT;background:#000}
+#r,.bg,.cap{position:absolute;inset:0;overflow:hidden}
+.k{background:#0c0c0d;color:#fff}.y{background:#F3B111;color:#0c0c0d}.b{background:#f7f5f1;color:#0c0c0d}
+.bg i{position:absolute;left:-200px;top:-200px;width:1700px;height:1700px}
+.k i{background:radial-gradient(closest-side,#f3b11130,#f3b11100)}.y i{background:radial-gradient(closest-side,#ffe08fd9,#ffe08f00)}.b i{background:radial-gradient(closest-side,#f3b1115c,#f3b11100)}
+.e{position:absolute}
+.t{position:absolute;left:76px;right:70px;font-weight:500;font-size:106px;line-height:1.01;letter-spacing:-.037em}
+.t span{display:inline-block;white-space:pre}.t b{font-weight:850}
+.tk{color:#fff}.tk b{color:#F3B111}.ty,.tb{color:#0c0c0d}
+.s{font-size:58px;line-height:1.12;letter-spacing:-.02em}.cen{text-align:center;font-size:96px;left:56px;right:56px}
+.pan{position:absolute;left:60px;width:960px;border-radius:64px;overflow:hidden;box-shadow:0 50px 100px #0006}
+.pan>img,.full{width:100%;height:100%;object-fit:cover;display:block}
+.nota{position:absolute;font-size:25px;font-weight:600;color:#fff;background:#0009;padding:10px 20px;border-radius:30px;right:26px;top:26px;white-space:nowrap}
+.card{position:absolute;border-radius:44px;background:#fff;color:#0c0c0d;box-shadow:0 26px 60px #0003,inset 0 2px 0 #fff;padding:34px 40px;font-size:46px;font-weight:700;letter-spacing:-.02em}
+.card small{display:block;font-size:34px;font-weight:500;color:#6d6a64;margin-top:4px;letter-spacing:-.01em}
+.tel{position:absolute;left:210px;width:660px;height:1340px;border-radius:104px;background:#0c0c0d;padding:18px;box-shadow:0 60px 120px #0007,0 0 0 3px #55524c}
+.tel>div{position:relative;height:100%;border-radius:88px;overflow:hidden;background:linear-gradient(170deg,#3a362e,#121213);color:#fff}
+.tel>div:before{content:"";position:absolute;z-index:3;left:50%;top:24px;width:190px;height:52px;margin-left:-95px;background:#000;border-radius:30px}
+.hora{text-align:center;font-size:170px;font-weight:600;letter-spacing:-.05em;margin-top:96px;line-height:1}
+.nt{position:absolute;left:26px;right:26px;height:138px;border-radius:40px;background:#fffffff0;color:#111;padding:26px 28px 0 132px;font-size:35px;font-weight:700;box-shadow:0 14px 30px #0005}
+.nt small{display:block;font-weight:500;font-size:29px;color:#666}.nt:before{content:"";position:absolute;left:28px;top:28px;width:82px;height:82px;border-radius:24px;background:#dedbd3}
+.nt svg{position:absolute;left:47px;top:47px;z-index:2}
+.cab{position:absolute;z-index:2;left:0;right:0;top:0;height:200px;padding:92px 30px 0;display:flex;gap:18px;align-items:center;font-size:36px;font-weight:700;background:#1b1a18}
+.cab u{width:76px;height:76px;border-radius:50%;background:#F3B111;color:#111;display:grid;place-items:center;text-decoration:none;font-size:38px;font-weight:800}
+.msg{position:absolute;max-width:500px;padding:24px 32px;border-radius:42px;font-size:37px;line-height:1.2;font-weight:500}
+.mio{right:28px;background:#F3B111;color:#111;border-bottom-right-radius:12px}.su{left:28px;background:#4a4640;color:#fff;border-bottom-left-radius:12px}
+.pts i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#fff;margin:6px 5px}
+.emb{background:#0c0c0d;display:grid;place-items:center;border-radius:52px;box-shadow:0 30px 60px #0005,inset 0 2px 0 #fff3}
+.pill{display:inline-block;position:relative;overflow:hidden;border-radius:80px;padding:38px 66px;font-size:58px;font-weight:800;letter-spacing:-.025em;background:#0c0c0d;color:#fff;box-shadow:0 30px 60px #0004,inset 0 2px 0 #fff3}
+.k .pill{background:#F3B111;color:#0c0c0d;box-shadow:0 30px 70px #f3b11144,inset 0 3px 0 #fff8}
+.pill s{position:absolute;top:-20%;height:140%;width:120px;left:0;background:linear-gradient(90deg,#fff0,#ffffff80,#fff0)}
+.dedo{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:#ffffffb3;border:5px solid #fff;box-shadow:0 14px 30px #0005}
+.lab{position:absolute;translate:-50% -50%;white-space:nowrap;background:#fffffff2;color:#0c0c0d;border-radius:50px;padding:18px 32px 18px 26px;font-size:42px;font-weight:750;letter-spacing:-.02em;box-shadow:0 18px 40px #0005}
+.lab:before,.pto{content:"";display:inline-block;width:26px;height:26px;border-radius:50%;background:#F3B111;margin-right:18px;box-shadow:0 0 0 8px #f3b11140}
+</style><div id="r"></div><script src="anuncios.js"></script><script src="motor.js"></script></html>
