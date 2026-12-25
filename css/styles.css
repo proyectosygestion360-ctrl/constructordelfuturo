@@ -1854,7 +1854,7 @@ body[data-shell="app"] { background: radial-gradient(1200px 700px at 85% -10%, #
 
 /* Mis puntos */
 .pu-d { grid-column: 1 / -1; }
-.pu-d summary { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-size: 15px; font-weight: 640; color: #17171A; cursor: pointer; list-style: none; } .pu-d summary::-webkit-details-marker { display: none; }
+.pu-d summary { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; margin-left: -10px; padding: 0 10px; border-radius: 14px; font-size: 15px; font-weight: 640; color: #17171A; cursor: pointer; list-style: none; } .pu-d summary::-webkit-details-marker { display: none; }
 .pu-d summary .i { transition: transform .25s; transform: rotate(90deg); } .pu-d[open] summary .i { transform: rotate(-90deg); }
 .pu-d .pu-como { padding-top: 8px; }
 /* El asistente en la comunidad */

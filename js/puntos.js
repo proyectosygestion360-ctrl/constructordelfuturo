@@ -7,14 +7,14 @@ import { PLANS } from './data.js';
 
 export const META = 100, DIAS = 30;
 export const SUMAN = [
-  ['acuerdo', 40, 'handshake', 'Pasas una obra y se firma'],
-  ['pasar', 20, 'swap', 'Pasas una obra que no te cabe'],
+  ['pasar', 20, 'swap', 'Pasas una obra a otro socio'],
+  ['acuerdo', 40, 'handshake', 'Y si esa obra se firma'],
   ['presentarse', 10, 'user', 'Te presentas'],
   ['estrellas', 10, 'star', 'Te ponen 5 estrellas'],
   ['obra', 5, 'camera', 'Enseñas una obra con fotos'],
   ['ayudar', 2, 'chat', 'Contestas a otro socio'],
 ];
-const GRACIAS = { acuerdo: 'Trato cerrado', pasar: 'Has pasado una obra', presentarse: 'Ya te conocen', estrellas: 'Te han puesto 5 estrellas', obra: 'Buena obra', ayudar: 'Has echado una mano' };
+const GRACIAS = { acuerdo: 'La obra que pasaste se ha firmado', pasar: 'Has pasado una obra', presentarse: 'Ya te conocen', estrellas: 'Te han puesto 5 estrellas', obra: 'Buena obra', ayudar: 'Has echado una mano' };
 /** Lo que se va ganando con el total de trofeos, que nunca baja al cambiar 100 por el turno. */
 export const NIVELES = [[0, 'Recién llegado'], [10, 'Primera piedra'], [50, 'Buena mano'], [150, 'Mano derecha'], [400, 'Pilar del club'], [1000, 'Leyenda']];
 const nivelDe = (t) => NIVELES.reduce((k, [n], i) => (t >= n ? i : k), 0);
