@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0}html,body{width:1080px;height:1920px;overflow:hidden;background:#000}canvas{display:block;width:1080px;height:1920px}</style><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Hoja de cristal que recorre la pared. Fuera: la casa como te la enseñan (A) o ya reformada (C). A través del cristal: lo que hay dentro del muro (B).
+const c=document.getElementById('c'),gl=c.getContext('webgl2',{preserveDrawingBuffer:true,antialias:false,alpha:false});
+const VS=`#version 300 es
+in vec2 p;out vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
+const FS=`#version 300 es
+precision highp float;in vec2 v;out vec4 o;uniform sampler2D A,B,D;uniform vec2 C,M;uniform float T,Z,on,nuevo,rad,dy;
+const vec2 S=vec2(1080.,1920.);
+vec2 cam(vec2 px){px.y-=dy;return ((px-S*vec2(.5,.52))/Z+S*vec2(.5,.52))/S;}
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+vec3 fuera(vec2 px){vec3 a=texture(A,cam(px)).rgb;if(nuevo<.5)return a;vec3 d=texture(D,cam(px)).rgb;return mix(a,d,smoothstep(-3.,3.,px.x-C.x));}
+vec3 dentro(vec2 px){vec3 b=texture(B,cam(px)).rgb;b=(b-.5)*1.12+.5;b=mix(b,b*vec3(1.05,1.0,.94),.6);return b*1.10+vec3(.012);}
+void main(){vec2 px=v*S;vec3 col=fuera(px);
+  if(on>0.){vec2 q=px-C;float d=box(q,M,rad);
+    float sh=smoothstep(110.,-30.,box(q-vec2(18.,44.),M,rad));col*=1.-.46*sh*step(0.,d);
+    float lu=smoothstep(34.,0.,d)*step(0.,d);col+=vec3(1.,.95,.84)*lu*.16;
+    if(d<1.5){vec2 e=vec2(1.5,0.);vec2 n=normalize(vec2(box(q+e.xy,M,rad)-box(q-e.xy,M,rad),box(q+e.yx,M,rad)-box(q-e.yx,M,rad))+1e-5);
+      float k=clamp(1.+d/54.,0.,1.);float f=k*k*k;vec2 off=-n*f*58.;
+      vec3 g;g.r=dentro(px+off*1.10).r;g.g=dentro(px+off).g;g.b=dentro(px+off*.90).b;
+      vec3 m=vec3(0.);for(int i=0;i<18;i++){float w=float(i)*2.39996,rr=sqrt((float(i)+.5)/18.);m+=dentro(px+off+vec2(cos(w),sin(w))*rr*(2.+30.*f));}g=mix(g,m/18.,smoothstep(.25,.9,k));
+      // canto: dobla la habitación de fuera
+      float ca=smoothstep(-20.,-9.,d);vec3 w3=vec3(0.);for(int i=0;i<8;i++){float j=float(i)/7.-.5;w3+=fuera(px+n*(46.+j*30.)+vec2(-n.y,n.x)*j*18.);}w3/=8.;g=mix(g,w3*.92+vec3(.05,.055,.06),ca*.85);
+      float an=dot(n,normalize(vec2(-.6,-.8)));float li=smoothstep(2.4,.0,abs(d+2.2))+.45*smoothstep(1.8,.0,abs(d+19.));g+=li*(.20+.85*pow(max(0.,an),2.)+.45*pow(max(0.,-an),4.));
+      // reflejo en diagonal, se mueve con la hoja
+      float r1=q.x*.86+q.y*.30+C.x*.55;float s=smoothstep(60.,.0,abs(r1-520.))*.10+smoothstep(22.,.0,abs(r1-650.))*.09;g+=s*smoothstep(-6.,-40.,d);
+      // línea de luz que barre
+      float ba=mod(T*520.,M.y*2.6)-M.y*1.3;g+=vec3(1.,.80,.30)*(.30*smoothstep(90.,0.,abs(q.y-ba))*smoothstep(0.,60.,ba-q.y+60.)*.5+.55*smoothstep(3.,0.,abs(q.y-ba)))*smoothstep(-8.,-24.,d);
+      col=mix(col,g,smoothstep(1.2,-.8,d)*on);}}
+  float gr=(h(px+fract(T)*vec2(91.7,37.3))-.5)*.022;col+=gr;o=vec4(clamp(col,0.,1.),1.);}`;
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x};
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(P,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(P,n);const tex=(im,i)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)};
+const im=s=>new Promise(r=>{const i=new Image;i.onload=()=>r(i);i.src=s});
+window.lista=async(a,b,d)=>{const[x,y,z]=await Promise.all([im(a),im(b),im(d)]);tex(x,0);tex(y,1);tex(z,2);gl.uniform1i(U('A'),0);gl.uniform1i(U('B'),1);gl.uniform1i(U('D'),2)};
+window.cambiaA=async a=>{const x=await im(a);gl.activeTexture(gl.TEXTURE0);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,x);gl.generateMipmap(gl.TEXTURE_2D)};
+window.pinta=o=>{gl.uniform2f(U('C'),o.x,o.y);gl.uniform2f(U('M'),o.w/2,o.h/2);gl.uniform1f(U('T'),o.t);gl.uniform1f(U('Z'),o.z);gl.uniform1f(U('on'),o.on);gl.uniform1f(U('nuevo'),o.nuevo);gl.uniform1f(U('rad'),70);gl.uniform1f(U('dy'),o.dy||0);gl.drawArrays(gl.TRIANGLES,0,3);gl.finish()};
+</script>

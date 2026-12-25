@@ -18,7 +18,9 @@ V=np.repeat(compr(V,-15,2.2,.005,.10),2,1); V=V+sala(V,.35,.03,5200)[:N]
 D=np.zeros((N,2))
 for d in A.get('dial',[]):
     y=nivel(voz(ab(d['f'],1)),-18.5); y=rec(y,d['a'],d['b'],.01,.09); y=np.repeat(y,2,1); y=np.r_[y,np.zeros((int(.7*SR),2))]
-    s=d.get('sala'); y=sala(y,.55,.10,3600,3)[:len(y)] if s=='pasillo' else sala(y,.75,.17,5600,7)[:len(y)] if s=='baño' else y; pon(D,y,d['t'])
+    s=d.get('sala')
+    if s=='telefono': z=eq(eq(y,'highpass',330),'lowpass',3600); y=np.tanh(z*3.4)/1.55
+    y=sala(y,.35,.07,4600,5)[:len(y)] if s=='salon' else sala(eq(y,'lowpass',7000),.5,.08,3800,9)[:len(y)] if s=='bar' else sala(y,.55,.10,3600,3)[:len(y)] if s=='pasillo' else sala(y,.75,.17,5600,7)[:len(y)] if s=='baño' else y; pon(D,y,d['t'])
 # sonido real del rodaje
 R=np.zeros((N,2))
 for n in A.get('nat',[]):
@@ -40,6 +42,8 @@ if m.get('f2'):
     for a,b,s in m['otra2']: pon(M,rec(x2,a,b,.004,.3)*g(m.get('g2',0)-m.get('g',0)),s)
 if m.get('brillo'):   # armónicos para que el contrabajo se oiga también en el altavoz de un móvil
     k0,k1,q=m['brillo']; i0,i1=int(k0*SR),int(k1*SR); z=M[i0:i1]; h=np.tanh(z*9); h=eq(eq(h,'highpass',420),'lowpass',4200); M[i0:i1]=z*.8+fund(h,.01,.25)*q
+if m.get('tapa'):   # la música se oye desde el piso de abajo: solo pasan los graves
+    L_=eq(eq(M,'lowpass',420),'lowpass',420)*1.15; c=np.zeros(N); (a0,f0),(a1,f1)=m['tapa']; tt=np.arange(N)/SR; c=np.clip((tt-a0)/f0,0,1)*np.clip((a1+f1-tt)/f1,0,1); M=M*(1-c[:,None])+L_*c[:,None]
 M=campana(M,2800,-2.,.6)
 if m.get('nivel'): M=nivela(M,m['nivel'][0],m['nivel'][1])
 if m.get('env'): M*=(10**(np.interp(np.arange(N)/SR,m['env'][0],m['env'][1])/20))[:,None]

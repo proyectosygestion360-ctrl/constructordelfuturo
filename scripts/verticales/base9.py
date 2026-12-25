@@ -27,7 +27,14 @@ def corta(i):
         x=np.clip(cx*w-cw/2,0,w-cw); y=np.clip(cy*h-ch/2,0,h-ch); M=np.float32([[1080/cw,0,-x*1080/cw],[0,1920/ch,-y*1920/ch]])
         im=cv2.warpAffine(im,M,(1080,1920),flags=cv2.INTER_LANCZOS4,borderMode=cv2.BORDER_REPLICATE); bl=cv2.GaussianBlur(im,(0,0),1.35); im=cv2.addWeighted(im,1.6,bl,-.6,0)
         if 'baja' in p:
-            d=p['baja']; q=im[4:44].mean(0,keepdims=True).astype(np.float32); q=cv2.GaussianBlur(q,(0,0),sigmaX=40,sigmaY=1); im=np.vstack([np.repeat(q,d,0).astype(np.uint8),im[:-d]]); y=np.s_[max(0,d-60):d+60]; im[y]=cv2.GaussianBlur(im[y],(0,0),14)
+            e=min(1.,s/7.); e=e*e*(3-2*e); d=int(round(p['baja']*e)); y0=im[4:44] if s>=7 else cv2.warpAffine(T[7],M,(1080,1920),flags=cv2.INTER_LINEAR)[4:44]; q=y0.mean(0,keepdims=True).astype(np.float32); q=cv2.GaussianBlur(q,(0,0),sigmaX=40,sigmaY=1)
+            if s<2: im=cv2.warpAffine(im,np.float32([[1.05,0,-27],[0,1.05,-96]]),(1080,1920),flags=cv2.INTER_LINEAR)
+            if d>0:
+                im=np.vstack([np.repeat(q,d,0).astype(np.uint8),im[:-d]])
+                if s>=7: y=np.s_[max(0,d-60):d+60]; im[y]=cv2.GaussianBlur(im[y],(0,0),14)
+        if 'sube' in p: # la cámara sube despacio (deja sitio al rótulo por encima de la cabeza): [desde, hasta, píxeles]
+            sa,sb,sv=p['sube']; e=min(1.,max(0.,((f0+k)/24-sa)/(sb-sa))); d=int(round(sv*e*e*(3-2*e)))
+            if d>0: q=cv2.GaussianBlur(im[2:26].mean(0,keepdims=True).astype(np.float32),(0,0),sigmaX=30,sigmaY=1); im=np.vstack([np.repeat(q,d,0).astype(np.uint8),im[:-d]]); y=np.s_[max(0,d-46):d+46]; im[y]=cv2.GaussianBlur(im[y],(0,0),12)
         cv2.imwrite(f'{OUT}/{f0+k:05d}.jpg',im,[1,95])
     return p['clip'],f0,f1,len(T),round(fps,2)
 if __name__=='__main__':
