@@ -156,7 +156,7 @@ function resumen(x) {
       ${cifra(x.posts.filter((p) => x.dentroDe(p.date)).length + x.respuestas.filter((c) => x.dentroDe(c.date)).length, x.posts.filter((p) => cuando(p.date)).length + x.respuestas.filter((c) => cuando(c.date)).length, 'mensajes en la comunidad', 'Publicaciones y respuestas de socios')}
       ${cifra(x.clientes.length, nube.admin.todas.filter((s) => cuando(s.creada)).length, 'clientes piden obra', 'Desde la web y el chat')}
     </ul>
-    ${bloque(ui.dias === 1 ? 'Visitas de hoy, por horas' : 'Visitas por día', 'Toca una barra y ves el detalle.', barras(puntos, 'visitas', ui.dias === 1 ? 'Hora' : 'Día'), 'el contador de la web suma uno cada vez que alguien llega de fuera. Si la misma persona entra dos veces, cuenta dos.')}
+    ${bloque(ui.dias === 1 ? 'Visitas de hoy, por horas' : 'Visitas por día', 'Toca una barra y ves el detalle.', barras(puntos, 'visitas', ui.dias === 1 ? 'Hora' : 'Día'), 'el contador de la web suma uno cada vez que alguien llega de fuera. Si la misma persona entra dos veces, cuenta dos. Lo que miras tú no suma.')}
     ${bloque('El camino hasta ser socio', 'Donde la barra se acorta de golpe, ahí se pierde la gente.', camino([
     ['Llegan a la web', total(x.web, 'visitas')], ['Abren el alta', total(x.web, 'empiezan')], ['Crean la cuenta', cuentas.length + chat], ['Confirman su correo', correo], ['Entran en el club', son.length], ['Escriben o mueven una obra', hacenAlgo]]),
   'las dos primeras líneas, del contador de la web; las demás, de las cuentas del club.')}`;
@@ -247,6 +247,6 @@ export function medidas() {
       <div class="mt-p" role="group" aria-label="Desde cuándo">${[[1, 'Hoy'], [7, '7 días'], [30, '30 días'], [0, 'Todo']].map(([d, t]) => `<button type="button" data-act="md-dias" data-dias="${d}" aria-pressed="${ui.dias === d}">${t}</button>`).join('')}</div></header>
     <nav class="mt-g" aria-label="Apartados">${TABS.map(([k, t]) => `<button type="button" data-act="md-tab" data-tab="${k}" aria-pressed="${ui.tab === k}">${t}</button>`).join('')}</nav>
     <div class="mt-w">${pinta(x)}</div>
-    <p class="mt-f fin">Las visitas se cuentan desde el 24 de diciembre de 2026, y el resto de la web desde el 25. Sin cookies y sin saber quién es cada visita. Lo que haces tú dentro de la plataforma no cuenta.</p>
+    <p class="mt-f fin">Las visitas se cuentan desde el 24 de diciembre de 2026, y el resto de la web desde el 25. Sin cookies y sin saber quién es cada visita. <b>Lo que miras tú no cuenta</b>: al entrar con esta cuenta, el móvil u ordenador que uses deja de sumar para siempre, también con la sesión cerrada.</p>
   </div></section>`;
 }

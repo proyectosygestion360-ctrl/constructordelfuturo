@@ -1,11 +1,17 @@
 // El contador del club: cuánta gente entra, desde dónde, qué mira y qué falla. Solo suma totales por día.
-// No usa cookies, no guarda nada en el navegador y no apunta quién es nadie. Lo recibe functions/medidas.js (apuntar).
+// No usa cookies, no guarda nada en el navegador de quien visita y no apunta quién es nadie. Lo recibe functions/medidas.js (apuntar).
 import { FIREBASE, REGION } from './firebase-config.js';
 
 const q = new URLSearchParams(location.search);
 const pruebas = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /probar-medidas/.test(location.search);
 /** Solo cuenta en la web de verdad: ni en pruebas, ni robots, ni dentro del editor de «Mi web». */
 const cuenta = pruebas || (/(^|\.)elclubdelconstructor\.org$/.test(location.hostname) && !navigator.webdriver && window.top === window);
+
+/** Los aparatos de quien lleva el club no cuentan, ni con la sesión cerrada. Se marcan solos al entrar con la cuenta de administración. No va por IP: la del móvil cambia cada poco y la de una casa la comparten todos. */
+const CASA = 'club-no-contar';
+let casa = false;
+try { casa = localStorage.getItem(CASA) === '1'; } catch { /* sin almacenamiento */ }
+export function deCasa() { if (casa) return; casa = true; cola = []; try { localStorage.setItem(CASA, '1'); } catch { /* sin almacenamiento: se marca al volver a entrar */ } }
 
 let fuera = '', propio = false;
 try { const h = document.referrer && new URL(document.referrer).hostname; propio = h === location.hostname; fuera = h && !propio ? h : ''; } catch { /* sin origen */ }
@@ -41,7 +47,7 @@ function manda() {
 }
 /** Suma uno. Se juntan unos segundos y salen todos a la vez. `luego`: no corre prisa, espera a que haya más o a que se vaya. */
 export function contar(que, cual = '', luego = false) {
-  if (!cuenta) return;
+  if (!cuenta || casa) return;
   const ya = que === 'minuto' && cola.find((x) => x.que === que);
   if (ya) ya.n += 1; else cola.push({ que, cual, ...(que === 'minuto' ? { n: 1 } : {}) });
   if (!luego || cola.length > 20 || ya?.n >= 5) reloj ||= setTimeout(manda, 2500);

@@ -185,6 +185,20 @@ async function pasea(b, quien, email, [w, h]) {
 const { jefe, socio } = await siembra(), b = await chromium.launch();
 const cola = TAM.flatMap((t) => pide(3, ['jefe', 'socio', 'web']).map((q) => [q, { jefe, socio, web: '' }[q], t]));
 await Promise.all(Array.from({ length: 4 }, async () => { while (cola.length) await pasea(b, ...cola.shift()); }));
+// El aparato de quien administra no suma visitas, ni en las páginas sueltas ni con la sesión cerrada; el de otra persona, sí.
+if (pide(3, ['jefe', 'socio', 'web']).includes('jefe')) {
+  const c = await b.newContext(), p = await c.newPage(), B = new URL('/', W).href; let n = 0; p.setDefaultTimeout(15000);
+  c.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/apuntar')) n += 1; });
+  const mira = async (u) => { n = 0; await p.goto('about:blank'); await p.goto(`${B}${u}?emu&probar-medidas`); await p.waitForTimeout(4000); return n; };
+  try {
+    const antes = await mira('guias/');
+    await p.goto(`${B}?emu#entrar`); await p.fill('#en-email', jefe); await p.fill('#en-pass', 'clave-segura-123'); await p.click('form[data-form=entrar] [type=submit]'); await p.waitForSelector('body[data-shell=app]'); await p.waitForFunction(() => localStorage.getItem('club-no-contar') === '1');
+    await p.evaluate(async () => { for (const d of await indexedDB.databases()) indexedDB.deleteDatabase(d.name); });
+    const luego = await mira('guias/') + await mira('');
+    if (!antes || luego) apunta([{ que: 'VISITAS mal contadas', donde: `otra persona: ${antes}, quien administra: ${luego}`, t: '', extra: '' }], 'jefe/visitas', 1280);
+  } catch (e) { apunta([{ que: 'ERROR del paseo', donde: e.message.split('\n')[0].slice(0, 160), t: '', extra: '' }], 'jefe/visitas', 1280); }
+  await c.close();
+}
 await b.close();
 const l = [...todo.values()].sort((a, z) => a.que.localeCompare(z.que) || z.en.size - a.en.size);
 let antes = ''; for (const f of l) { if (f.que !== antes) console.log(`\n✗ ${antes = f.que}`); console.log(`  ${f.donde}${f.t ? ` «${f.t}»` : ''}${f.extra ? ` (${f.extra})` : ''}\n      ${[...f.en].slice(0, 5).map(([d, s]) => `${d} ${[...s].join('/')}`).join(' · ')}${f.en.size > 5 ? ` · y ${f.en.size - 5} más` : ''}`); }

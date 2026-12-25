@@ -1544,6 +1544,7 @@ let mide = () => {};
 function medirWeb() {
   let antes = '', activo = Date.now();
   mide = () => {
+    if (nube.rol === 'admin') Cu.deCasa(); // y desde ahora este aparato no cuenta, tampoco en las guías ni con la sesión cerrada
     if (!nube.listo || nube.rol === 'admin') return;
     const r = parse().name, dentro = document.body.dataset.shell === 'app', primera = !antes, cambia = antes !== `${dentro}${r}`;
     antes = `${dentro}${r}`;
