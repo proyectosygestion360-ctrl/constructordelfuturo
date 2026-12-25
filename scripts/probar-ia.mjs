@@ -126,7 +126,7 @@ for (const m of buenos) {
       const x = await pide(m, d); tiempos.push(x.ms);
       const v = d.esquema === ESQUEMA_CONSEJO ? repasar(x.r, CLUB) : d.esquema === ESQUEMA_CHARLA ? { ...revisar(x.r), crudo: x.r.respuesta } : x.r;
       const ok = vale(v); bien += ok;
-      console.log(`${ok ? '✓' : '✗'} ${m} · ${n} (${x.ms} ms): ${JSON.stringify(v.respuesta ? { di: v.respuesta, crudo: v.crudo === v.respuesta ? undefined : v.crudo, botones: v.opciones, obra: v.obra, lista: v.lista, quien: v.quien, alta: v.altaLista || v.alta.nombre ? { ...v.alta, lista: v.altaLista } : undefined, duda: v.pasarDuda } : v)}`);
+      console.log(`${ok ? '✓' : '✗'} ${m} · ${n} (${x.ms} ms): ${JSON.stringify(v.respuesta ? { di: v.respuesta, crudo: v.crudo === v.respuesta ? undefined : v.crudo, botones: v.opciones, obra: v.obra, lista: v.lista, quien: v.quien, alta: v.altaLista || v.alta?.nombre ? { ...v.alta, lista: v.altaLista } : undefined, duda: v.pasarDuda, mensaje: v.mensaje, ir: v.ir } : v)}`);
     } catch (e) { console.log(`✗ ${m} · ${n}: ${e.message}`); }
   }));
   tiempos.sort((a, b) => a - b);
