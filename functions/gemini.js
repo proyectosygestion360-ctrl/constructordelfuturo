@@ -55,7 +55,6 @@ async function enVivo(res, alTrozo, sigue) {
 export async function preguntar(tarea, { sistema, mensajes, esquema, espera = 9000, alTrozo }) {
   if (EMU) return falso(tarea, mensajes, alTrozo, sistema);
   const modelos = IA_MODELOS.value().split(',').map((m) => m.trim()).filter(Boolean);
-  if (tarea === 'club') modelos.reverse(); // van del más rápido al más listo: para aconsejar a Alex, primero el más listo
   for (const modelo of modelos) {
     const t0 = Date.now(), corte = new AbortController();
     let primera = 0, reloj = setTimeout(() => corte.abort(), espera);
