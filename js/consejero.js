@@ -149,7 +149,7 @@ export function monta() {
   const sitio = document.querySelector('[data-consejero]');
   if (!sitio) { if (caja) cierra(); return; }
   const nueva = !caja || dueno !== (nube.user?.uid || '');
-  if (nueva) { caja?.remove(); recupera(); crea(); }
+  if (nueva) { caja?.remove(); recupera(); crea(); llamar('preguntarClub', { hola: true }).catch(() => {}); } // el servidor se va despertando: la primera respuesta no espera
   const l = $('.cj-l'), y = l.scrollTop, fuera = caja.parentElement !== sitio;
   if (fuera) sitio.replaceChildren(caja);
   if (nueva) pinta();

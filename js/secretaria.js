@@ -2,7 +2,7 @@
 import { icon, esc, gremio, ago } from './ui.js';
 import { nube } from './nube.js';
 import { esfera } from './chat.js';
-import { bandeja, mandos, decididas, cuantas } from './peticiones.js';
+import { bandeja, mandos, decididas, cuantas, porDecidir } from './peticiones.js';
 import { cartaAlta } from './admin.js';
 import { hecho, cuantasHechas } from './hecho.js';
 
@@ -68,7 +68,9 @@ export function asistente() {
   const dudas = `<article class="neo block"><h2>${d.length ? `Te toca contestar <em class="as-c">${d.length}</em>` : 'No tienes nada que contestar'}</h2>
       ${d.length ? `<div class="as-g">${d.map(carta).join('')}</div>` : '<p class="hint">Si en la web me preguntan algo que no sé, sale aquí y te llega un correo.</p>'}
       ${contestadas.length ? `<details class="as-ya"><summary>${n(contestadas.length, 'duda contestada', 'dudas contestadas')}</summary>${contestadas.map((x) => `<p><b>${esc(x.duda)}</b><span>${x.respuesta ? esc(x.respuesta) : 'Contestada fuera del panel.'}</span></p>`).join('')}</details>` : ''}</article>`;
-  const toca = cuantas() + d.length, lado = ui.lado || (toca ? 'toca' : 'hecho'); // sin nada pendiente, lo primero es ver qué ha hecho él
+  const toca = cuantas() + d.length;
+  if (!ui.lado && (toca || porDecidir().length)) ui.lado = 'toca'; // y ahí se queda: al decidir lo último no cambia de pestaña sola
+  const lado = ui.lado || 'hecho'; // sin nada pendiente, lo primero es ver qué ha hecho él
   return `<section class="page gestion asis"><div class="wrap">
     <div class="as-dos"><div class="as-ch" data-consejero></div>
       <div class="as-lado"><div class="as-tab" role="tablist" aria-label="Qué ver">${[['toca', 'Te toca a ti', toca], ['hecho', 'Lo que he hecho', cuantasHechas()]].map(([k, t, c]) => `<button type="button" role="tab" id="as-t-${k}" data-act="as-lado" data-ver="${k}" aria-selected="${lado === k}" aria-controls="as-p">${t}<em class="${k === 'toca' && c ? 'ya' : ''}">${c}</em></button>`).join('')}</div>

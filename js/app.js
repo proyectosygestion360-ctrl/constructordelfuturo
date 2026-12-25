@@ -193,6 +193,7 @@ function pintar(route, html, shell) {
   const nuevo = conTira(html, route), igual = llegan && !changed && nuevo === dibujado;
   if (igual && route.name === 'inicio') { const nav = V.nav(route, shell); if (nav !== dibujadoNav && !$('#nav .nav.open')) $('#nav').innerHTML = dibujadoNav = nav; return; }
   if (!igual && !(route.name === 'mi-web' && !changed && $('[data-mw]') && !repinta)) view.innerHTML = dibujado = nuevo;
+  if (route.name !== 'asistente') S.ui.lado = '';
   CO.monta(); // la conversación con el asistente vuelve a su sitio, con lo que se estaba escribiendo
   repinta = false;
   document.documentElement.classList.remove('pre');
