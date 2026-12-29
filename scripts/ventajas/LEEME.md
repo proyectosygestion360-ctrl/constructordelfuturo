@@ -64,7 +64,7 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 ### Entrega
 
 - `ficha.py`: tamaño, imágenes por segundo, imagen y sonido igual de largos, volumen y pico de cada vídeo.
-- `ligera.sh`: copia ligera de cada vídeo (sonido intacto) para que quepan todos en un solo zip. El envío por el chat admite 500 MB por archivo.
+- `ligera.sh`: copia ligera de cada vídeo (sonido intacto) para que quepan todos en un solo zip. El envío por el chat admite 500 MB por archivo: si no caben, mejor los vídeos sueltos, en orden y a máxima calidad.
 - `empaqueta.py [carpeta]`: junta los 16 en un solo zip, una carpeta por ventaja, con nombres limpios y una lista con el orden y la duración. No deja cerrar el zip si falta alguno.
 
 ## Reglas de la serie
