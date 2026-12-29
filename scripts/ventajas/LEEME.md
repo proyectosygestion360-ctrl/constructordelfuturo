@@ -16,7 +16,8 @@ Cinco vídeos de Alex hablando a cámara, con animación al estilo del vídeo de
 2. `persona.py` + `flu.py` montan la imagen de Alex: crean los cuadros que faltaban, funden los cortes y difuminan lo privado del fondo.
 3. `e_*.py` son las escenas. Usan `mot.py` (dibujo), `vid.py` (Alex, subtítulos, cabecera, capítulos y cierre) y `pie.py` (piezas que se repiten).
 4. `voz_l.py` limpia e iguala la voz. `pal.py`, `s_ev.py` y `son_v.py` ponen la música por secciones y los efectos.
-5. `pinta.sh vídeo trozos` pinta por trozos y une todo. `salta.py` busca saltos y cuadros congelados.
+5. `clipx.py` crea los cuadros intermedios de los planos de vídeo, para que no vayan a tirones.
+6. `pinta.sh vídeo trozos` pinta por trozos y une todo. `salta.py` busca saltos y cuadros congelados.
 
 ## Reglas de la serie
 

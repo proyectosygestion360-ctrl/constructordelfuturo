@@ -24,7 +24,9 @@ def etiqueta(c,s,a,x=None,y=44):
     n=anc(s,20,500,.0)+40; x=W-44-n if x is None else x; c.save(); c.clipRRect(rr(x,y,n,42,21),skia.ClipOp.kIntersect,True); c.drawPaint(pin(0xFF0E0E10,.42*a)); c.restore(); tex(c,s,x+20,y+28,20,500,BLA,.86*a,0)
 _CL={}
 def clip(c,n,t,a,al=1.,fps=24,ini=0,vel=1.,marca=True,b=None):
-    N=_CL.setdefault(n,len(__import__('glob').glob(f'{AQUI}/clip/{n}/*.jpg'))); k=min(N,max(1,int((t-a)*fps*vel+ini*fps)+1)); f=f'{AQUI}/clip/{n}/{k:04d}.jpg'
+    if n not in _CL: # si hay versión fluida del plano (cuadros intermedios), se usa
+        X=sorted(__import__('glob').glob(f'{AQUI}/clip/{n}x/*.jpg')); y=len(__import__('glob').glob(f'{AQUI}/clip/{n}/*.jpg')); ok=f'{AQUI}/clip/{n}x/ok'; m=(int(open(ok).read().strip() or round(len(X)/y)) if os.path.exists(ok) else 1); _CL[n]=(m,int(os.path.basename(X[-1])[:-4]) if m>1 else y)
+    m,N=_CL[n]; k=min(N,max(1,int((t-a)*fps*m*vel+ini*fps*m)+1)); f=f'{AQUI}/clip/{n}x/{k:05d}.jpg' if m>1 else f'{AQUI}/clip/{n}/{k:04d}.jpg'
     i=skia.Image.open(f); pon(c,i,0,0,W,H,0,al); velo(c,al*.9)
     if marca: etiqueta(c,'Escena recreada',al*(io(t,a+.3,b) if b else 1))
 def numero(c,t,a,b,eti,num,suf='',l1=None,x=112,y=520,tam=300,osc=True,cn=None,peso=200,partes=None,suft=62): # etiqueta + cifra fina + frase con la palabra clave en negrita
