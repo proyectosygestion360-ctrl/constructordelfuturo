@@ -13,7 +13,7 @@ def h1(c,t):
         u=(t-q0)/.42; f=cl(u); s_=1.9-.9*(1-(1-f)**3); al=cl(u*3); g=ent(P(t,q+j*.045,.5)) if t>q else 0
         if u<=0 or g>=1: continue
         reb=1+.03*math.sin((u-1)*12)*math.exp(-(u-1)*4) if u>1 else 1; carta(c,x-g*1500,y-140*g*(1-g)*4,520,n,al,14*(1-f),-10*(1-f)-50*g,rot+(1-f)*24-40*g,s_*reb,ro,sb)
-    c.drawRect(R(0,640,W,440),skia.Paint(Dither=True,Shader=lin(0,640,0,1080,[rgb(0xFF101114,0),rgb(0xFF101114,.82)]))); k1=1-es(P(t,q-.05,.28)); X=112
+    c.drawRect(R(0,640,W,440),skia.Paint(Dither=True,Shader=lin(0,640,0,1080,[rgb(0xFF101114,0),rgb(0xFF101114,.82)]))); k1=1-es(P(t,a(272)-.40,.24)); X=112
     for s_,w,co,qq in (('¿Más ',300,BLA,-.2),('cartas?',700,AM,.05)): p=sal(P(t,qq,.42)); X+=tex(c,s_,X,930+(1-p)*50-(1-k1)*40,124,w,co,p*k1,-.05,'l',26)
     X=112
     for s_,w,i,co in (('Ni las ',300,272,BLA),('quiero ',300,274,BLA),('leer',700,275,AM)): p=sal(P(t,a(i)-.14,.38)); X+=tex(c,s_,X,930+(1-p)*50,124,w,co,p,-.05,'l',26)
