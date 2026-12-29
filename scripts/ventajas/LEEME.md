@@ -55,9 +55,17 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 2. `retraso.py` aprende con las grabaciones que vienen bien cómo mueve Alex los labios según lo que dice, y mide segundo a segundo cuánto llega tarde la imagen en las demás.
 3. `cortes2.py` monta la voz con el ritmo de Alex: una pausa de menos de 0,64 s no se toca, las largas se acortan dejando su aire, y `sucias.py` busca las muletillas escondidas dentro de las pausas.
 4. `persona2.py` monta la imagen adelantada a su sitio. En cada corte Alex se sigue moviendo de verdad por los dos lados y el paso cae en el silencio; si cambia mucho de postura, fundido limpio. `cara2.py` calcula el encuadre.
-5. `cola_per2.sh`, `todo_per2.sh` y `obrero2.sh` encadenan todo.
+5. `cola_per2.sh`, `todo_per2.sh` y `obrero2.sh` encadenan todo. Si falta algún cuadro, `resto.sh` rehace solo esos trozos (`saca3.py` saca únicamente los cuadros que necesitan).
 6. Sobre el vídeo final: `cara_f.py` + `mide_v.py` (con el modelo de `sinc.py`) dan el desfase que queda. Tiene que estar entre −45 y +20 ms. `tira_boca.py` lo enseña cuadro a cuadro, con la letra debajo.
 7. `vigila.sh` une cada vídeo en cuanto está pintado y `verifica.sh` le pasa todo de una vez: hoja, saltos (`salta.py`), ratos con la pantalla vacía (`huecos.py`) y sincronía en dos tramos (`donde_alex.py` dice dónde mirar).
+8. Antes de entregar una tanda: `donde_todo.py` lista TODOS los ratos en que se ve a Alex, `mide_todo.sh` los mide uno a uno y `lee_todo.py` resume y señala los que se salen. Si un vídeo da lecturas dudosas, `junta_curvas.py` suma todos sus tramos y `hi_ancho.py` busca el retraso hasta 1,6 s.
+9. Ojo con las imágenes por segundo de la grabación. Con 11 o más, la boca queda bien. «Historias» trae solo unas 6: va a su hora (4 ms de desfase), pero le faltan gestos entre medias y eso no se arregla editando. Ahí, menos pantalla completa y más imágenes al lado.
+
+### Entrega
+
+- `ficha.py`: tamaño, imágenes por segundo, imagen y sonido igual de largos, volumen y pico de cada vídeo.
+- `ligera.sh`: copia ligera de cada vídeo (sonido intacto) para que quepan todos en un solo zip. El envío por el chat admite 500 MB por archivo.
+- `empaqueta.py [carpeta]`: junta los 16 en un solo zip, una carpeta por ventaja, con nombres limpios y una lista con el orden y la duración. No deja cerrar el zip si falta alguno.
 
 ## Reglas de la serie
 

@@ -1,0 +1,6 @@
+#!/bin/bash
+# mide_todo.sh : boca y voz en TODOS los ratos en que se ve a Alex, en los 16 vídeos finales → s/todo_{v}.log
+cd "$(dirname "$0")"
+declare -A F=([h]=Historias-para-aprender-v2 [b1]=Ventaja-4-Parte-1-Juridico-v2 [b2]=Ventaja-4-Parte-2-Fiscal-v2 [d1]=Ventaja-8-Parte-1-Te-eligen-por-confianza-v2 [d2]=Ventaja-8-Parte-2-Que-nos-conozcan-v2 [d3]=Ventaja-8-BASIS-Presupuestos-hablando-v2 [n]=Para-nuevos-empresarios-v2 [c1]=Ventaja-6-Parte-1-Una-gran-marca-v2 [a1]=Ventaja-2-Parte-1-Cuantos-mas-mejor-v2 [a2]=Ventaja-2-Parte-2-Nada-a-la-basura-v2 [a3]=Ventaja-2-Parte-3-Jovenes-y-terrenos-v2 [p1]=Ventaja-1-Parte-1-Que-es-v2 [p2]=Ventaja-1-Parte-2-Como-funciona-v2 [p3]=Ventaja-1-Parte-3-Que-ganas-v2 [e1]=Ventaja-27-Rentabilidad-v2 [f1]=Ventaja-29-Mas-alla-de-tu-territorio-v2)
+for v in ${*:-d3 h b1 b2 d1 d2 n c1 a1 a2 a3 p1 p2 p3 e1 f1}; do f=entrega3/${F[$v]}.mp4; ffmpeg -v error -y -i $f -vn -ac 1 -ar 16000 t/au_$v.wav < /dev/null; k=0; while read -r x y w h a b; do k=$((k+1)); echo "$v $f $k $x $y $w $h $a $b"; done < t/dt_$v.txt; done | xargs -P 4 -L1 bash -c './bo.sh cara_f.py $1 t/ct_$0$2.pkl $3 $4 $5 $6 $7 $8 > /dev/null 2>&1 < /dev/null; ./py.sh mide_v.py "$0 $7-$8" t/ct_$0$2.pkl t/au_$0.wav m/$0.json ${NV:-100} < /dev/null 2>/dev/null >> s/todo_$0.log; rm -f t/ct_$0$2.pkl'
+echo FIN > s/todo_fin.log
