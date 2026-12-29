@@ -168,7 +168,7 @@ def busca(c,t):
     for j,n in enumerate(BU): # los que ya la tienen
         x,y,dx,dy=_PZ[n]; zz=mu(t-qp-.03-j*.075,1.9,.52)
         if zz<=0: continue
-        X,Y=I.p(x+dx/2,y+dy/2,.1); u=84*min(1.15,zz); yy=Y-92-(1-min(1,zz))*320; c.save(); c.translate(X,Y); c.scale(1,.5); c.drawCircle(0,0,26*min(1,zz),pin(NEG,.30*k)); c.restore(); c.drawLine(X,yy+u*.4,X,Y,pin(NEG,k,StrokeWidth=7,Style=TR,StrokeCap=skia.Paint.kRound_Cap)); negro(c,X-u/2,yy-u/2,u,u,u*.5,k); visto(c,X,yy+2,u*.22,P(t,qp+.2+j*.075,.3),AM,k,8)
+        X,Y=I.p(x+dx/2,y+dy/2,.1); u=84*min(1.15,zz); yy=Y-92-(1-min(1,zz))*320; c.save(); c.translate(X,Y); c.scale(1,.5); c.drawCircle(0,0,26*min(1,zz),pin(NEG,.30*k)); c.restore(); c.drawLine(X,yy+u*.4,X,min(Y,yy+92),pin(NEG,k,StrokeWidth=7,Style=TR,StrokeCap=skia.Paint.kRound_Cap)); negro(c,X-u/2,yy-u/2,u,u,u*.5,k); visto(c,X,yy+2,u*.22,P(t,qp+.2+j*.075,.3),AM,k,8)
 V.E(t14,t15,'cla',busca,None,True)
 # ------------------------------------------------ de reformista a autopromotor
 c2=V.cap[1]; t16=c2['a']+.1

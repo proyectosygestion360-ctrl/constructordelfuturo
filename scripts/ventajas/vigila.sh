@@ -1,0 +1,5 @@
+#!/bin/bash
+# vigila.sh : en cuanto un vídeo está pintado, lo une, lo copia a entrega3/ con su nombre y le pasa la comprobación
+cd "$(dirname "$0")"; mkdir -p entrega3
+declare -A N=([h]=Historias-para-aprender-v2 [b1]=Ventaja-4-Parte-1-Juridico-v2 [b2]=Ventaja-4-Parte-2-Fiscal-v2 [d1]=Ventaja-8-Parte-1-Te-eligen-por-confianza-v2 [d2]=Ventaja-8-Parte-2-Que-nos-conozcan-v2 [n]=Para-nuevos-empresarios-v2 [c1]=Ventaja-6-Parte-1-Una-gran-marca-v2 [a1]=Ventaja-2-Parte-1-Cuantos-mas-mejor-v2 [a2]=Ventaja-2-Parte-2-Nada-a-la-basura-v2 [a3]=Ventaja-2-Parte-3-Jovenes-y-terrenos-v2 [p1]=Ventaja-1-Parte-1-Que-es-v2 [p2]=Ventaja-1-Parte-2-Como-funciona-v2 [p3]=Ventaja-1-Parte-3-Que-ganas-v2 [e1]=Ventaja-27-Rentabilidad-v2 [f1]=Ventaja-29-Mas-alla-de-tu-territorio-v2)
+for v in h b1 b2 d1 d2 n c1 a1 a2 a3 p1 p2 p3 e1 f1; do until [ -s r/$v/imagen.ok ]; do sleep 4; done; ./une.sh $v > s/une_$v.log 2>&1; cp r/$v.mp4 entrega3/${N[$v]}.mp4; rm -f r/$v/??.mp4; nice -n 4 ./verifica.sh $v entrega3/${N[$v]}.mp4 36; echo "$v listo $(date +%T)" >> s/vigila.log; done

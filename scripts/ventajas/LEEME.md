@@ -57,6 +57,7 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 4. `persona2.py` monta la imagen adelantada a su sitio. En cada corte Alex se sigue moviendo de verdad por los dos lados y el paso cae en el silencio; si cambia mucho de postura, fundido limpio. `cara2.py` calcula el encuadre.
 5. `cola_per2.sh`, `todo_per2.sh` y `obrero2.sh` encadenan todo.
 6. Sobre el vídeo final: `cara_f.py` + `mide_v.py` (con el modelo de `sinc.py`) dan el desfase que queda. Tiene que estar entre −45 y +20 ms. `tira_boca.py` lo enseña cuadro a cuadro, con la letra debajo.
+7. `vigila.sh` une cada vídeo en cuanto está pintado y `verifica.sh` le pasa todo de una vez: hoja, saltos (`salta.py`), ratos con la pantalla vacía (`huecos.py`) y sincronía en dos tramos (`donde_alex.py` dice dónde mirar).
 
 ## Reglas de la serie
 

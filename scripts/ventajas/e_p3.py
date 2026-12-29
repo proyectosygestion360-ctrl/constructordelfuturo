@@ -102,6 +102,9 @@ t7=c1['b']-.12; t8=a(1307)-.12
 def nodos(c,t):
     k=io(t,t7,t8+.4,.45,.35); X=[230,636,1042]; Y=400; L=232; qk=[a(1237)-.15,a(1243)-.15,a(1264)-.4]; qe=a(1251)-.12; qf=a(1257)-.12; qs=a(1261)-.05; qn=a(1291)-.1; q3=a(1303)-.15
     z=[mu(t-q,1.7,.66) for q in (qk[0],qk[1]-.05,qk[1]+.12)]; l1=es(P(t,qk[1]+.2,.55)); l2=es(P(t,qk[1]+.45,.55)); pu=.5+.5*math.sin(t*5.2); fu=es(P(t,qs,.4))
+    for j in range(3): # los tres huecos esperan desde el principio
+        e_=sal(P(t,t7+.25+j*.13,.6)); g_=e_*(1-cl(z[j]*1.3))*k
+        if g_>.01: caja(c,X[j]-L/2,Y-L/2+(1-e_)*46,L,L,L*.31,0xFF26272C,(.50+.14*math.sin(t*3-j))*g_,BLA,.14); caja(c,X[j]-74,Y+L/2+50+(1-e_)*46,148,20,10,BLA,.10*g_)
     if l1>0: c.drawLine(X[0]+L/2+10,Y,le(X[0]+L/2+10,X[1]-L/2-10,l1),Y,pin(AM,k,StrokeWidth=le(7,12+3*pu,fu),Style=skia.Paint.kStroke_Style,StrokeCap=skia.Paint.kRound_Cap))
     if l2>0: g=skia.Path(); g.moveTo(X[1]+L/2+10,Y); g.lineTo(X[2]-L/2-10,Y); traza(c,g,l2,BLA,.42*k,5,(1,15)); d=(t*.42)%1; w=54; xx=le(X[1]+L/2+40,X[2]-L/2-40,su(d)); a_=k*cl(min(d,1-d)*7)*cl(l2*4-3); dorado(c,xx-w/2,Y-w/2,w,w,17,a_); ico(c,'home',xx-16,Y-16,32,NEG,a_,2.2)
     # quién es: arquitecto o cliente final (la ficha se da la vuelta)

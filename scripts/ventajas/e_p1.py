@@ -113,6 +113,9 @@ t10=V.cap[1]['a']+.1
 def ejemplos(c,t):
     k=1-es(P(t,t10-.0,.3)); q1,q2,q3=a(236)-.15,a(242)-.15,a(257)-.1; m=es(P(t,q3,.8)); des=m*250+max(0,t-q3-.5)*64
     F=[('c_alex',q1),('c_lleno',q2),('g4',q3),('g9',q3+.05),('g7',q3+.1),('g11',q3+.15)]
+    for j,(q,n) in enumerate(((q1,'c_alex'),(q2,'c_lleno'))): # las dos fichas esperan su sitio desde que dice «dos ejemplos»
+        e_=sal(P(t,a(229)-.15+j*.14,.6)); g_=e_*(1-cl(mu(t-q,1.5,.68)*1.3))*k; h=430*MED[('ui_e',n)][3]/MED[('ui_e',n)][2]
+        if g_>.01: caja(c,170+j*490,206+(1-e_)*60,430,h,44,BLA,(.52+.12*math.sin(t*3-j*1.2))*g_,NEG,.10); caja(c,174+j*490,206-62+(1-e_)*60,150+j*110,26,13,NEG,.08*g_)
     for j,(n,q) in enumerate(F):
         z=mu(t-q,1.5,.68); w=le(430,322,m)
         if z<=0: continue
