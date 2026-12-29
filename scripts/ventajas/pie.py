@@ -74,6 +74,7 @@ def frase(c,t,a,b,arriba,linea,x=112,y=980,tam=96,cols=None): # frase grande aba
     for j,(s,w,*q) in enumerate(linea): z=sal(P(t,a+.12+.09*j,.5)); X+=tex(c,s,X,y+(1-z)*44,tam,w,q[0] if q else BLA,z*k,-.04,'l',34)
 def pild(c,x,y,ic,s_,al,z,osc=True,tam=36): # píldora con icono (muelle z)
     if z<=0: return 0
+    if tam>50: e0=tam/44.; c.save(); c.translate(x,y); c.scale(e0,e0); n=pild(c,0,0,ic,s_,al,z,osc,44); c.restore(); return n*e0
     n=anc(s_,tam,600,-.02)+104; c.save(); c.translate(x+n/2,y+38); e=.7+.3*z; c.scale(e,e); c.translate(-x-n/2,-y-38); a_=al*cl(z*1.5); sombra(c,x,y,n,76,38,44,16,.32*a_); (negro if osc else dorado)(c,x,y,n,76,38,a_); ico(c,ic,x+26,y+20,36,AM if osc else NEG,a_,2); tex(c,s_,x+76,y+50,tam,600,BLA if osc else NEG,a_,-.02); c.restore(); return n
 def burbuja(c,t,q,L,x,y,mia,al=1.,tam=46,av=None,osc=True,mx=720): # L = [(texto, momento, negrita)] ; devuelve alto
     z=mu(t-q,2.0,.62); esp=tam*.27; li=[[]]; w_=0

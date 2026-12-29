@@ -1,6 +1,6 @@
 # Vídeos «Ventajas» (horizontal, 1080p)
 
-Cinco vídeos de Alex hablando a cámara, con animación al estilo del vídeo de bienvenida de la web.
+Vídeos de Alex hablando a cámara, con animación al estilo del vídeo de bienvenida de la web. Dos tandas: cinco y once.
 
 | Archivo | Vídeo |
 |---|---|
@@ -9,6 +9,17 @@ Cinco vídeos de Alex hablando a cámara, con animación al estilo del vídeo de
 | `e_p3.py` | Ventaja 1 · Parte 3 · Qué ganas |
 | `e_h.py` | Historias para aprender |
 | `e_n.py` | Para nuevos empresarios de la construcción |
+| `e_a1.py` | Ventaja 2 · Parte 1 · Cuantos más, mejor |
+| `e_a2.py` | Ventaja 2 · Parte 2 · Nada a la basura |
+| `e_a3.py` | Ventaja 2 · Parte 3 · Jóvenes y terrenos |
+| `e_b1.py` | Ventaja 4 · Parte 1 · Jurídico |
+| `e_b2.py` | Ventaja 4 · Parte 2 · Fiscal |
+| `e_c1.py` | Ventaja 6 · Parte 1 · Una gran marca |
+| `e_d1.py` | Ventaja 8 · Parte 1 · Te eligen por confianza |
+| `e_d2.py` | Ventaja 8 · Parte 2 · Que nos conozcan muy rápido |
+| `e_d3.py` | Ventaja 8 · BASIS · Presupuestos hablando |
+| `e_e1.py` | Ventaja 27 · Rentabilidad |
+| `e_f1.py` | Ventaja 29 · Más allá de tu territorio |
 
 ## Cómo se hace
 
@@ -19,11 +30,21 @@ Cinco vídeos de Alex hablando a cámara, con animación al estilo del vídeo de
 5. `clipx.py` crea los cuadros intermedios de los planos de vídeo, para que no vayan a tirones.
 6. `pinta.sh vídeo trozos` pinta por trozos y une todo. `salta.py` busca saltos y cuadros congelados.
 
+### Lo nuevo de la segunda tanda
+
+- `pie2.py`: más piezas (mapas de puntos, red, grifo que gotea, casas en isométrico, buscador, letrero de estación, onda de voz, chispas, móvil…). `bano.py`: el baño que se dibuja solo, a medida real (4 m² de suelo y 20 m² de pared).
+- `sigue.py`: mide dónde está la cabeza de Alex y el encuadre de la tarjeta la sigue, para no cortarle nunca la cara.
+- `autoev.py`: recorre el vídeo sin pintarlo y apunta el instante exacto en que nace cada pieza. `son2.py` les pone sonido desde ahí y `s_ev2.py` añade los efectos grandes, atados a las palabras.
+- `sint.py`: efectos hechos aquí (aire, chispas, metal, madera, papel, golpe, foco, letrero). Cada uno sale con otra semilla: no se repiten.
+- `separa.py`: parte cada música en armonía y ritmo, para arreglarla distinto en cada capítulo.
+- `obrero.sh` pinta trozos en cola (se lanzan varios a la vez) y `une.sh` los junta con el sonido masterizado.
+
 ## Reglas de la serie
 
 - Nada de recortar a Alex: se queda en su despacho y pasa de pantalla completa a tarjeta redondeada.
 - Los gráficos van en su zona, nunca encima de él.
-- Cada vídeo tiene su propio cambio de capítulo: nivel, barrido, tres columnas, vuelta y dos mitades.
+- Cada vídeo tiene su propio cambio de capítulo: nivel, barrido, tres columnas, vuelta, dos mitades, rueda, iris, tablas, onda…
+- La cara de Alex no se corta nunca.
 - Las pantallas de la plataforma llevan datos de ejemplo y la marca «Ejemplo». Sin importes ni valoraciones.
 - Las fotos y planos creados llevan «Imagen recreada» o «Escena recreada».
 

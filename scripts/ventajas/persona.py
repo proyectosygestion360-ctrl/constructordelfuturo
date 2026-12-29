@@ -2,7 +2,7 @@
 import sys,json,subprocess,numpy as np,cv2,time,torch
 from flu import medio
 v,parte,de=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]); torch.set_num_threads(int(sys.argv[4]) if len(sys.argv)>4 else 2); cv2.setNumThreads(1)
-D=json.load(open(f'm/{v}.json')); n=D['fuente']; FPS={'v1':25,'hi':25,'ne':30}[n]; pts=np.array([float(x.split(',')[0]) for x in open(f'a/{n}_pts.txt') if x.strip()]); pts=np.sort(pts); dif=np.load(f'a/{n}_dif.npy'); m=min(len(pts),len(dif)+1); pts=pts[:m]
+D=json.load(open(f'm/{v}.json')); n=D['fuente']; FPS={'ne':30}.get(n,25); pts=np.array([float(x.split(',')[0]) for x in open(f'a/{n}_pts.txt') if x.strip()]); pts=np.sort(pts); dif=np.load(f'a/{n}_dif.npy'); m=min(len(pts),len(dif)+1); pts=pts[:m]
 bueno=np.concatenate(([True],dif[:m-1]>=.12)); IDX=np.where(bueno)[0]; PT=pts[IDX]; W=.10
 T,M=D['trozos'],D['marcas']; E=[q['o']+q['f']-q['s'] for q in T]
 C={}
@@ -12,10 +12,10 @@ def orig(i):
         C[i]=cv2.imread(f'fr/{n}/{IDX[i]+1:05d}.jpg')
     return C[i]
 def cuadro(ts,cerca=False):
-    if n=='v1': ts=np.floor(ts/.04+.5137)*.04+.0004 # (sin redondeo a pares, que repetía cuadros) encaja con los cuadros originales: uno sí y uno no es de verdad
+    if n in('v1','v2'): ts=np.floor(ts/.04+.5137)*.04+.0004 # (sin redondeo a pares, que repetía cuadros) encaja con los cuadros originales: uno sí y uno no es de verdad
     i=int(np.clip(np.searchsorted(PT,ts,'right')-1,0,len(PT)-2)); f=float(np.clip((ts-PT[i])/(PT[i+1]-PT[i]),0,1))
     if cerca or n=='ne': return orig(i if f<.5 else i+1)
-    u=.06 if n=='v1' else min(.11,.016/(PT[i+1]-PT[i])) # que no se repita un cuadro mientras el tiempo avanza
+    u=.06 if n in('v1','v2') else min(.11,.016/(PT[i+1]-PT[i])) # que no se repita un cuadro mientras el tiempo avanza
     if f<u: return orig(i)
     if f>1-u: return orig(i+1)
     return medio(orig(i),orig(i+1),[f])[0]
@@ -43,7 +43,7 @@ def plan(t): # → ('s',ts) normal   ('m',ta,tb,f) fundido por movimiento
     if t>E[-1]: return 's',T[-1]['f']+min(t-E[-1],2)*.3
     return 's',q['s']+(t-q['o'])
 # zonas a difuminar (fotos de familia y marca de la caja): x0,y0,x1,y1,fuerza
-Z={'v1':[(1196,664,1372,792,15),(1262,240,1464,350,11)],'hi':[(1226,650,1380,704,14),(1254,228,1466,336,11),(1272,700,1396,776,13)],'ne':[(1226,650,1380,706,14),(1254,228,1466,336,11),(1272,700,1400,780,13)]}[n]
+Z={'v1':[(1196,664,1372,792,15),(1262,240,1464,350,11)],'hi':[(1226,650,1380,704,14),(1254,228,1466,336,11),(1272,700,1396,776,13)],'ne':[(1226,650,1380,706,14),(1254,228,1466,336,11),(1272,700,1400,780,13)]}; Z=Z.get(n) or (Z['hi'] if n in('v27','v29') else Z['v1'])
 def tapa(I):
     I=I.copy()
     for x0,y0,x1,y1,s in Z:

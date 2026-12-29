@@ -1,15 +1,20 @@
 # vid.py : armazón de cada vídeo — Alex (pantalla ↔ tarjeta), subtítulos, cabecera «Ventajas», pases de capítulo y cierre
 from mot import *
 import subprocess,sys,glob
-FPSA={'p1':25,'p2':25,'p3':25,'h':25,'n':30}
+FPSA={'p1':25,'p2':25,'p3':25,'h':25,'n':30,**{v:25 for v in 'a1 a2 a3 b1 b2 c1 d1 d2 d3 e1 f1'.split()}}
 # modo: x,y,w,h,radio, k (px de pantalla por px de vídeo), dónde cae la cara dentro del cuadro
 MO={'P':(0,0,1920,1080,0,1.2,.5,.475),'D':(1236,104,574,872,58,.98,.5,.465),'DG':(1118,64,728,952,62,1.055,.5,.465),'I':(110,104,574,872,58,.98,.5,.465),'IG':(74,64,728,952,62,1.055,.5,.465),
     'd':(1436,104,374,500,50,.60,.5,.45),'i':(110,104,374,500,50,.60,.5,.45),'db':(1436,476,374,500,50,.60,.5,.45),'ib':(110,476,374,500,50,.60,.5,.45)}
 CARA=(822,436)
 class Video:
     def __init__(s,v,ini=0.):
-        s.v=v; D=json.load(open(f'{AQUI}/m/{v}.json')); s.D=D; s.dur=D['dur']; s.pal=D['palabras']; s.i={q['i']:k for k,q in enumerate(s.pal)}; s.M=D['marcas']; s.fa=FPSA[v]; s.fps=s.fa*2; s.esc=[]; s.modos=[(0,'P')]; s.neg=set(); s.sub=[]; s.nosub=[]; s.p=None; s.ult=None; s.ku=-1
-        s.tit=next(q for q in s.M if q['tipo']=='TIT'); s.fin=next(q for q in s.M if q['tipo']=='FIN'); s.cap=[q for q in s.M if q['tipo']=='CAP']; s.pases=[]; s.chips=[]
+        s.v=v; D=json.load(open(f'{AQUI}/m/{v}.json')); s.D=D; s.dur=D['dur']; s.pal=D['palabras']; s.i={q['i']:k for k,q in enumerate(s.pal)}; s.M=D['marcas']; s.fa=FPSA[v]; s.fps=s.fa*2; s.esc=[]; s.modos=[(0,'P')]; s.neg=set(); s.corte=set(); s.sub=[]; s.nosub=[]; s.p=None; s.ult=None; s.ku=-1
+        s.tit=next(q for q in s.M if q['tipo']=='TIT'); s.fin=next(q for q in s.M if q['tipo']=='FIN'); s.cap=[q for q in s.M if q['tipo']=='CAP']; s.pases=[]; s.chips=[]; s.cv=None; s.kk=.88 if v[0] in 'abcd' else 1. # en estas grabaciones está más cerca: un poco más de aire en la tarjeta
+        try: # el encuadre de la tarjeta sigue a la cabeza de Alex, con calma
+            from scipy.ndimage import gaussian_filter1d,median_filter
+            L=np.array(json.load(open(f'{AQUI}/s/{v}_cara.json'))); g=np.arange(0,s.dur+.1,.1); s.cg=g; x_=np.interp(g,L[:,0],median_filter(L[:,1],3,mode='nearest')); q_=gaussian_filter1d(x_,4.5,mode='nearest'); s.cv=gaussian_filter1d(np.clip(q_,x_-30,x_+30),1.6,mode='nearest')
+        except Exception: pass
+    def cx(s,t): return float(np.interp(t,s.cg,s.cv)) if s.cv is not None else CARA[0]
     def a(s,i): return s.pal[s.i[i]]['a']
     def b(s,i): return s.pal[s.i[i]]['b']
     # --- cuadros de Alex
@@ -26,16 +31,16 @@ class Video:
         return s.ult
     # --- cámara de Alex
     def modo(s,t):
-        k=max((j for j,q in enumerate(s.modos) if q[0]<=t),default=0); q=s.modos[k]; s.antes=s.modos[k-1][1] if k else q[1]; d=q[2] if len(q)>2 else .8; m=np.array(MO[q[1]],float)
+        k=max((j for j,q in enumerate(s.modos) if q[0]<=t),default=0); q=s.modos[k]; s.antes=s.modos[k-1][1] if k else q[1]; d=q[2] if len(q)>2 else .8; m=np.array(MO[q[1]],float); m[5]*=s.kk if q[1]!='P' else 1
         ini=q[0]; fin=s.modos[k+1][0] if k+1<len(s.modos) else s.dur; dur=max(3,fin-ini); m=m.copy(); m[5]*=1+.045*cl((t-ini)/max(dur,6))
         if k and t<q[0]+d:
-            q0=s.modos[k-1]; n=np.array(MO[q0[1]],float); i0=q0[0]; d0=max(3,q[0]-i0); n[5]*=1+.045*cl((t-i0)/max(d0,6)); p=su((t-q[0])/d); r=n+(m-n)*p; r[5]=n[5]**(1-p)*m[5]**p; return r,q[1],p
+            q0=s.modos[k-1]; n=np.array(MO[q0[1]],float); n[5]*=s.kk if q0[1]!='P' else 1; i0=q0[0]; d0=max(3,q[0]-i0); n[5]*=1+.045*cl((t-i0)/max(d0,6)); p=su((t-q[0])/d); r=n+(m-n)*p; r[5]=n[5]**(1-p)*m[5]**p; return r,q[1],p
         return m,q[1],1.
     def pinta_alex(s,c,t,r,a=1.,som=True):
         x,y,w,h,ra,k,fx,fy=r; sw,sh=w/k,h/k
         if sw>1616: k*=sw/1616; sw,sh=w/k,h/k
         if sh>1076: k*=sh/1076; sw,sh=w/k,h/k
-        sx=cl(CARA[0]-fx*sw,0,1616-sw); sy=cl(CARA[1]-fy*sh,0,1076-sh); lleno=w>1900 and h>1060
+        sx=cl(s.cx(t)-fx*sw,0,1616-sw); sy=cl(CARA[1]-fy*sh,0,1076-sh); lleno=w>1900 and h>1060
         if som and not lleno: sombra(c,x,y,w,h,ra,80,34,.42 if s.osc(t) else .26,0 if s.osc(t) else 0x3A3320)
         pon(c,s.alex(t),x,y,w,h,ra,a,(sx,sy,sw,sh),None,SC if k>1.02 else SM)
         if not lleno: c.drawRRect(rr(x+1,y+1,w-2,h-2,max(0,ra-1)),pin(BLA,.16*a,Style=skia.Paint.kStroke_Style,StrokeWidth=2))
@@ -46,7 +51,7 @@ class Video:
         c.drawRect(R(x,y,w,h),skia.Paint(Dither=True,Shader=lin(0,y+h*.52,0,y+h,[rgb(0xFF000000,0),rgb(0xFF08080A,.50*z),rgb(0xFF060608,.90*z)],[0,.55,1])))
         c.drawRect(R(x,y,w,h),skia.Paint(Dither=True,Shader=skia.GradientShader.MakeRadial((x+w/2,y+h*.45),w*.62,[rgb(0xFF000000,0),rgb(0xFF000000,0),rgb(0xFF000000,.30*z)],[0,.6,1]))); c.restore()
     def osc(s,t):
-        e=s.escena(t); return e['f']!='cla' if e else True
+        e=s.escena(t); return e['f'] not in('cla','ama') if e else True
     def escena(s,t): return next((e for e in reversed(s.esc) if e['a']<=t),None)
     def E(s,a,b,f,dib,modo=None,sub=True,pre=.0,d=.8):
         s.esc.append(dict(a=a,b=b,f=f,d=dib,sub=sub)); s.esc.sort(key=lambda e:e['a'])
@@ -61,9 +66,10 @@ class Video:
             nonlocal g
             if g: L.append(g); g=[]
         for k,q in enumerate(s.pal):
-            w=__import__('re').sub('[«»"]|--','',q['w']); q=dict(q,w=w)
+            w=__import__('re').sub('[«»"]|--','',q['w']).replace('?.','?').replace('!.','!'); q=dict(q,w=w)
             if g and (q['a']-g[-1]['b']>.42 or len(' '.join(z['w'] for z in g))+len(w)>n*1.75 or (g[-1]['w'][-1:] in '.?!:' ) or (g[-1]['w'][-1:]==',' and len(' '.join(z['w'] for z in g))>n*.75)): cierra()
             g.append(q)
+            if q['i'] in s.corte: cierra()
         cierra(); s.sub=L; return L
     def pinta_sub(s,c,t,r,mo,pm,al=1.):
         if any(a-.02<=t<b for a,b in s.nosub): return
@@ -143,13 +149,13 @@ class Video:
                 c.save(); giro(c,960,540,incl*.55,-incl,incl*.18) if incl else None
                 for i in range(32):
                     if i==N: continue
-                    x,y=bx(i); dd=math.hypot(x-nx,y-ny)/178; p=mu(q-.34-dd*.045,1.9,.7); 
+                    x,y=bx(i); ent=o.get('ent','ola'); dd=math.hypot(x-nx,y-ny)/178 if ent=='ola' else (i%8+i//8)*.8 if ent=='diag' else abs(i//8-1.5)*2+abs(i%8-3.5)*.5 if ent=='centro' else ruido(i*3.3)*7; p=mu(q-.34-dd*.045,1.9,.7); y+=(1-min(1,p))*(-260 if ent=='lluvia' else 0); x+=(1-min(1,p))*(0 if ent!='diag' else -120)
                     if p<=0: continue
                     ux,uy=cx+(x+tz/2-cx)*zz,cy+(y+tz/2-cy)*zz; e=(.55+.45*p)*(1+.35*C); w=tz*e; a_=cl(p)*al; ola=.0+.5*math.exp(-((q-1.0-dd*.05)*7)**2)
                     caja(c,ux-w/2,uy-w/2,w,w,42*e,mez(0xFFFFFF,0xFFE9B0,ola) if claro else mez(0x212227,0x4A3A12,ola),a_,NEG if claro else BLA,.07 if claro else .10); ico(c,s.ICOS[i],ux-30*e,uy-30*e,60*e,0xFF3A3A40 if claro else 0xFFE9E9EC,a_*.86,1.5)
                 c.restore()
         # la de hoy: vídeo → ficha → tarjeta → vídeo
-        F=(nx,ny,tz,tz,42); G=(CX,CY,CW,CH,CR); m=lambda a,b,p:tuple(le(u,v,p) for u,v in zip(a,b))
+        res=1+.012*max(0,q-1.9); F=(nx,ny,tz,tz,42); G=(960-CW/2*res,540-CH/2*res,CW*res,CH*res,CR); m=lambda a,b,p:tuple(le(u,v,p) for u,v in zip(a,b))
         ra=r[:5]; X=m(ra,F,A) if q<1.42 else m(F,G,C) if q<tot-.78 else m(G,tuple(MO['P'][:5]),Dd); x,y,w,h,ra_=X
         if .78<=q<1.5: x,y,w,h=x+w*(1-pul)/2,y+h*(1-pul)/2,w*pul,h*pul
         for k in range(2):
@@ -166,28 +172,31 @@ class Video:
             zc=1-cl(C*2.2); e=w/tz
             if zc>0: ico(c,s.ICOS[N] if 'ico' not in o else o['ico'],x+w/2-34*min(e,1.6),y+h/2-34*min(e,1.6),68*min(e,1.6),NEG if col=='ama' else AM,zc,1.6)
             if C>0: s.portada(c,q,x,y,w,h,col)
+            for bq in (2.35,5.0):
+                br=P(q,bq,1.1)
+                if 0<br<1: bx_=x-260+(w+520)*es(br); c.save(); c.rotate(12,x+w/2,y+h/2); c.drawRect(R(bx_-130,y-300,260,h+600),skia.Paint(Shader=lin(bx_-130,0,bx_+130,0,[rgb(BLA,0),rgb(BLA,.26 if col=='ama' else .10),rgb(BLA,0)]))); c.restore()
             c.restore(); c.drawRRect(rr(x+1.5,y+1.5,w-3,h-3,max(0,ra_-1.5)),skia.Paint(AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=3,Shader=lin(0,y,0,y+h,[rgb(BLA,.55),rgb(BLA,0)]))); c.restore()
         for f in s.pases: pass
     def portada(s,c,q,x,y,w,h,col):
         o=s.ap; tn=NEG if col=='ama' else BLA; ac=NEG if col=='ama' else AM; k=w/1460; c.save(); c.translate(x,y); c.scale(k,k); tot=s.tit['b']-s.tit['a']+.5; fu=1-es(P(q,tot-1.0,.28))
-        p=lambda d:sal(P(q,1.62+d,.55)); 
+        p=lambda d:sal(P(q,1.62+d,.55)); T_=q+s.tit['a']-.3; tl=o.get('tl'); pl=lambda j:sal(P(T_,tl[j],.5)) if tl else p(.10+.09*j); pn=(lambda d:sal(P(T_,o['tn']+d,.5))) if 'tn' in o else p; pp=(lambda d:sal(P(T_,tl[-1]+.45+d,.55))) if tl else (lambda d:p(.34+d))
         if o.get('num'):
-            z=p(.02); tex(c,'Ventaja',96,150,46,500,tn,z*fu,-.02); z=p(.05); tex(c,str(o['num']),84,590+(1-z)*90,520,200,tn,z*fu,-.06); lx=560
+            z=p(.02); tex(c,'Ventaja',96,150,46,500,tn,z*fu,-.02); z=pn(.05); tam_n=520 if len(str(o['num']))<2 else 372; tex(c,str(o['num']),84,(590 if tam_n>400 else 520)+(1-z)*90,tam_n,200,tn,z*fu,-.06); lx=560
         elif o.get('ico') and not o.get('emb'):
             z=p(.02); tex(c,o.get('sup','Ventaja'),96,150,46,500,tn,z*fu,-.02); z=mu(q-1.66,1.8,.6); ico(c,o['ico'],96+110*(1-z),250+110*(1-z),300*max(z,.01),ac,cl(z)*fu,1.0); lx=560
         else:
             e=img('/home/user/constructordelfuturo/img/emblema.png'); z=mu(q-1.62,1.7,.62); hh=300*max(z,.01); pon(c,e,250-hh*e.width()/e.height()/2,350-hh/2,hh*e.width()/e.height(),hh,0,cl(z)*fu); lx=560
         L=o['tit']; tam=o.get('tam',104); y0=(330 if len(L)==2 else 290)-(0 if o.get('pie') else -40)
         for j,l in enumerate(L):
-            z=p(.10+.09*j); X=lx
+            z=pl(j); X=lx
             for tr,pe in l: X+=tex(c,tr,X,y0+j*tam*1.06+(1-z)*70,tam,pe,tn,z*fu,-.035)+0
         if o.get('pie'):
-            z=p(.34); yb=y0+len(L)*tam*1.06+34; tex(c,o['pie'],lx+4,yb+(1-z)*30,40,400,tn,z*fu*.86,-.015)
+            z=pp(0); yb=y0+len(L)*tam*1.06+34; tex(c,o['pie'],lx+4,yb+(1-z)*30,40,400,tn,z*fu*.86,-.015)
             if o.get('partes'):
                 n,de=o['partes']; an=(1460-lx-120-(de-1)*16)/de
                 for j in range(de):
-                    zz=p(.42+.07*j); X=lx+4+j*(an+16); caja(c,X,yb+52,an,20,10,tn,.16*zz*fu)
-                    f=1 if j<n-1 else es(P(q,2.2,.7)) if j==n-1 else 0
+                    zz=pp(.08+.07*j); X=lx+4+j*(an+16); caja(c,X,yb+52,an,20,10,tn,.16*zz*fu)
+                    f=1 if j<n-1 else es(P(q,2.2,.7) if not tl else P(T_,tl[-1]+.75,.7)) if j==n-1 else 0
                     if f>0: caja(c,X,yb+52,max(20,an*f),20,10,tn,zz*fu)
         c.restore()
     # --- cierre
@@ -225,6 +234,20 @@ def pase(a,b,num,lineas,est='der',col='ama',V=None): # pase sólido a pantalla c
         if blur>3 and est in('der','izq','aba','arr'): pp.setMaskFilter(skia.MaskFilter.MakeBlur(skia.kNormal_BlurStyle,min(40,blur*.16)))
         c.save()
         if est=='der': x=le(W+80,0,e)-s_*(W+160); c.drawRRect(rr(x-60,-60,W+120,H+120,90*(1-e+s_)+1),pp); dx,dy=x,0
+        elif est=='izq': x=-le(W+80,0,e)+s_*(W+160); c.drawRRect(rr(x-60,-60,W+120,H+120,90*(1-e+s_)+1),pp); dx,dy=x,0
+        elif est=='iris': # un punto que se abre y luego se abre otro dentro
+            g=skia.Path(); g.addCircle(960,540,max(1,1180*e)); (g.addCircle(960,540,1180*s_) if s_>0 else None); g.setFillType(skia.PathFillType.kEvenOdd); c.drawPath(g,skia.Paint(AntiAlias=True,Shader=sh)); dx,dy=0,0
+        elif est=='radial': # vuelta de rueda
+            g=skia.Path(); g.moveTo(960,540); g.arcTo(R(960-1250,540-1250,2500,2500),-90+359.99*s_,359.99*max(.001,min(e,1-s_)),False); g.close(); c.drawPath(g,skia.Paint(AntiAlias=True,Shader=sh)); dx,dy=0,0
+        elif est=='lamas': # tablas que entran una por cada lado
+            for j in range(6):
+                ej=es(P(t,A+j*.035,.44)); sj=es(P(t,B-.50+j*.03,.42)); sg=1 if j%2 else -1; x=sg*(W+60)*(1-ej)-sg*sj*(W+60); c.drawRect(R(x-2,j*180-1,W+4,182),skia.Paint(AntiAlias=True,Shader=sh))
+            dx,dy=0,0
+        elif est=='onda': # sube como la onda de una voz
+            for j in range(32):
+                al_=.5+.5*math.sin(j*.9+t*9)*math.cos(j*.37-t*5); y=le(H+20+0*al_,-10,es(cl((e*1.35-.35*al_))))+(H+60)*es(cl(s_*1.35-.35*(1-al_))); c.drawRRect(rr(j*60-1,y,62,H+80,31 if e<1 or s_>0 else 0),skia.Paint(AntiAlias=True,Shader=sh))
+                if e>=1 and s_<=0: c.drawRect(R(-2,-2,W+4,H+4),skia.Paint(AntiAlias=True,Shader=sh)); break
+            dx,dy=0,0
         elif est=='aba': y=le(H+80,0,e)-s_*(H+160); c.drawRRect(rr(-60,y-60,W+120,H+120,90),pp); dx,dy=0,y
         elif est=='nivel': # entra inclinado y se nivela, como la burbuja
             y=le(H+420,0,e)-s_*(H+520); c.translate(960,540+y); c.rotate(-13*(1-e)+9*s_); c.translate(-960,-540); c.drawRect(R(-500,-60,W+1000,H+120),pp); dx,dy=0,0

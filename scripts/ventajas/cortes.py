@@ -37,6 +37,9 @@ def monta(v,PAU=.24,COMA=.13,MAXP=.32,DEJA=.17,DEJAF=.27):
             while j<b and (P[j+1]['a']-P[j]['b']<=MAXP or e[int((P[j]['b']-.02)*SR/H):int((P[j+1]['a']+.03)*SR/H)].min()>voz-30): j+=1
             seg.append((k,j,g if k==a else (DEJAF if frase(P[k-1]['w']) else DEJA))); k=j+1
     for q in seg:
+        if q[0]=='TITA': tt=t; t+=q[1]; prev=None; continue # cabecera con la voz por encima
+        if q[0]=='ESP': t+=q[1]; prev=None; continue # aire para que se vea algo
+        if q[0]=='TITB': t=max(t+q[1],tt+q[2]); M.append(dict(tipo='TIT',a=round(tt,3),b=round(t,3))); prev=None; continue
         if isinstance(q[0],str): M.append(dict(tipo=q[0],a=round(t,3),b=round(t+q[1],3))); t+=q[1]; prev=None; continue
         k,j,g=q; ini,fin=P[k]['a'],P[j]['b']; ant=P[k-1]['b'] if k else 0; sig=P[j+1]['a'] if j+1<len(P) else fin+.5
         s,f=bordes(v,e,voz,k,j,ini,fin,ant,sig)
@@ -47,7 +50,11 @@ def monta(v,PAU=.24,COMA=.13,MAXP=.32,DEJA=.17,DEJAF=.27):
     W=[]
     for q in T:
         for i in range(q['k'],q['j']+1): W.append(dict(w=TXT.get(n,{}).get(i,P[i]['w']),i=i,a=round(max(P[i]['a'],q['s'])-q['s']+q['o'],3),b=round(min(P[i]['b'],q['f'])-q['s']+q['o'],3)))
-    x=np.zeros(int((t+.05)*SR))
+    W2=[]
+    for w in W: # palabra vacía = se dice pero no se escribe (alarga la anterior)
+        if w['w']=='' and W2: W2[-1]['b']=w['b']
+        elif w['w']!='': W2.append(w)
+    W=W2; x=np.zeros(int((t+.05)*SR))
     for q in T:
         z=y[int(q['s']*SR):int(q['f']*SR)].copy(); fi=int((.004 if q['ps']>-22 else .012)*SR); fo=int((.006 if q['pf']>-22 else .03)*SR); z[:fi]*=np.linspace(0,1,fi); z[-fo:]*=np.linspace(1,0,fo); i=int(q['o']*SR); x[i:i+len(z)]+=z
     return n,T,M,W,x,t
