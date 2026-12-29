@@ -9,19 +9,18 @@ CARA=(822,436)
 class Video:
     def __init__(s,v,ini=0.):
         s.v=v; D=json.load(open(f'{AQUI}/m/{v}.json')); s.D=D; s.dur=D['dur']; s.pal=D['palabras']; s.i={q['i']:k for k,q in enumerate(s.pal)}; s.M=D['marcas']; s.fa=FPSA[v]; s.fps=s.fa*2; s.esc=[]; s.modos=[(0,'P')]; s.neg=set(); s.corte=set(); s.sub=[]; s.nosub=[]; s.p=None; s.ult=None; s.ku=-1
-        s.tit=next(q for q in s.M if q['tipo']=='TIT'); s.fin=next(q for q in s.M if q['tipo']=='FIN'); s.cap=[q for q in s.M if q['tipo']=='CAP']; s.pases=[]; s.chips=[]; s.cv=None; s.kk=.88 if v[0] in 'abcd' else 1. # en estas grabaciones está más cerca: un poco más de aire en la tarjeta
+        s.per=next((f'{AQUI}/{d}/{v}.mp4' for d in('per2','per') if os.path.exists(f'{AQUI}/{d}/{v}.mp4')),f'{AQUI}/per/{v}.mp4'); s.tit=next(q for q in s.M if q['tipo']=='TIT'); s.fin=next(q for q in s.M if q['tipo']=='FIN'); s.cap=[q for q in s.M if q['tipo']=='CAP']; s.pases=[]; s.chips=[]; s.cv=None; s.kk=.88 if v[0] in 'abcd' else 1. # en estas grabaciones está más cerca: un poco más de aire en la tarjeta
         try: # el encuadre de la tarjeta sigue a la cabeza de Alex, con calma
             from scipy.ndimage import gaussian_filter1d,median_filter
             L=np.array(json.load(open(f'{AQUI}/s/{v}_cara.json'))); g=np.arange(0,s.dur+.1,.1); s.cg=g; x_=np.interp(g,L[:,0],median_filter(L[:,1],3,mode='nearest')); q_=gaussian_filter1d(x_,4.5,mode='nearest'); s.cv=gaussian_filter1d(np.clip(q_,x_-30,x_+30),1.6,mode='nearest')
         except Exception: pass
-        if v in('e1','f1'): s.cv=None # estos dos se pintaron con el encuadre fijo (Alex apenas se mueve)
         f=f'{AQUI}/s/{v}_fund.json'; s.fund=[tuple(q) for q in json.load(open(f))] if os.path.exists(f) else []
     fund=(); fu=None
     def fundido(s,t): # donde Alex cambia mucho de postura entre dos cortes: fundido limpio del último cuadro al primero, en vez de deformar la imagen
         u=next((q for q in s.fund if q[0]/s.fa<=t<(q[1]+1)/s.fa),None)
         if not u: return None
         if s.fu is None or s.fu[0]!=u:
-            r=lambda k:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',f'{max(0,k/s.fa-.001):.4f}','-i',f'{AQUI}/per/{s.v}.mp4','-frames:v','1','-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE).stdout,np.uint8).reshape(1076,1616,4); s.fu=(u,r(u[0]-1),r(u[1]+1))
+            r=lambda k:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',f'{max(0,k/s.fa-.001):.4f}','-i',s.per,'-frames:v','1','-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE).stdout,np.uint8).reshape(1076,1616,4); s.fu=(u,r(u[0]-1),r(u[1]+1))
         z=P(t,u[0]/s.fa,(u[1]+1-u[0])/s.fa); z=z*z*(3-2*z); return skia.Image.fromarray(cv2.addWeighted(s.fu[1],1-z,s.fu[2],z,0),skia.kRGBA_8888_ColorType)
     def cx(s,t): return float(np.interp(t,s.cg,s.cv)) if s.cv is not None else CARA[0]
     def a(s,i): return s.pal[s.i[i]]['a']
@@ -29,10 +28,10 @@ class Video:
     # --- cuadros de Alex
     def abre(s,t):
         if s.p: s.p.kill()
-        s.ku=int(max(0,t)*s.fa)-1; s.p=subprocess.Popen(['ffmpeg','-v','error','-threads','2','-ss',f'{max(0,(s.ku+1)/s.fa-.001):.4f}','-i',f'{AQUI}/per/{s.v}.mp4','-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE,bufsize=1616*1076*4*2)
+        s.ku=int(max(0,t)*s.fa)-1; s.p=subprocess.Popen(['ffmpeg','-v','error','-threads','2','-ss',f'{max(0,(s.ku+1)/s.fa-.001):.4f}','-i',s.per,'-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE,bufsize=1616*1076*4*2)
     def alex(s,t):
         k=min(int(t*s.fa+1e-6),int(s.dur*s.fa)-1)
-        if not os.path.exists(f'{AQUI}/per/{s.v}.mp4'): return img('t/m_v1_60.jpg')
+        if not os.path.exists(s.per): return img('t/m_v1_60.jpg')
         f=s.fundido(t)
         if f is not None: return f
         if s.p is None or k<s.ku or k>s.ku+40: s.abre(k/s.fa)
@@ -290,7 +289,7 @@ def pase(a,b,num,lineas,est='der',col='ama',V=None): # pase sólido a pantalla c
 # --- pintar a fichero
 def corre(V,ini,fin,sal_,crf=17,cada=1,hoja=None):
     s=skia.Surface(W,H); c=s.getCanvas(); a,b=int(round(ini*V.fps)),int(round(fin*V.fps)); import time; t0=time.time()
-    p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgra','-s',f'{W}x{H}','-r',str(V.fps/cada),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','veryfast' if cada>1 else 'medium','-crf',str(crf),'-threads','2','-g',str(V.fps),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',sal_],stdin=subprocess.PIPE)
+    p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgra','-s',f'{W}x{H}','-r',str(V.fps/cada),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','veryfast' if cada>1 else 'medium' if V.v in('h','d3') else 'faster','-crf',str(crf if V.v in('h','d3') else crf-1),'-threads','2','-g',str(V.fps),'-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709',sal_],stdin=subprocess.PIPE)
     buf=np.empty((H,W,4),np.uint8); inf=skia.ImageInfo.Make(W,H,skia.kBGRA_8888_ColorType,skia.kPremul_AlphaType)
     for n,k in enumerate(range(a,b,cada)):
         c.save(); c.clear(0xFF000000); V.pinta(c,k/V.fps+1e-4); c.restore(); s.readPixels(inf,buf,W*4,0,0); p.stdin.write(buf.tobytes())

@@ -41,7 +41,7 @@ for q in V.modos[1:]:
 q0=T['a']-.3; aire(q0+.40,ka+1,-12,0,-2.); ev(q0+.42,'rej1' if ord(v[1])%2 else 'rej2',-17,KIT.get('st',0)); pop(q0+1.30,0,-13); si(q0+1.60,golpe,-11,0,f=50+6*rnd(SEM)); ev(q0+1.60,'grave1' if ord(v[0])%2 else 'grave2',-14,KIT.get('st',0)); ev(q0+1.76,'brillo1' if ord(v[0])%2 else 'brillo2',-20,KIT.get('st',0)); tot=T['b']-T['a']+.5; aire(q0+tot-.40,ka+2,-13)
 o=V.ap; TL=o.get('tl')
 if TL: [ev(x+.06,'clic3',-23,j) for j,x in enumerate(TL)]; ev(o['tn']+.08,'pasa2',-19,1) if 'tn' in o else None
-if o.get('partes'): z=(TL[-1]+.75) if TL else q0+2.2; ev(z,'tic',-22); ev(z+.65,'clic3',-20)
+if o.get('partes'): z=(o.get('tp',TL[-1]+.45)+.3) if TL else q0+2.2; ev(z,'tic',-22); ev(z+.65,'clic3',-20)
 fi=FI['a']-.1; aire(fi+.40,ka+3,-13); ev(fi+.62,'logo',-9,0,0,62+(RAIZ-2 if RAIZ<=6 else RAIZ-14)); pop(fi+1.26,2,-17); ev(fi+2.1,'brillo2',-24)
 for k,c in enumerate(CAP): S2.pase_(globals(),KIT['pase'],k,c['a']-.34,c['b']+.30)
 # --- lo que nace en pantalla

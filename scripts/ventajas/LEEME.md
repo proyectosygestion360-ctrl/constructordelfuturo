@@ -47,6 +47,17 @@ Vídeos de Alex hablando a cámara, con animación al estilo del vídeo de bienv
 - `choques.py`: avisa si la primera escena empieza antes de que acabe la cabecera.
 - `repinta.sh`: repinta trozos sueltos. `fuertes.py`: efectos que suenan más que la voz. `oyefin.py`: transcribe la mezcla final y la compara con lo que dice Alex.
 
+## Boca y voz (se mide SIEMPRE antes de entregar)
+
+Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, la imagen va por detrás del sonido (de 0 a 290 milésimas según el archivo). Por encima de 45 ya se nota.
+
+1. `labios.py` saca los puntos de la cara en cada cuadro de la grabación y `ctc.py` la letra que suena cada 20 ms.
+2. `retraso.py` aprende con las grabaciones que vienen bien cómo mueve Alex los labios según lo que dice, y mide segundo a segundo cuánto llega tarde la imagen en las demás.
+3. `cortes2.py` monta la voz con el ritmo de Alex: una pausa de menos de 0,64 s no se toca, las largas se acortan dejando su aire, y `sucias.py` busca las muletillas escondidas dentro de las pausas.
+4. `persona2.py` monta la imagen adelantada a su sitio. En cada corte Alex se sigue moviendo de verdad por los dos lados y el paso cae en el silencio; si cambia mucho de postura, fundido limpio. `cara2.py` calcula el encuadre.
+5. `cola_per2.sh`, `todo_per2.sh` y `obrero2.sh` encadenan todo.
+6. Sobre el vídeo final: `cara_f.py` + `mide_v.py` (con el modelo de `sinc.py`) dan el desfase que queda. Tiene que estar entre −45 y +20 ms. `tira_boca.py` lo enseña cuadro a cuadro, con la letra debajo.
+
 ## Reglas de la serie
 
 - Nada de recortar a Alex: se queda en su despacho y pasa de pantalla completa a tarjeta redondeada.
