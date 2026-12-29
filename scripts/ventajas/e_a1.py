@@ -1,7 +1,7 @@
 # e_a1.py : Ventaja 2 · Parte 1 · Cuantos más, mejor
 from vid import *; from pie2 import *
 V=Video('a1'); a,b=V.a,V.b; T0,T1=V.tit['a'],V.tit['b']; ROJ=0xFFE5484D; VE=0xFF3FA35B
-V.ap=dict(f='osc',col='ama',cual=1,num=2,ent='ola',ico='users',tit=[[('Multiplica tus',300)],[('posibilidades',700)],[('de negocio',300)]],pie='Parte 1 de 3 · Cuantos más, mejor',partes=(1,3),tam=88,tn=a(6)-.15,tl=[a(11)-.1,a(13)-.12,a(15)-.15])
+V.ap=dict(f='osc',col='ama',cual=1,num=2,ent='ola',ico='users',tit=[[('Multiplica tus',300)],[('posibilidades',700)],[('de negocio',300)]],pie='Parte 1 de 3 · Cuantos más, mejor',partes=(1,3),tam=88,tn=a(6)-.15,pre=('de pertenecer al club',a(7)-.1),tp=a(8)+.1,tl=[a(11)-.1,a(13)-.12,a(15)-.15])
 V.ci=dict(l1=[('Cuantos más, ',300),('mejor',700,AM)],l2='Ventaja 2 · Sigue en la parte 2',l3='El Club del Constructor · Mallorca')
 V.chip_t='Ventaja 2 · Parte 1'; V.chips=[(T1+.4,T1+6.4)]
 V.negrita(18,24,30,(59,60),(69,74),113,116,119,136,(140,141),145,146,154,156,158,(184,186),193,(196,197),(199,202),(207,209),(239,240),257,304,(322,323),331,335,(345,347),351,(354,356),(363,365),368,(371,376),589,591,592,597,(605,607),(609,612)); V.corte|={19,24,60,63,114,131,136,142,146,150,155,177,182,186,191,194,197,202,206,236,258,306,323,327,332,341,347,351,356,362,370,589,592,597,601,603}

@@ -28,7 +28,7 @@ def muro(c,t):
         v=(t-t1)*(150 if co%2 else 190)+co*190
         for f in range(-1,5):
             n=(int(v//(h+g))+f)*4+co; y=(f*(h+g)-(v%(h+g)))*1.+(-60 if co%2 else 40); y=y if co%2==0 else 900-y; x=-40+co*(w+g)
-            i=img(f'img/port_{(n*5+co*3)%12+1:02d}.png'); br=.5+.5*math.sin(n*3.1+t*2.2); sombra(c,x,y,w,h,34,40,18,.4*k); pon(c,i,x,y,w,h,34,k,cubre(i,w,h)); 
+            i=img(f'img/port_{([0,5,2,7][co]+4*((int(v//(h+g))+f)%3))%12+1:02d}.png'); br=.5+.5*math.sin(n*3.1+t*2.2); sombra(c,x,y,w,h,34,40,18,.4*k); pon(c,i,x,y,w,h,34,k,cubre(i,w,h)); 
             if (n%5)==0: z=mu(((t-t1)*1.1+ruido(n)*2)%2.2-.3,2.2,.55); (dorado(c,x+w-64,y+h-64,84*z,84*z,28,k*cl(z)),ico(c,('heart','thumb','chat')[n%3],x+w-64+22*z,y+h-64+22*z,40*z,NEG,k*cl(z),2)) if z>0 else None
     c.restore(); c.drawRect(R(0,0,W,H),skia.Paint(Dither=True,Shader=lin(0,560,0,1080,[rgb(0xFF101114,0),rgb(0xFF101114,.55*k),rgb(0xFF101114,.95*k)],[0,.55,1])))
     q=a(33)-.35; z=mu(t-q,1.8,.6)

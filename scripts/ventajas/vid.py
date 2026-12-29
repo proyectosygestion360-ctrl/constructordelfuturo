@@ -14,6 +14,15 @@ class Video:
             from scipy.ndimage import gaussian_filter1d,median_filter
             L=np.array(json.load(open(f'{AQUI}/s/{v}_cara.json'))); g=np.arange(0,s.dur+.1,.1); s.cg=g; x_=np.interp(g,L[:,0],median_filter(L[:,1],3,mode='nearest')); q_=gaussian_filter1d(x_,4.5,mode='nearest'); s.cv=gaussian_filter1d(np.clip(q_,x_-30,x_+30),1.6,mode='nearest')
         except Exception: pass
+        if v in('e1','f1'): s.cv=None # estos dos se pintaron con el encuadre fijo (Alex apenas se mueve)
+        f=f'{AQUI}/s/{v}_fund.json'; s.fund=[tuple(q) for q in json.load(open(f))] if os.path.exists(f) else []
+    fund=(); fu=None
+    def fundido(s,t): # donde Alex cambia mucho de postura entre dos cortes: fundido limpio del último cuadro al primero, en vez de deformar la imagen
+        u=next((q for q in s.fund if q[0]/s.fa<=t<(q[1]+1)/s.fa),None)
+        if not u: return None
+        if s.fu is None or s.fu[0]!=u:
+            r=lambda k:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',f'{max(0,k/s.fa-.001):.4f}','-i',f'{AQUI}/per/{s.v}.mp4','-frames:v','1','-f','rawvideo','-pix_fmt','rgba','-'],stdout=subprocess.PIPE).stdout,np.uint8).reshape(1076,1616,4); s.fu=(u,r(u[0]-1),r(u[1]+1))
+        z=P(t,u[0]/s.fa,(u[1]+1-u[0])/s.fa); z=z*z*(3-2*z); return skia.Image.fromarray(cv2.addWeighted(s.fu[1],1-z,s.fu[2],z,0),skia.kRGBA_8888_ColorType)
     def cx(s,t): return float(np.interp(t,s.cg,s.cv)) if s.cv is not None else CARA[0]
     def a(s,i): return s.pal[s.i[i]]['a']
     def b(s,i): return s.pal[s.i[i]]['b']
@@ -24,6 +33,8 @@ class Video:
     def alex(s,t):
         k=min(int(t*s.fa+1e-6),int(s.dur*s.fa)-1)
         if not os.path.exists(f'{AQUI}/per/{s.v}.mp4'): return img('t/m_v1_60.jpg')
+        f=s.fundido(t)
+        if f is not None: return f
         if s.p is None or k<s.ku or k>s.ku+40: s.abre(k/s.fa)
         while s.ku<k:
             b=s.p.stdout.read(1616*1076*4); s.ku+=1
@@ -53,6 +64,10 @@ class Video:
     def osc(s,t):
         e=s.escena(t); return e['f'] not in('cla','ama') if e else True
     def escena(s,t): return next((e for e in reversed(s.esc) if e['a']<=t),None)
+    def escv(s,t): # la escena que de verdad se está viendo: en un fundido manda la vieja hasta la mitad (para el color de los subtítulos)
+        k=max((j for j,e in enumerate(s.esc) if e['a']<=t),default=None)
+        if k is None: return None
+        e=s.esc[k]; ant=s.esc[k-1] if k else None; return ant if ant and t<ant['b']+.45 and e['a']-ant['b']<.5 and P(t,e['a'],.55)<.5 else e
     def E(s,a,b,f,dib,modo=None,sub=True,pre=.0,d=.8):
         s.esc.append(dict(a=a,b=b,f=f,d=dib,sub=sub)); s.esc.sort(key=lambda e:e['a'])
         if modo: s.modos.append((a-pre,modo,d)); s.modos.sort(key=lambda q:q[0])
@@ -79,7 +94,7 @@ class Video:
         for j,g in enumerate(L):
             a=g[0]['a']-.08; b=min(g[-1]['b']+.55,L[j+1][0]['a']-.17 if j+1<len(L) else 1e9); b=max(b,g[-1]['b']-.06)
             if not a<=t<b+.1: continue
-            ini_=(max(L[j-1][-1]['b']-.06,g[0]['a']-.17)+.09) if j else -9; sa=(1-P(t,b,.1))*al; osc=full or s.osc(t); e=s.escena(t)
+            ini_=(max(L[j-1][-1]['b']-.06,g[0]['a']-.17)+.09) if j else -9; sa=(1-P(t,b,.1))*al; e=s.escv(t); osc=full or not e or e['f'] not in('cla','ama')
             if full: cx,anx,tam,y=960,1160,50,984
             elif lay[0]=='D' or lay in('d','db'): cx,anx,tam,y=(110+m[0]-60)/2,m[0]-230,42,990
             else: cx,anx,tam,y=(m[0]+m[2]+60+1810)/2,1810-(m[0]+m[2])-140,42,990
@@ -140,6 +155,8 @@ class Video:
         o=s.ap; claro=o.get('f','osc')=='cla'; fondo(c,t,o.get('f','osc'))
         if q<.42 and s.esc:
             e=[z for z in s.esc if z['a']<s.tit['a']-.31][-1]; c.saveLayerAlpha(None,int(255*(1-es(q/.42)))); fondo(c,t,e['f']) if e['f'] in('osc','cla','ama') else None; e['d'](c,t); c.restore()
+        dT=es(P(q,s.tit['b']-s.tit['a']+.5-.78,.78)); en=next((z for z in reversed(s.esc) if s.tit['b']-1<z['a']<=t),None) # si la primera escena ya ha empezado, la tarjeta del título va derecha a donde está Alex y detrás aparece la escena
+        if dT>0 and en and r[2]<1919: c.saveLayerAlpha(None,int(255*cl(dT*1.5))); fondo(c,t,en['f']) if en['f'] in('osc','cla','ama') else None; en['d'](c,t); c.restore()
         N=o.get('cual',0); tz,ga=150,28; x0,y0=(W-8*tz-7*ga)/2,(H-4*tz-3*ga)/2; bx=lambda i:(x0+(i%8)*(tz+ga),y0+(i//8)*(tz+ga)); nx,ny=bx(N)
         CX,CY,CW,CH,CR=230,180,1460,720,84; tot=s.tit['b']-s.tit['a']+.5; A=es(P(q,.0,.78)); C=es(P(q,1.42,.72)); Dd=es(P(q,tot-.78,.78)); pul=1-.09*math.sin(math.pi*P(q,1.12,.34))
         # las demás fichas
@@ -156,7 +173,7 @@ class Video:
                 c.restore()
         # la de hoy: vídeo → ficha → tarjeta → vídeo
         res=1+.012*max(0,q-1.9); F=(nx,ny,tz,tz,42); G=(960-CW/2*res,540-CH/2*res,CW*res,CH*res,CR); m=lambda a,b,p:tuple(le(u,v,p) for u,v in zip(a,b))
-        ra=r[:5]; X=m(ra,F,A) if q<1.42 else m(F,G,C) if q<tot-.78 else m(G,tuple(MO['P'][:5]),Dd); x,y,w,h,ra_=X
+        ra=r[:5]; X=m(ra,F,A) if q<1.42 else m(F,G,C) if q<tot-.78 else m(G,tuple(r[:5]),Dd); x,y,w,h,ra_=X
         if .78<=q<1.5: x,y,w,h=x+w*(1-pul)/2,y+h*(1-pul)/2,w*pul,h*pul
         for k in range(2):
             z=P(q,1.2+k*.12,.62)
@@ -179,13 +196,14 @@ class Video:
         for f in s.pases: pass
     def portada(s,c,q,x,y,w,h,col):
         o=s.ap; tn=NEG if col=='ama' else BLA; ac=NEG if col=='ama' else AM; k=w/1460; c.save(); c.translate(x,y); c.scale(k,k); tot=s.tit['b']-s.tit['a']+.5; fu=1-es(P(q,tot-1.0,.28))
-        p=lambda d:sal(P(q,1.62+d,.55)); T_=q+s.tit['a']-.3; tl=o.get('tl'); pl=lambda j:sal(P(T_,tl[j],.5)) if tl else p(.10+.09*j); pn=(lambda d:sal(P(T_,o['tn']+d,.5))) if 'tn' in o else p; pp=(lambda d:sal(P(T_,tl[-1]+.45+d,.55))) if tl else (lambda d:p(.34+d))
+        p=lambda d:sal(P(q,1.62+d,.55)); T_=q+s.tit['a']-.3; tl=o.get('tl'); pl=lambda j:sal(P(T_,tl[j],.5)) if tl else p(.10+.09*j); pn=(lambda d:sal(P(T_,o['tn']+d,.5))) if 'tn' in o else p; pp=(lambda d:sal(P(T_,o.get('tp',(tl or [0])[-1]+.45)+d,.55))) if tl else (lambda d:p(.34+d))
         if o.get('num'):
             z=p(.02); tex(c,'Ventaja',96,150,46,500,tn,z*fu,-.02); z=pn(.05); tam_n=520 if len(str(o['num']))<2 else 372; tex(c,str(o['num']),84,(590 if tam_n>400 else 520)+(1-z)*90,tam_n,200,tn,z*fu,-.06); lx=560
         elif o.get('ico') and not o.get('emb'):
             z=p(.02); tex(c,o.get('sup','Ventaja'),96,150,46,500,tn,z*fu,-.02); z=mu(q-1.66,1.8,.6); ico(c,o['ico'],96+110*(1-z),250+110*(1-z),300*max(z,.01),ac,cl(z)*fu,1.0); lx=560
         else:
             e=img('/home/user/constructordelfuturo/img/emblema.png'); z=mu(q-1.62,1.7,.62); hh=300*max(z,.01); pon(c,e,250-hh*e.width()/e.height()/2,350-hh/2,hh*e.width()/e.height(),hh,0,cl(z)*fu); lx=560
+        if o.get('pre'): z=sal(P(T_,o['pre'][1],.5)); tex(c,o['pre'][0],lx+4,150+(1-z)*26,46,500,tn,z*fu,-.02)
         L=o['tit']; tam=o.get('tam',104); y0=(330 if len(L)==2 else 290)-(0 if o.get('pie') else -40)
         for j,l in enumerate(L):
             z=pl(j); X=lx
@@ -196,7 +214,7 @@ class Video:
                 n,de=o['partes']; an=(1460-lx-120-(de-1)*16)/de
                 for j in range(de):
                     zz=pp(.08+.07*j); X=lx+4+j*(an+16); caja(c,X,yb+52,an,20,10,tn,.16*zz*fu)
-                    f=1 if j<n-1 else es(P(q,2.2,.7) if not tl else P(T_,tl[-1]+.75,.7)) if j==n-1 else 0
+                    f=1 if j<n-1 else es(P(q,2.2,.7) if not tl else P(T_,o.get('tp',tl[-1]+.45)+.3,.7)) if j==n-1 else 0
                     if f>0: caja(c,X,yb+52,max(20,an*f),20,10,tn,zz*fu)
         c.restore()
     # --- cierre

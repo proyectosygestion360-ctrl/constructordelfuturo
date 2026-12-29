@@ -39,6 +39,14 @@ Vídeos de Alex hablando a cámara, con animación al estilo del vídeo de bienv
 - `separa.py`: parte cada música en armonía y ritmo, para arreglarla distinto en cada capítulo.
 - `obrero.sh` pinta trozos en cola (se lanzan varios a la vez) y `une.sh` los junta con el sonido masterizado.
 
+### Repaso final (retoques sin volver a pintarlo todo)
+
+- `parche.py vídeo [auto] [inicio,fin …]`: vuelve a pintar solo unos segundos de un vídeo ya montado y los cambia sin tocar el resto. `iguales.py` comprueba después que lo demás no ha cambiado ni un punto.
+- `cambios.py`: busca los fundidos de claro a oscuro con un subtítulo a la vista (el color del subtítulo cambia a mitad del fundido, no antes).
+- `uniones.py`: mide cuánto se mueve Alex entre un corte y el siguiente. Si se mueve mucho, el corte va con fundido limpio (`s/vídeo_fund.json`) en vez de deformar la imagen.
+- `choques.py`: avisa si la primera escena empieza antes de que acabe la cabecera.
+- `repinta.sh`: repinta trozos sueltos. `fuertes.py`: efectos que suenan más que la voz. `oyefin.py`: transcribe la mezcla final y la compara con lo que dice Alex.
+
 ## Reglas de la serie
 
 - Nada de recortar a Alex: se queda en su despacho y pasa de pantalla completa a tarjeta redondeada.

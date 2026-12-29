@@ -49,7 +49,7 @@ def blanco(c,t):
     if (t*2)%1<.6: caja(c,X+6,Y-44*e,5*e,54*e,2,AM,al)
     g=es(P(t,qn,.5)); [tex(c,'?',x+w*(.30+.22*j_),y+h*(.62+.05*math.sin(t*3+j_)),190*e,700,ROJ,al*sal(P(t,qn+j_*.10,.4))*.9,-.02,'c') for j_ in range(3)] if g>0 else None; c.restore()
     if m>0:
-        z=mu(t-qs-.05,1.35,.68); X,Y,ww,hh=470,100+(1-z)*560,680,770; i=img('img/ducha_ok.png'); sombra(c,X,Y,ww,hh,54,90,40,.34*k); pon(c,i,X,Y,ww,hh,54,k*cl(z*1.5),cubre(i,ww,hh,1.12-.05*P(t,qs,4),.62,.5)); c.drawRRect(rr(X+2,Y+2,ww-4,hh-4,52),pin(BLA,.6*k,Style=TR,StrokeWidth=4)); etiqueta(c,'Imagen recreada',.95*k*cl(z),X+ww-196,Y+26)
+        z=mu(t-qs-.05,1.35,.68); X,Y,ww,hh=470,100+(1-z)*560,680,770; i=img('img/ducha_ok.png'); sombra(c,X,Y,ww,hh,54,90,40,.34*k*cl(z*1.5)); pon(c,i,X,Y,ww,hh,54,k*cl(z*1.5),cubre(i,ww,hh,1.12-.05*P(t,qs,4),.62,.5)); c.drawRRect(rr(X+2,Y+2,ww-4,hh-4,52),pin(BLA,.6*k*cl(z*1.5),Style=TR,StrokeWidth=4)); etiqueta(c,'Imagen recreada',.95*k*cl(z),X+ww-196,Y+26)
         qz=a(110)-.1; sello(c,X+ww/2,Y+hh-96,'Muy bien hecho',mu(t-qz,2.1,.52),k,'check',-4,58)
 V.E(t1,t2,'cla',blanco,'D',True)
 # ------------------------------------------------ BASIS, para echar una mano

@@ -81,7 +81,7 @@ V.E(t5,t6,'foto',hormigon,None,True)
 def joven(c,t): # 125 años, sobre cemento
     k=io(t,t6,t7+.35,.5,.35); q=a(694)-.15; f=es(P(t,q-.4,.95)); x,y,w,h=70,120,1050,700; sombra(c,x,y,w,h,64,80,36,.5*k); cor(c,x,y,w,h,64); c.drawRect(R(x,y,w,h),skia.Paint(Alphaf=k,Shader=lin(x,y,x+w*.5,y+h,[0xFFB9BABB,0xFF97989A,0xFF7F8082],[0,.5,1])))
     for j in range(70): c.drawCircle(x+w*ruido(j*1.3),y+h*ruido(j*2.9+4),2+9*ruido(j+7)**3,pin(0xFF3B3C3E if j%3 else BLA,.20*k))
-    [c.drawCircle(x+w*u,y+h*v,17,pin(0xFF55565A,.75*k)) or c.drawCircle(x+w*u,y+h*v+3,12,pin(0xFF2F3033,.8*k)) for u in(.05,.95) for v in(.09,.91)]; c.drawLine(x,y+h*.5,x+w,y+h*.5,pin(0xFF3B3C3E,.20*k,StrokeWidth=3,Style=TR)); p=sal(P(t,t6+.15,.5)); tex(c,'El hormigón tiene',x+w/2,y+160+(1-p)*20,54,400,NEG,k*p,-.03,'c'); tex(c,str(int(round(125*f))),x+w/2,y+480,400,200,NEG,k*sal(P(t,q-.4,.4)),-.06,'c'); p=sal(P(t,a(695)-.1,.45)); tex(c,'años',x+w/2,y+606+(1-p)*24,96,700,NEG,k*p,-.045,'c'); c.restore(); c.drawRRect(rr(x+2,y+2,w-4,h-4,62),pin(BLA,.4*k,Style=TR,StrokeWidth=4))
+    [c.drawCircle(x+w*u,y+h*v,17,pin(0xFF55565A,.75*k)) or c.drawCircle(x+w*u,y+h*v+3,12,pin(0xFF2F3033,.8*k)) for u in(.05,.95) for v in(.09,.91)]; c.drawLine(x,y+h*.5,x+w,y+h*.5,pin(0xFF3B3C3E,.20*k,StrokeWidth=3,Style=TR)); p=sal(P(t,t6+.15,.5)); tex(c,'El hormigón armado tiene',x+w/2,y+160+(1-p)*20,54,400,NEG,k*p,-.03,'c'); tex(c,str(int(round(125*f))),x+w/2,y+480,400,200,NEG,k*sal(P(t,q-.4,.4)),-.06,'c'); p=sal(P(t,a(695)-.1,.45)); tex(c,'años',x+w/2,y+606+(1-p)*24,96,700,NEG,k*p,-.045,'c'); c.restore(); c.drawRRect(rr(x+2,y+2,w-4,h-4,62),pin(BLA,.4*k,Style=TR,StrokeWidth=4))
 V.E(t6,t7,'osc',joven,None,True)
 def chip_(c,cx,cy,l,k,t,on): # el chip
     for s_ in range(4):
