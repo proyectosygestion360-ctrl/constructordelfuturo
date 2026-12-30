@@ -45,7 +45,8 @@ try {
   debe(tarde.c === 1 && !(await D.doc(`pildoras/parte-1-${x}`).get()).exists, 'con una fecha pasada no deja nada a medias');
   const uno = await programa([v(1, 1), v(2, 2), v(3, 3)]); debe(uno.c === 0, `los tres quedan programados ${uno.c ? uno.t : ''}`);
   const f = (await D.doc(`pildoras/parte-1-${x}`).get()).data(); debe(f.estado === 'programada' && f.duracion === 3 && f.ancho === 1280 && f.autor && f.video && f.portada, 'cada uno con su vídeo y su portada');
-  const otra = await programa([{ ...v(1, 1), titulo: 'Otro título' }]); debe(otra.c === 0 && (await D.doc(`pildoras/parte-1-${x}`).get()).data().titulo === 'Ventaja 1 · Parte 1', 'lanzarlo dos veces no duplica ni cambia nada');
+  const otra = await programa([{ ...v(1, 1), titulo: 'Otro título' }]); const g = (await D.doc(`pildoras/parte-1-${x}`).get()).data();
+  debe(otra.c === 0 && g.titulo === 'Otro título' && g.portada !== f.portada && g.video === f.video && g.estado === 'programada', 'lanzarlo otra vez no lo duplica: le cambia la portada y el título'); await programa([v(1, 1)]);
   const [j, s] = await Promise.all([entra(jefe.email), entra(inca.email, true)]);
   const suyos = () => s.locator('.pild', { hasText: 'Ventaja 1' }).count();
   await j.waitForSelector('.pild >> text=Ventaja 1 · Parte 1'); debe(await j.locator('.pild', { hasText: 'Programado' }).count() >= 3 && (await j.textContent('.pild:has-text("Parte 1") small')).includes('Sale mañana a las'), 'el club ve cuándo sale cada uno');
@@ -59,6 +60,7 @@ try {
     const r = await reloj(i * DIA); debe(r.videos.length === 1 && r.videos[0] === `parte-${n}-${x}`, `día ${i}: sale solo la parte ${n}`);
     await hasta(async () => await suyos() === i && (await s.textContent('.pild >> nth=0')).includes(`Parte ${n}`), 'los socios la ven y es la primera');
   }
+  const fin = await programa([{ ...v(1, 5), titulo: 'Tarde' }]); debe(fin.c === 0 && (await D.doc(`pildoras/parte-1-${x}`).get()).data().titulo === 'Ventaja 1 · Parte 1', 'lo que ya ha salido no se toca');
   await s.locator('.st-pil').scrollIntoViewIfNeeded(); await foto(s, '4-socio');
   await s.click('.topbar [data-act=abrir-pop] >> nth=0'); debe((await s.textContent('.topbar .pop.avs')).includes('ha subido un vídeo'), 'y les avisa la campana');
   debe(!fallos.length, `ningún error en la página ${fallos.join(' | ')}`); console.log('✓ Todo bien');

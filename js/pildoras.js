@@ -22,12 +22,14 @@ export function visto(id) { try { localStorage.setItem('pildoras-vistas', JSON.s
 export const subida = { titulo: '', pct: 0, activa: false };
 
 const marco = (p) => (p.portada ? `<img class="pf" src="${esc(p.portada)}" alt="" loading="lazy"><img class="pi" src="${esc(p.portada)}" alt="" loading="lazy">` : '');
+/** La portada va limpia: el botón y la duración, debajo, para no tapar caras ni titulares. */
+const tarjeta = (p, marca, linea) => `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}</span><span class="pild-b"><i>${icon('play', 17)}</i><span><b>${esc(p.titulo)}</b><small>${marca ? `<strong>${marca}</strong> ` : ''}${tiempo(p.duracion || 0)} · ${linea}</small></span></span></button>`;
 function carta(p) {
-  if (espera(p)) return `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}<i>${icon('play', 22)}</i><em>${tiempo(p.duracion || 0)}</em></span><b>${esc(p.titulo)}</b><small><strong>Programado</strong> ${cuando(p)}. Los socios aún no lo ven.</small></button>`;
+  if (espera(p)) return tarjeta(p, 'Programado', `${cuando(p)}. Los socios aún no lo ven.`);
   if (p.estado !== 'lista') return `<article class="pild espera"><span class="pild-f"><i class="${p.estado === 'error' ? '' : 'gira'}">${p.estado === 'error' ? icon('x', 24) : ''}</i><em>${p.estado === 'error' ? 'No se ha podido preparar' : 'Preparándolo'}</em></span><b>${esc(p.titulo)}</b>
       <small>${p.estado === 'error' ? `Prueba a subirlo otra vez. <button type="button" class="textlink" data-act="pil-borrar" data-id="${p.id}">Quitar</button>` : 'Sale solo en unos minutos. Puedes cerrar.'}</small></article>`;
   const nuevo = !jefe() && Date.now() - new Date(p.publicada) < 14 * 864e5 && !vistos().includes(p.id);
-  return `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}<i>${icon('play', 22)}</i><em>${tiempo(p.duracion || 0)}</em></span><b>${esc(p.titulo)}</b><small>${nuevo ? '<strong>Nuevo</strong> ' : ''}${ago(p.publicada)}</small></button>`;
+  return tarjeta(p, nuevo && 'Nuevo', ago(p.publicada));
 }
 const cartaSubida = () => `<article class="pild espera" data-subida><span class="pild-f"><i class="num" data-pct>${subida.pct}%</i><em>Subiendo</em></span><b>${esc(subida.titulo)}</b><small>No cierres la web hasta que termine.</small></article>`;
 
