@@ -14,6 +14,7 @@ import { quedaIA, tapar } from './asistente.js';
 import { teContestan } from './aprobaciones.js';
 import { contarLoDeAntes } from './puntos.js';
 import { FORO, OFICIOS } from './saber.js';
+import { sacarPildoras } from './pildoras.js';
 
 export const ASISTENTE = 'asistente', MAX_POR_HILO = 3;
 const MINUTO = 6e4;
@@ -88,8 +89,11 @@ async function pasar(hoy = Date.now()) {
   for (const d of l) van.push([d.id, await sacar(d.ref).catch((e) => { logger.error('Respuesta en la comunidad', { error: String(e.message).slice(0, 200) }); return 'fallo'; })]);
   return van;
 }
-/** Cada minuto. Si no hay nada esperando, es una sola lectura. */
-export const sacarRespuestas = onSchedule({ schedule: '* * * * *', timeZone: 'Europe/Madrid', region: 'europe-west1', timeoutSeconds: 120, maxInstances: 1, ...conCorreo }, async () => { await contarLoDeAntes(); await pasar(); });
+/** Cada minuto. Si no hay nada esperando, es una lectura por cosa. Los vídeos van primero y aparte: si algo falla, lo demás sale igual. */
+export const sacarRespuestas = onSchedule({ schedule: '* * * * *', timeZone: 'Europe/Madrid', region: 'europe-west1', timeoutSeconds: 120, maxInstances: 1, ...conCorreo }, async () => {
+  await sacarPildoras().catch((e) => logger.error('Vídeo programado sin salir', { error: String(e.message).slice(0, 200) }));
+  await contarLoDeAntes(); await pasar();
+});
 
 /** Alex quita una respuesta que aún no ha salido, o la saca ya. */
 export const respuestaForo = onCall(conCorreo, async (req) => {
@@ -97,7 +101,7 @@ export const respuestaForo = onCall(conCorreo, async (req) => {
   const accion = deLista(req.data?.accion, ['cancelar', 'ya', 'reloj'], 'qué hago');
   if (accion === 'reloj') { // solo en las pruebas: aquí no hay reloj de verdad
     if (process.env.FUNCTIONS_EMULATOR !== 'true') throw new HttpsError('permission-denied', 'Solo en las pruebas.');
-    return { antes: await contarLoDeAntes(), van: await pasar(Date.now() + Number(req.data.minutos || 0) * MINUTO) };
+    return { antes: await contarLoDeAntes(), videos: await sacarPildoras(Date.now() + Number(req.data.minutos || 0) * MINUTO), van: await pasar(Date.now() + Number(req.data.minutos || 0) * MINUTO) };
   }
   const ref = db.doc(`respuestas/${texto(req.data?.id, 'respuesta', { max: 140 }).replace(/[^\w-]/g, '') || '-'}`);
   if (accion === 'ya') { const queda = await sacar(ref); if (!queda) throw new HttpsError('failed-precondition', 'Esa respuesta ya no está esperando.'); return { ok: true, queda }; }

@@ -29,13 +29,13 @@ async function ff(args, ms = 480000, vale = false) {
 async function mirar(f) {
   const t = await ff(['-i', f], 60000, true);
   const d = t.match(/Duration: (\d+):(\d+):([\d.]+)/), v = t.match(/Video:.*?(\d{2,5})x(\d{2,5})/);
-  return { dura: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, ancho: +v?.[1] || 0, alto: +v?.[2] || 0, rapido: +(t.match(/([\d.]+) fps/)?.[1] || 0) > 31, hdr: /arib-std-b67|smpte2084/.test(t), video: !!v };
+  return { dura: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, ancho: +v?.[1] || 0, alto: +v?.[2] || 0, fps: Math.round(+(t.match(/([\d.]+) fps/)?.[1] || 0)), rapido: +(t.match(/([\d.]+) fps/)?.[1] || 0) > 31, hdr: /arib-std-b67|smpte2084/.test(t), video: !!v };
 }
 
 export async function convertir(de, video, foto) {
   const o = await mirar(de);
   if (!o.video) throw new Error('no es un vídeo');
-  const filtros = [o.rapido && 'fps=30', "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2",
+  const filtros = [o.rapido && `fps=${o.fps % 25 ? 30 : 25}`, "scale='if(gt(iw,ih),min(1920,iw),min(1080,iw))':-2",
     o.hdr && 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv', 'setsar=1', 'format=yuv420p'].filter(Boolean).join(',');
   await ff(['-i', de, '-map', '0:v:0', '-map', '0:a:0?', '-sn', '-dn', '-map_metadata', '-1', '-vf', filtros, 
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-maxrate', '5M', '-bufsize', '10M', '-profile:v', 'high', '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-movflags', '+faststart', video]);
@@ -44,7 +44,7 @@ export async function convertir(de, video, foto) {
   return { duracion: Math.max(1, Math.round(r.dura)), ancho: r.ancho, alto: r.alto };
 }
 
-async function guardar(local, ruta, tipo) {
+export async function guardar(local, ruta, tipo) {
   const llave = randomUUID(), b = cubo();
   await b.upload(local, { destination: ruta, metadata: { contentType: tipo, cacheControl: 'private, max-age=31536000', metadata: { firebaseStorageDownloadTokens: llave } } });
   return `${EMU ? `http://${EMU}` : 'https://firebasestorage.googleapis.com'}/v0/b/${b.name}/o/${encodeURIComponent(ruta)}?alt=media&token=${llave}`;
@@ -68,6 +68,23 @@ export const prepararPildora = onDocumentCreated({ document: 'pildoras/{id}', me
   await cubo().file(`pildoras/${id}/original`).delete().catch(() => null);
   await rm(dir, { recursive: true, force: true });
 });
+
+/** Los programados que ya tocan salen ahora, el más nuevo el primero. Lo mira el reloj de cada minuto. Mientras esperan, los socios no los ven. */
+export async function sacarPildoras(hoy = Date.now()) {
+  const l = (await db.collection('pildoras').where('estado', '==', 'programada').get()).docs
+    .filter((d) => d.data().sale?.toMillis() <= hoy).sort((a, b) => a.data().sale.toMillis() - b.data().sale.toMillis());
+  const van = [];
+  for (const { ref } of l) {
+    const salio = await db.runTransaction(async (tx) => {
+      const x = (await tx.get(ref)).data(), otras = await tx.get(db.collection('pildoras').where('estado', '==', 'lista'));
+      if (x?.estado !== 'programada') return false;
+      tx.update(ref, { estado: 'lista', publicada: ahora(), orden: Math.max(Date.now(), ...otras.docs.map((d) => d.data().orden + 1)) });
+      return true;
+    });
+    if (salio) van.push(ref.id);
+  }
+  return van;
+}
 
 export const pildoraBorrada = onDocumentDeleted('pildoras/{id}', async (e) => {
   await cubo().deleteFiles({ prefix: `pildoras/${e.params.id}/` }).catch((err) => logger.error('Vídeo sin borrar', e.params.id, String(err.message)));

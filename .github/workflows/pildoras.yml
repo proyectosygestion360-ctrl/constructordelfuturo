@@ -1,0 +1,33 @@
+# Deja vídeos de Alex programados en «Píldoras de Alex» (ver scripts/programar-pildoras.mjs). Solo se lanza a mano. Con la lista vacía solo dice cómo están.
+name: Programar píldoras
+on:
+  workflow_dispatch:
+    inputs:
+      videos:
+        description: 'Lista de vídeos: [{ id, video, portada, titulo, texto, sale }]'
+        required: true
+        default: '[]'
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: pildoras
+jobs:
+  programar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          source config/google.env
+          echo "PROJECT=$GCP_PROJECT" >> "$GITHUB_ENV"
+          echo "WIF=projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/github" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WIF }}
+          service_account: github-despliegue@${{ env.PROJECT }}.iam.gserviceaccount.com
+          project_id: ${{ env.PROJECT }}
+      - run: npm ci --prefix functions --silent
+      - run: node scripts/programar-pildoras.mjs

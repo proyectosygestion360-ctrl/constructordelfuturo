@@ -6,6 +6,12 @@ const MAX_MIN = 5;
 const jefe = () => nube.rol === 'admin';
 const listas = () => nube.pildoras.filter((p) => p.estado === 'lista');
 export const pildora = (id) => nube.pildoras.find((p) => p.id === id);
+const espera = (p) => p.estado === 'programada';
+/** «Sale mañana a las 8:00», con la hora del club. */
+function cuando(p) {
+  const f = new Date(p.sale), dia = (x) => new Date(x).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' }), d = Math.round((Date.parse(dia(f)) - Date.parse(dia(Date.now()))) / 864e5);
+  return `Sale ${d <= 0 ? 'hoy' : d === 1 ? 'mañana' : `el ${f.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).replace(',', '')}`} a las ${f.toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Madrid' })}`;
+}
 const tiempo = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 /* Lo que cada uno ha visto se queda en su móvil: solo sirve para la marca de «Nuevo». */
@@ -17,16 +23,17 @@ export const subida = { titulo: '', pct: 0, activa: false };
 
 const marco = (p) => (p.portada ? `<img class="pf" src="${esc(p.portada)}" alt="" loading="lazy"><img class="pi" src="${esc(p.portada)}" alt="" loading="lazy">` : '');
 function carta(p) {
+  if (espera(p)) return `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}<i>${icon('play', 22)}</i><em>${tiempo(p.duracion || 0)}</em></span><b>${esc(p.titulo)}</b><small><strong>Programado</strong> ${cuando(p)}. Los socios aún no lo ven.</small></button>`;
   if (p.estado !== 'lista') return `<article class="pild espera"><span class="pild-f"><i class="${p.estado === 'error' ? '' : 'gira'}">${p.estado === 'error' ? icon('x', 24) : ''}</i><em>${p.estado === 'error' ? 'No se ha podido preparar' : 'Preparándolo'}</em></span><b>${esc(p.titulo)}</b>
       <small>${p.estado === 'error' ? `Prueba a subirlo otra vez. <button type="button" class="textlink" data-act="pil-borrar" data-id="${p.id}">Quitar</button>` : 'Sale solo en unos minutos. Puedes cerrar.'}</small></article>`;
   const nuevo = !jefe() && Date.now() - new Date(p.publicada) < 14 * 864e5 && !vistos().includes(p.id);
-  return `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}<i>${icon('play', 22)}</i>${nuevo ? '<strong>Nuevo</strong>' : ''}<em>${tiempo(p.duracion || 0)}</em></span><b>${esc(p.titulo)}</b><small>${ago(p.publicada)}</small></button>`;
+  return `<button type="button" class="pild" data-act="pil-ver" data-id="${p.id}"><span class="pild-f">${marco(p)}<i>${icon('play', 22)}</i><em>${tiempo(p.duracion || 0)}</em></span><b>${esc(p.titulo)}</b><small>${nuevo ? '<strong>Nuevo</strong> ' : ''}${ago(p.publicada)}</small></button>`;
 }
 const cartaSubida = () => `<article class="pild espera" data-subida><span class="pild-f"><i class="num" data-pct>${subida.pct}%</i><em>Subiendo</em></span><b>${esc(subida.titulo)}</b><small>No cierres la web hasta que termine.</small></article>`;
 
 /** La fila del inicio. Los socios solo la ven cuando hay algún vídeo; Alex, siempre, con el botón de subir. */
 export function filaPildoras() {
-  const l = jefe() ? nube.pildoras : listas();
+  const l = jefe() ? [...nube.pildoras.filter(espera).sort((a, b) => a.sale.localeCompare(b.sale)), ...nube.pildoras.filter((p) => !espera(p))] : listas();
   if (!l.length && !jefe()) return '';
   return `<section class="st-sec st-pil" aria-labelledby="st-pil"><header class="st-h"><h2 id="st-pil">Píldoras de Alex</h2>${jefe() && l.length ? '<button type="button" class="cnt" data-act="pil-ordenar">Ordenar y editar</button>' : ''}</header>
     <div class="nrow pilds">${jefe() && !subida.activa ? `<button type="button" class="pild sube${l.length ? "" : " sola"}" data-act="pil-subir"><span class="pild-f"><i>${icon('plus', 26)}</i></span><b>Subir vídeo</b><small>${l.length ? 'Sale el primero' : 'Elígelo de tu móvil. Lo verán todos los socios aquí.'}</small></button>` : ''}
@@ -34,7 +41,7 @@ export function filaPildoras() {
 }
 
 export function verModal(id) {
-  const l = listas(), i = l.findIndex((p) => p.id === id), p = l[i], sig = l[i + 1];
+  const l = listas(), i = l.findIndex((p) => p.id === id), p = l[i] || (jefe() && nube.pildoras.find((x) => x.id === id && espera(x))), sig = i >= 0 && l[i + 1];
   if (!p) return '';
   return `<div class="pil-v"><video src="${esc(p.video)}" poster="${esc(p.portada)}" controls autoplay playsinline></video>
     <div class="pil-t"><h2>${esc(p.titulo)}</h2>${p.texto ? `<p>${esc(p.texto)}</p>` : ''}${sig ? `<button type="button" class="pil-s" data-act="pil-ver" data-id="${sig.id}"><img src="${esc(sig.portada)}" alt=""><span><small>Siguiente</small><b>${esc(sig.titulo)}</b></span>${icon('play', 18)}</button>` : ''}</div></div>`;
@@ -50,14 +57,16 @@ export const subirModal = () => `<form class="hoja pil-f" data-form="pildora" no
 export const editarModal = (id) => { const p = pildora(id); return p ? `<form class="hoja pil-f" data-form="pildora" data-id="${p.id}" novalidate><h2>Editar el vídeo</h2>${campos(p)}<div class="actions"><button class="btn lg block" type="submit"><span>Guardar</span></button></div></form>` : ''; };
 
 export function ordenarModal() {
-  const l = nube.pildoras;
-  return `<div class="pil-o" data-pil-o><h2>Tus vídeos</h2><p class="hint">Así los ven los socios, de arriba abajo. El primero es el que sale primero en el inicio.</p>
-    ${l.length ? `<ul>${l.map((p, i) => `<li><span class="mini">${p.portada ? `<img src="${esc(p.portada)}" alt="">` : ''}</span><span class="tx"><b>${esc(p.titulo)}</b><small>${p.estado === 'lista' ? `${i ? '' : 'Sale el primero · '}${tiempo(p.duracion || 0)}` : p.estado === 'error' ? 'No se ha podido preparar' : 'Preparándolo'}</small></span>
+  const l = nube.pildoras.filter((p) => !espera(p)), van = nube.pildoras.filter(espera).sort((a, b) => a.sale.localeCompare(b.sale));
+  const deEspera = van.map((p) => `<li><span class="mini">${p.portada ? `<img src="${esc(p.portada)}" alt="">` : ''}</span><span class="tx"><b>${esc(p.titulo)}</b><small>${cuando(p)}</small></span>
+      <span class="bt"><button type="button" class="txt" data-act="pil-editar" data-id="${p.id}">Editar</button><button type="button" class="txt" data-act="pil-borrar" data-id="${p.id}">Borrar</button></span></li>`).join('');
+  return `<div class="pil-o" data-pil-o><h2>Tus vídeos</h2><p class="hint">${van.length ? 'Los programados salen solos ese día y se ponen los primeros.' : 'Así los ven los socios, de arriba abajo. El primero es el que sale primero en el inicio.'}</p>
+    ${l.length || van.length ? `<ul>${deEspera}${l.map((p, i) => `<li><span class="mini">${p.portada ? `<img src="${esc(p.portada)}" alt="">` : ''}</span><span class="tx"><b>${esc(p.titulo)}</b><small>${p.estado === 'lista' ? `${i ? '' : 'Sale el primero · '}${tiempo(p.duracion || 0)}` : p.estado === 'error' ? 'No se ha podido preparar' : 'Preparándolo'}</small></span>
       <span class="bt">${i ? `<button type="button" class="sube1" data-act="pil-primero" data-id="${p.id}">Poner el primero</button>` : ''}
       <button type="button" data-act="pil-mover" data-id="${p.id}" data-d="-1" aria-label="Subir un puesto" ${i ? '' : 'disabled'}>${icon('arrow', 16)}</button><button type="button" class="baja" data-act="pil-mover" data-id="${p.id}" data-d="1" aria-label="Bajar un puesto" ${i < l.length - 1 ? '' : 'disabled'}>${icon('arrow', 16)}</button>
       <button type="button" class="txt" data-act="pil-editar" data-id="${p.id}">Editar</button><button type="button" class="txt" data-act="pil-borrar" data-id="${p.id}">Borrar</button></span></li>`).join('')}</ul>` : '<p>Aún no hay ninguno.</p>'}</div>`;
 }
-export const borrarModal = (id) => { const p = pildora(id); return p ? `<div class="hoja"><h2>¿Borrar este vídeo?</h2><p>«${esc(p.titulo)}» deja de verse para todos. No se puede recuperar.</p><div class="actions"><button type="button" class="btn line" data-act="close-modal"><span>Dejarlo</span></button><button type="button" class="btn dark" data-act="pil-borrar-si" data-id="${p.id}"><span>Borrar vídeo</span></button></div></div>` : ''; };
+export const borrarModal = (id) => { const p = pildora(id); return p ? `<div class="hoja"><h2>¿Borrar este vídeo?</h2><p>«${esc(p.titulo)}» ${espera(p) ? 'ya no saldrá' : 'deja de verse para todos'}. No se puede recuperar.</p><div class="actions"><button type="button" class="btn line" data-act="close-modal"><span>Dejarlo</span></button><button type="button" class="btn dark" data-act="pil-borrar-si" data-id="${p.id}"><span>Borrar vídeo</span></button></div></div>` : ''; };
 
 /** Qué le pasa al archivo elegido, si le pasa algo. Lo que el navegador no sepa leer se deja subir: el servidor lo prepara. */
 export async function revisar(f) {

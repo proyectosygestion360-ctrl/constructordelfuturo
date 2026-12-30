@@ -190,7 +190,7 @@ function escuchar() {
   on(fb.doc(db, 'ranking', 'club'), (d) => { nube.ranking = d.data() || { l: {} }; refrescar(); });
   // Los vídeos de Alex, en el orden que él ha puesto.
   on(query(collection(db, 'pildoras'), orderBy('orden', 'desc'), limit(100)), (s) => {
-    nube.pildoras = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, publicada: x.publicada ? iso(x.publicada) : '' }; }); refrescar();
+    nube.pildoras = s.docs.map((d) => { const x = d.data(); return { id: d.id, ...x, publicada: x.publicada ? iso(x.publicada) : '', sale: x.sale ? iso(x.sale) : '' }; }); refrescar();
   });
   // Calendario: lo abierto a todos (desde hace dos meses), lo mío y a lo que me invitan.
   const desde = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
@@ -499,7 +499,7 @@ export const acc = {
   editarPildora: (id, d) => fb.updateDoc(fb.doc(db, 'pildoras', id), d),
   borrarPildora: (id) => fb.deleteDoc(fb.doc(db, 'pildoras', id)),
   async moverPildora(id, d) {
-    const l = nube.pildoras, i = l.findIndex((p) => p.id === id), otra = l[i + d];
+    const l = nube.pildoras.filter((p) => p.estado !== 'programada'), i = l.findIndex((p) => p.id === id), otra = l[i + d];
     if (!otra) return;
     await Promise.all([acc.editarPildora(id, { orden: otra.orden }), acc.editarPildora(otra.id, { orden: l[i].orden })]);
   },
