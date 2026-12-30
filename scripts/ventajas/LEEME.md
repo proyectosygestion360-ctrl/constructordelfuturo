@@ -65,6 +65,7 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 
 - `ficha.py`: tamaño, imágenes por segundo, imagen y sonido igual de largos, volumen y pico de cada vídeo.
 - `ligera.sh`: copia ligera de cada vídeo (sonido intacto) para que quepan todos en un solo zip. El envío por el chat admite 500 MB por archivo: si no caben, mejor los vídeos sueltos, en orden y a máxima calidad.
+- `portadas_yt.py`: portadas de YouTube (1280×720) de la Ventaja 1 con el mismo motor. Letra enorme, dos o tres palabras que no repiten el título y un solo concepto por portada. Se comprueban a 168 píxeles de ancho, que es como se ven en el móvil.
 - `empaqueta.py [carpeta]`: junta los 16 en un solo zip, una carpeta por ventaja, con nombres limpios y una lista con el orden y la duración. No deja cerrar el zip si falta alguno.
 
 ## Reglas de la serie
