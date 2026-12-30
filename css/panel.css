@@ -236,7 +236,7 @@ body[data-shell="app"] .ag .wrap { width: min(1380px, 100% - 48px); }
 .cal-d span { padding: 6px 0 10px; text-align: center; font-size: 13px; font-weight: 600; color: #8E8E93; }
 .cd { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; min-height: 104px; padding: 7px; border-radius: 16px; text-align: left; background: #FAFAFC; transition: background .2s, box-shadow .2s; }
 .cd:hover { background: #F1F1F5; }
-.cd.fuera { background: none; opacity: .66; }
+.cd.fuera { background: none; opacity: .76; }
 .cd > b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 560; }
 .cd.hoy > b { background: var(--red-grad); color: var(--red-ink); font-weight: 680; }
 .cd.sel { background: #fff; box-shadow: inset 0 0 0 2px #1D1D1F; }
