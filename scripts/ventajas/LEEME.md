@@ -74,6 +74,7 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 - Los gráficos van en su zona, nunca encima de él.
 - Cada vídeo tiene su propio cambio de capítulo: nivel, barrido, tres columnas, vuelta, dos mitades, rueda, iris, tablas, onda…
 - La cara de Alex no se corta nunca.
+- Palabras: «la obra que no te cabe» o «conseguir obra», nunca «coger obra» (en España suena raro).
 - Las pantallas de la plataforma llevan datos de ejemplo y la marca «Ejemplo». Sin importes ni valoraciones.
 - Las fotos y planos creados llevan «Imagen recreada» o «Escena recreada».
 
