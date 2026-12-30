@@ -65,7 +65,14 @@ Las grabaciones de Alex llegan con unas 11 imágenes por segundo y, en muchas, l
 
 - `ficha.py`: tamaño, imágenes por segundo, imagen y sonido igual de largos, volumen y pico de cada vídeo.
 - `ligera.sh`: copia ligera de cada vídeo (sonido intacto) para que quepan todos en un solo zip. El envío por el chat admite 500 MB por archivo: si no caben, mejor los vídeos sueltos, en orden y a máxima calidad.
-- `portadas_yt.py`: portadas de YouTube (1280×720) de la Ventaja 1 con el mismo motor. Letra enorme, dos o tres palabras que no repiten el título y un solo concepto por portada. Se comprueban a 168 píxeles de ancho, que es como se ven en el móvil.
+- `portadas_yt.py [1 2 3]`: portadas de YouTube de la Ventaja 1, en 1920×1080 (en JPG, menos de 2 MB). Estilo pedido por Ger el 30 de diciembre:
+  - Alex de verdad, recortado, grande y en el centro. En los vídeos sigue sin haber recortes: esto es solo para portadas.
+  - Titular de dos o tres palabras que no repite el título, en blanco, con la palabra clave en negro sobre amarillo. La cabeza puede rozar la caja, pero nunca tapa una letra.
+  - A los lados, lo que cuenta el vídeo: tarjetas de cristal, iconos de obra o flechas a mano. Nada de adorno que no signifique algo.
+  - Cada una con su fondo: despacho, oscuro y casa al atardecer.
+  - Abajo a la derecha no va nada importante: ahí pone YouTube la duración.
+  - Se comprueban a 168 píxeles de ancho.
+- Preparar el recorte: se elige un gesto suyo real del vídeo (no se generan caras), se quita el fondo con un recorte profesional (1 crédito por foto) y se pasa `afina.py gesto foto` y luego `camisa.py gesto`. El primero limpia pelo y gafas y pone luz de estudio; el segundo quita el micro y rehace los hombros. La línea del hombro y la esquina de las gafas se marcan a mano para cada foto.
 - `empaqueta.py [carpeta]`: junta los 16 en un solo zip, una carpeta por ventaja, con nombres limpios y una lista con el orden y la duración. No deja cerrar el zip si falta alguno.
 
 ## Reglas de la serie
